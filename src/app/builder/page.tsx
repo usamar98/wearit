@@ -1,4 +1,6 @@
 import Builder from "@/components/shopping/builder";
+import ShopEventLook from "@/components/shopping/ShopEventLook";
+import { getEventLook } from "@/lib/event-looks";
 export const metadata = {
   title: "Complete My Look · Outfit builder",
   description:
@@ -9,7 +11,31 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { q, budget, pin, pins, collection } = await searchParams;
+  const query = await searchParams;
+  const eventLook = typeof query.look === "string" && getEventLook(query.look);
+  if (eventLook) {
+    const settings = new URLSearchParams();
+    for (const name of [
+      "budget",
+      "market",
+      "outfit",
+      "owned",
+      "matches",
+      "other-owned",
+      "other-matches",
+    ]) {
+      const value = query[name];
+      if (typeof value === "string") settings.set(name, value.slice(0, 400));
+    }
+    return (
+      <ShopEventLook
+        key={eventLook.id + settings.toString()}
+        look={eventLook}
+        initialQuery={settings.toString()}
+      />
+    );
+  }
+  const { q, budget, pin, pins, collection } = query;
   const amount = Number(budget);
   const uuid = /^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i;
   const selected = [pin, pins]

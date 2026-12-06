@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { evergreenLooks, seasonalLooks } from "../../src/lib/event-looks";
 
 const featuredLooks = [
   "Christmas dinner",
@@ -60,6 +61,7 @@ test("reduced motion keeps the opening look still and every event photo is brows
   const total = await carousel.getByRole("group", { includeHidden: true }).count();
   expect([5, 6]).toContain(total);
   const visited = new Set<string>();
+  const catalog = [...evergreenLooks, ...Object.values(seasonalLooks)];
   for (let index = 0; index < total; index++) {
     const image = slide.getByRole("img");
     await expect(image).toHaveAccessibleName(/\bwoman\b/i);
@@ -72,6 +74,11 @@ test("reduced motion keeps the opening look still and every event photo is brows
     const caption = carousel.getByRole("button", { name: /See styling notes for/ });
     const name = (await caption.innerText()).trim();
     await expect(slide).toHaveAccessibleName(`${index + 1} of ${total}, ${name}`);
+    const shop = carousel.getByRole("button", { name: "Shop this look", exact: true });
+    await expect(shop).toBeVisible();
+    const expectedLook = catalog.find((look) => look.name === name);
+    expect(expectedLook, name).toBeDefined();
+    await expect(shop).toHaveAttribute("value", expectedLook!.id);
     visited.add(name);
     const outfits = holidayPieces.get(name);
     if (outfits) {
@@ -115,7 +122,7 @@ test("start a free outfit plan with the homepage budget", async ({ page }) => {
 test.describe("homepage content without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the first calendar occasion leads the hero and its image is preloaded", async ({
+  test("the first calendar occasion leads the hero and opens its planner without JavaScript", async ({
     page,
   }) => {
     const response = await page.goto("/");
@@ -141,6 +148,13 @@ test.describe("homepage content without JavaScript", () => {
     for (const image of images.filter((path) => path !== images[0])) {
       expect(preloads).not.toContain(image);
     }
+    const shop = carousel.getByRole("button", { name: "Shop this look", exact: true });
+    const look = await shop.getAttribute("value");
+    expect(look).toBeTruthy();
+    await page.getByLabel("My outfit budget (USD)").fill("84.50");
+    await shop.click();
+    await expect(page).toHaveURL((url) => url.pathname === "/builder"
+      && url.searchParams.get("look") === look && Number(url.searchParams.get("budget")) === 84.5);
   });
 
   test("wedding, cocktail and birthday invitations open prefilled outfit plans", async ({

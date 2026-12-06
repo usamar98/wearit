@@ -19,6 +19,7 @@ import { ApiError, search } from "./client";
 import { Feedback, OfferCard } from "./shared";
 import CompleteSave from "./CompleteSave";
 import { categories, type OwnedPiece } from "./CompletePins";
+import type { OutfitPiece } from "@/lib/event-looks";
 
 type Slot = Plan["pieces"][number] & { id: string; coveredBy: string };
 type Lookup = { mode: "text" | "compare"; value: string; label: string };
@@ -37,9 +38,11 @@ export default function CompleteLookPlan({
   disabled,
   returnTo,
   copy,
+  selectedPieces,
+  enableSave = true,
 }: {
   initialPlan: Plan;
-  pinned: OwnedPiece[];
+  pinned: Pick<OwnedPiece, "id" | "name">[];
   market: Market;
   budget: string;
   date: string;
@@ -49,6 +52,8 @@ export default function CompleteLookPlan({
   disabled: boolean;
   returnTo: string;
   copy: boolean;
+  selectedPieces?: readonly OutfitPiece[];
+  enableSave?: boolean;
 }) {
   const [slots, setSlots] = useState<Slot[]>(() =>
     initialPlan.pieces.map((piece, i) => ({
@@ -72,6 +77,7 @@ export default function CompleteLookPlan({
   const [swaps, setSwaps] = useState<Record<string, string[]>>({});
   const [status, setStatus] = useState("");
   const [error, setError] = useState<Error | null>(null);
+  const [failedLookup, setFailedLookup] = useState("");
   const keys = useRef(new Map<string, string>());
   const active = useRef(false);
   const currency = markets[market].currency;
@@ -83,8 +89,11 @@ export default function CompleteLookPlan({
     maximum >= 0 &&
     maximum <= 10_000_000;
   const garmentIds = pinned.map((item) => item.id);
-  const missing = slots.filter((slot) => !garmentIds.includes(slot.coveredBy));
-  const plan: Plan = { name: initialPlan.name, pieces: missing };
+  const editableSlots = selectedPieces ? [] : slots;
+  const missing =
+    selectedPieces ??
+    slots.filter((slot) => !garmentIds.includes(slot.coveredBy));
+  const plan: Plan = { name: initialPlan.name, pieces: [...missing] };
   const lookups: Lookup[] = missing.map((slot) => ({
     mode: "text",
     value: slot.query.trim(),
@@ -111,7 +120,7 @@ export default function CompleteLookPlan({
     ? candidates(plan, groups, currency, maximum, date)
     : [];
   const comparisons: Lookup[] = [];
-  if (searched)
+  if (searched && validBudget && maximum > 0)
     missing.forEach((piece, i) => {
       if (options[i]?.length) return;
       const product = groups[i]
@@ -180,6 +189,7 @@ export default function CompleteLookPlan({
     } catch (e) {
       if (currentKey && e instanceof ApiError && e.retryWithNewKey)
         keys.current.delete(currentKey);
+      setFailedLookup(currentKey ?? "");
       setError(e as Error);
     } finally {
       setStatus("");
@@ -190,12 +200,16 @@ export default function CompleteLookPlan({
   return (
     <section className="complete-plan" aria-label="Complete My Look plan">
       <fieldset disabled={disabled} className="shop-panel">
-        <legend>Missing pieces</legend>
-        <p className="shop-hint">
-          Add up to four pieces to shop. Use a pinned garment to cover a
-          specific piece.
-        </p>
-        {slots.map((slot, index) => {
+        <legend>
+          {selectedPieces ? "Your shopping list" : "Missing pieces"}
+        </legend>
+        {!selectedPieces && (
+          <p className="shop-hint">
+            Add up to four pieces to shop. Use a pinned garment to cover a
+            specific piece.
+          </p>
+        )}
+        {editableSlots.map((slot, index) => {
           const covered = garmentIds.includes(slot.coveredBy);
           return (
             <div className="complete-slot" key={slot.id}>
@@ -274,7 +288,7 @@ export default function CompleteLookPlan({
             </div>
           );
         })}
-        {slots.length < 4 && (
+        {!selectedPieces && slots.length < 4 && (
           <button
             className="button secondary complete-add"
             type="button"
@@ -297,7 +311,8 @@ export default function CompleteLookPlan({
         )}
         <div className="complete-summary" aria-live="polite">
           <strong>
-            {pinned.length} pinned · {missing.length} to shop
+            {pinned.length} {selectedPieces ? "owned" : "pinned"} ·{" "}
+            {missing.length} to shop
           </strong>
           {validBudget && (
             <span>
@@ -361,7 +376,17 @@ export default function CompleteLookPlan({
           {status}
         </p>
       )}
-      <Feedback error={error} />
+      <Feedback
+        error={
+          !selectedPieces ||
+          [...pending, ...comparisons].some(
+            (lookup) => lookupKey(market, lookup) === failedLookup,
+          )
+            ? error
+            : null
+        }
+        returnTo={returnTo}
+      />
       {searched && validBudget && !boards.length && (
         <p className="shop-feedback" role="status">
           We couldn’t find a complete set of retailer offers within{" "}
@@ -414,7 +439,7 @@ export default function CompleteLookPlan({
                 <div className="shop-offers">
                   {items.map((p, j) => (
                     <div key={missing[j].id}>
-                      <OfferCard key={p.id} offer={p} />
+                      <OfferCard key={p.id} offer={p} returnTo={returnTo} />
                       <label className="shop-replace">
                         Replace {missing[j].label || missing[j].query}
                         <select
@@ -454,16 +479,27 @@ export default function CompleteLookPlan({
                 </p>
               </>
             )}
-            <CompleteSave
-              name={initialPlan.name}
-              market={market}
-              budgetCents={maximum}
-              garmentIds={garmentIds}
-              offerIds={items.map((item) => item.id)}
-              guest={guest}
-              returnTo={returnTo}
-              copy={copy}
-            />
+            {enableSave &&
+              (selectedPieces &&
+              !guest &&
+              garmentIds.some((id) => id.startsWith("draft-")) ? (
+                <p className="shop-hint">
+                  To save the outfit, match each owned piece to a saved closet
+                  garment above.
+                </p>
+              ) : (
+                <CompleteSave
+                  key={initialPlan.name}
+                  name={initialPlan.name}
+                  market={market}
+                  budgetCents={maximum}
+                  garmentIds={garmentIds}
+                  offerIds={items.map((item) => item.id)}
+                  guest={guest}
+                  returnTo={returnTo}
+                  copy={copy}
+                />
+              ))}
           </article>
         );
       })}

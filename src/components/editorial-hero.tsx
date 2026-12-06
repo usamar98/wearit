@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Pause,
   Play,
+  ShoppingBag,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -137,6 +138,16 @@ function EventCarousel({ looks }: { looks: HeroLook[] }) {
             {story.name} <ArrowUpRight size={20} aria-hidden="true" />
           </button>
         </div>
+        <button
+          className="hero-shop-look"
+          type="submit"
+          form="home-outfit-planner"
+          name="look"
+          value={story.id}
+        >
+          <ShoppingBag size={16} aria-hidden="true" />
+          Shop this look
+        </button>
         <div className="slide-controls">
           <button aria-label="Previous editorial look" onClick={() => step(-1)}>
             <ChevronLeft size={19} />
@@ -202,7 +213,6 @@ export function EditorialHero({
 }) {
   return (
     <section className="editorial-hero" aria-label="The WearIt style journal">
-      <EventCarousel key={looks[0].date} looks={looks} />
       <div className="hero-copy">
         <p className="kicker">
           <span />
@@ -215,7 +225,12 @@ export function EditorialHero({
           From garden weddings to birthday dinners, build a look around the
           clothes you own and a budget that fits.
         </p>
-        <form className="home-budget" action="/builder" method="get">
+        <form
+          id="home-outfit-planner"
+          className="home-budget"
+          action="/builder"
+          method="get"
+        >
           <label htmlFor="home-budget">My outfit budget (USD)</label>
           <div className="home-budget-controls">
             <div className="home-budget-amount">
@@ -242,6 +257,7 @@ export function EditorialHero({
           Browse upcoming occasions <ArrowDown size={14} aria-hidden="true" />
         </a>
       </div>
+      <EventCarousel key={looks[0].date} looks={looks} />
     </section>
   );
 }

@@ -11,7 +11,10 @@ type Occasion = {
   action: string;
 };
 
-export type HeroLook = EventLook & { date?: string; displayDate?: string };
+export type HeroLook = Pick<EventLook, "id" | "name" | "photo" | "note" | "pieces"> & {
+  date?: string;
+  displayDate?: string;
+};
 export type DatedOccasion = Omit<Occasion, "month" | "day"> & {
   photo: EventLook["photo"];
   date: string;
@@ -145,6 +148,10 @@ function occasionDate(year: number, month: number, day: Occasion["day"]) {
   return new Date(Date.UTC(year, month - 1, calendarDay));
 }
 
+function heroLook({ id, name, photo, note, pieces }: EventLook): HeroLook {
+  return { id, name, photo, note, pieces };
+}
+
 export function homepageOccasions(today = new Date()) {
   const year = today.getUTCFullYear();
   const startOfToday = Date.UTC(year, today.getUTCMonth(), today.getUTCDate());
@@ -169,10 +176,10 @@ export function homepageOccasions(today = new Date()) {
         position === 0 || id === "christmas" || id === "new-year",
     )
     .map(({ id, date, displayDate }) => ({
-      ...seasonalLooks[id],
+      ...heroLook(seasonalLooks[id]),
       date,
       displayDate,
     }));
-  const looks: HeroLook[] = [...datedLooks, ...evergreenLooks];
+  const looks = [...datedLooks, ...evergreenLooks.map(heroLook)];
   return { calendar: upcoming.slice(0, 3), looks };
 }

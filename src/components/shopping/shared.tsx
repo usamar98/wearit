@@ -41,7 +41,7 @@ export function MarketField({
     </label>
   );
 }
-export function Feedback({ error }: { error: Error | null }) {
+export function Feedback({ error, returnTo }: { error: Error | null; returnTo?: string }) {
   const path = usePathname();
   if (!error) return null;
   const status = error instanceof ApiError ? error.status : 0;
@@ -49,7 +49,7 @@ export function Feedback({ error }: { error: Error | null }) {
     <div className="shop-feedback" role="alert">
       {error.message}{" "}
       {status === 401 && (
-        <Link href={"/login?next=" + encodeURIComponent(path || "/discover")}>
+        <Link href={"/login?next=" + encodeURIComponent(returnTo || path || "/discover")}>
           Sign in
         </Link>
       )}
@@ -70,10 +70,12 @@ export function OfferCard({
   offer: p,
   compare,
   busy = false,
+  returnTo,
 }: {
   offer: Offer;
   compare?: (p: Offer) => void;
   busy?: boolean;
+  returnTo?: string;
 }) {
   const [saved, setSaved] = useState(false),
     [saving, setSaving] = useState(false),
@@ -163,7 +165,7 @@ export function OfferCard({
         Checked {new Date(p.checkedAt).toLocaleString()}
         {p.condition && <> · {p.condition}</>}
       </details>
-      <Feedback error={error} />
+      <Feedback error={error} returnTo={returnTo} />
     </article>
   );
 }
