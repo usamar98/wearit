@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { sameOrigin } from "./origin";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -104,11 +105,7 @@ export function appUrl(path: string) {
 }
 export function verifyOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (
-    origin &&
-    origin !== new URL(request.url).origin &&
-    origin !== appUrl("/").origin
-  )
+  if (origin && !sameOrigin(request))
     throw new PlatformError(403, "This form must be submitted from WearIt.");
 }
 export function isAdmin(id: string) {

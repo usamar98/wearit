@@ -1,4 +1,5 @@
 "use client";
+import { trackGrowth } from "@/lib/growth/client";
 /* eslint-disable @next/next/no-img-element -- Private media, transient previews and third-party thumbnails load directly without the Next image cache. */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -11,6 +12,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Compare from "./Compare";
+import { FashnDemonstration } from "@/components/acquisition/FashnDemonstration";
 import {
   FetchProblem,
   message,
@@ -87,7 +89,13 @@ function Upload({
     </div>
   );
 }
-export default function FittingRoom({ offer }: { offer?: string }) {
+export default function FittingRoom({
+  offer,
+  embedded = false,
+}: {
+  offer?: string;
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const [portrait, setPortrait] = useState<Chosen | null>(null);
   const [garment, setGarment] = useState<Chosen | null>(null);
@@ -113,6 +121,7 @@ export default function FittingRoom({ offer }: { offer?: string }) {
     };
   }, [garment]);
   useEffect(() => {
+    if (embedded) return;
     let live = true;
     Promise.all([
       requestJson<{ jobs: History[] }>("/api/try-on"),
@@ -141,7 +150,7 @@ export default function FittingRoom({ offer }: { offer?: string }) {
     return () => {
       live = false;
     };
-  }, [offer]);
+  }, [offer, embedded]);
   async function choose(file: File, target: "portrait" | "garment") {
     try {
       setNotice("");
@@ -152,6 +161,7 @@ export default function FittingRoom({ offer }: { offer?: string }) {
         name: file.name,
       };
       (target === "portrait" ? setPortrait : setGarment)(value);
+      setConsent(false);
       jobId.current = null;
     } catch (error) {
       setNotice(message(error));
@@ -209,6 +219,7 @@ export default function FittingRoom({ offer }: { offer?: string }) {
         category,
         consent: true,
       });
+      trackGrowth("tryon_started",id);
       router.push("/try-on/" + id);
     } catch (error) {
       setNotice(message(error));
@@ -228,16 +239,28 @@ export default function FittingRoom({ offer }: { offer?: string }) {
     }
   }
   return (
-    <section className="page-shell room-page">
-      <header className="room-heading">
-        <p className="eyebrow">VIRTUAL TRY-ON</p>
-        <h1>Your fitting room.</h1>
-        <p>See a garment on you before you shop.</p>
-      </header>
+    <section
+      className={
+        embedded ? "room-page acquisition-embed" : "page-shell room-page"
+      }
+    >
+      {!embedded && (
+        <header className="room-heading">
+          <p className="eyebrow">VIRTUAL TRY-ON</p>
+          <h1>Your fitting room.</h1>
+          <p>See a garment on you before you shop.</p>
+        </header>
+      )}
       <div className="room-grid">
         <div className="room-panel">
           <h2>Style your preview</h2>
           <p>Use a clear, well-lit portrait and a photo of one garment.</p>
+          {embedded && (
+            <p>
+              Preview both photos on this device for free. To generate a
+              fitting, sign in and use one try-on credit.
+            </p>
+          )}
           <div className="room-uploads">
             <Upload
               purpose="portrait"
@@ -306,7 +329,9 @@ export default function FittingRoom({ offer }: { offer?: string }) {
                   href={
                     "/login?next=" +
                     encodeURIComponent(
-                      "/try-on" + (offer ? "?offer=" + offer : ""),
+                      embedded
+                        ? "/virtual-try-on"
+                        : "/try-on" + (offer ? "?offer=" + offer : ""),
                     )
                   }
                 >
@@ -325,13 +350,28 @@ export default function FittingRoom({ offer }: { offer?: string }) {
             before="/editorial/fitting-before.webp"
             after="/editorial/fitting-after.webp"
           />
-          <figcaption>Illustrative preview · Drag to compare</figcaption>
+          <figcaption>
+            AI-generated styling illustration · Drag to compare
+            {embedded && (
+              <>
+                .{" "}
+                <a
+                  className="room-link"
+                  href="https://docs.fashn.ai/guides/tryon-parameters-guide#category"
+                >
+                  See FASHN’s examples for tops, trousers and dresses
+                </a>
+                .
+              </>
+            )}
+          </figcaption>
         </figure>
       </div>
       <p className="room-fine">
         A virtual fitting simulates appearance. Check the retailer’s sizing and
         fit guide before ordering.
       </p>
+      {embedded && <FashnDemonstration/>}
       {jobs.length > 0 && (
         <div className="room-history">
           <h2>Fitting history</h2>

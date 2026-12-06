@@ -1,6 +1,8 @@
 "use client";
+import {trackGrowth} from "@/lib/growth/client";
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import {
   Bookmark,
@@ -40,11 +42,17 @@ export function MarketField({
   );
 }
 export function Feedback({ error }: { error: Error | null }) {
+  const path = usePathname();
   if (!error) return null;
   const status = error instanceof ApiError ? error.status : 0;
   return (
     <div className="shop-feedback" role="alert">
-      {error.message} {status === 401 && <Link href="/login">Sign in</Link>}
+      {error.message}{" "}
+      {status === 401 && (
+        <Link href={"/login?next=" + encodeURIComponent(path || "/discover")}>
+          Sign in
+        </Link>
+      )}
       {(status === 402 || status === 403) && (
         <Link href="/pricing">View plans</Link>
       )}
@@ -95,6 +103,7 @@ export function OfferCard({
             setSaving(true);
             try {
               await saveProduct(p.id);
+              trackGrowth("outfit_saved",p.id);
               setSaved(true);
             } catch (e) {
               setError(e as Error);

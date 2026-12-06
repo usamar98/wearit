@@ -73,7 +73,7 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
     "/stylist",
     "/saved",
     "/signup",
-    "/christmas-party-outfits",
+    "/occasions/christmas-party-outfits",
   ]) {
     expect((await page.goto(route))?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -84,8 +84,23 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
       route + " fits viewport",
     ).toBe(true);
   }
-  await page.getByRole("link", { name: "Style my Christmas party" }).click();
+  const legacy = await page.request.get("/christmas-party-outfits", {
+    maxRedirects: 0,
+  });
+  expect(legacy.status()).toBe(308);
+  expect(legacy.headers().location).toMatch(
+    /\/occasions\/christmas-party-outfits$/,
+  );
+  await expect(
+    page.getByRole("heading", { name: "Christmas party outfits", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Style my Christmas party", exact: true })
+    .click();
   await expect(page).toHaveURL(/stylist\?occasion=Christmas/);
+  await expect(
+    page.getByRole("combobox", { name: "Event", exact: true }),
+  ).toHaveValue("Christmas Party");
 });
 
 test("private routes and reconciliation guard access", async ({ request }) => {

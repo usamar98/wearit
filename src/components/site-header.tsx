@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
 
 const nav = [
@@ -33,7 +34,12 @@ const mobile = [
 ];
 export function Wordmark() {
   return (
-    <Link href="/" aria-label="WearIt home" className="wordmark">
+    <Link
+      prefetch={false}
+      href="/"
+      aria-label="WearIt home"
+      className="wordmark"
+    >
       Wear<i>It</i>
       <span>.</span>
     </Link>
@@ -57,11 +63,11 @@ export function SiteHeader({
         {campaign.firstStory === 0 && (
           <Snowflake size={13} aria-hidden="true" />
         )}
-        <Link href={campaign.href}>
+        <Link prefetch={false} href={campaign.href}>
           {campaign.title} <span>{campaign.detail}</span>
         </Link>
         <span className="announcement-divider" />
-        <Link href={demo ? "/demo" : campaign.secondaryHref}>
+        <Link prefetch={false} href={demo ? "/demo" : campaign.secondaryHref}>
           {demo ? "Explore the fitting demo" : campaign.secondary}
         </Link>
       </div>
@@ -71,6 +77,7 @@ export function SiteHeader({
           <nav className="desktop-nav" aria-label="Main navigation">
             {nav.map((n) => (
               <Link
+                prefetch={false}
                 key={n.href}
                 href={n.href}
                 aria-current={path === n.href ? "page" : undefined}
@@ -81,6 +88,7 @@ export function SiteHeader({
           </nav>
           <div className="header-actions">
             <Link
+              prefetch={false}
               href="/saved"
               aria-label="Saved Looks"
               title="Saved Looks"
@@ -88,7 +96,7 @@ export function SiteHeader({
             >
               <Bookmark size={19} />
             </Link>
-            <Link href="/account" className="account-link">
+            <Link prefetch={false} href="/account" className="account-link">
               <UserRound size={16} />
               <span>Account</span>
             </Link>
@@ -115,6 +123,7 @@ export function SiteHeader({
               { href: "/account", label: "Account" },
             ].map((n) => (
               <Link
+                prefetch={false}
                 href={n.href}
                 key={n.href}
                 onClick={() => setExpanded(false)}
@@ -128,6 +137,7 @@ export function SiteHeader({
       <nav className="bottom-nav" aria-label="Mobile navigation">
         {mobile.map(({ href, label, icon: Icon }) => (
           <Link
+            prefetch={false}
             href={href}
             aria-current={path === href ? "page" : undefined}
             key={href}
@@ -151,30 +161,67 @@ export function SiteFooter() {
           </div>
           <div>
             <strong>Explore</strong>
-            <Link href="/discover">
+            <Link prefetch={false} href="/tools">
+              Shopping tools
+            </Link>
+            <Link prefetch={false} href="/occasions">
+              Occasion outfits
+            </Link>
+            <Link prefetch={false} href="/styles">
+              Style library
+            </Link>
+            <Link prefetch={false} href="/outfits">
+              Outfits by budget
+            </Link>
+            <Link prefetch={false} href="/guides">
+              Fashion guides
+            </Link>
+            <Link prefetch={false} href="/discover">
               <ShoppingBag size={15} />
               Discover
             </Link>
-            <Link href="/try-on">
+            <Link prefetch={false} href="/try-on">
               <Camera size={15} />
               Virtual Try-On
             </Link>
-            <Link href="/stylist">
+            <Link prefetch={false} href="/stylist">
               <WandSparkles size={15} />
               AI Stylist
             </Link>
           </div>
           <div>
             <strong>WearIt</strong>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/account">Account</Link>
-            <Link href="/usage">Credits & usage</Link>
+            <Link prefetch={false} href="/about">
+              About WearIt
+            </Link>
+            <Link prefetch={false} href="/methodology">
+              How matching works
+            </Link>
+            <Link prefetch={false} href="/contact">
+              Contact
+            </Link>
+            <Link prefetch={false} href="/pricing">
+              Pricing
+            </Link>
+            <Link prefetch={false} href="/account">
+              Account
+            </Link>
+            <Link prefetch={false} href="/usage">
+              Credits & usage
+            </Link>
           </div>
           <div>
             <strong>Policies</strong>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/refunds">Refunds</Link>
+            <Link prefetch={false} href="/privacy">
+              Privacy
+            </Link>
+            <Link prefetch={false} href="/terms">
+              Terms
+            </Link>
+            <Link prefetch={false} href="/refunds">
+              Refunds
+            </Link>
+            <Measurement />
           </div>
         </div>
         <div className="footer-base">© {new Date().getFullYear()} WearIt</div>

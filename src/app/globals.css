@@ -8,8 +8,8 @@
   --line: #dcd7cf;
   --wine: #742e40;
   --burgundy: #742e40;
-  --serif: "Instrument Serif", Georgia, serif;
-  --sans: "DM Sans", Arial, sans-serif;
+  --serif: var(--wearit-serif), Georgia, serif;
+  --sans: var(--wearit-sans), Arial, sans-serif;
   color-scheme: light;
 }
 * {
@@ -721,6 +721,14 @@ small {
 .final-cta .button {
   margin-top: 1.3rem;
 }
+.measure-control button {
+  text-align: left;
+  font-size: .86rem;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.measure-control > div { margin-top: .65rem; }
+.measure-control > div button { display: block; margin-block: .65rem; }
 .site-footer {
   border-top: 1px solid var(--line);
   background: #efede7;

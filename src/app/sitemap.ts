@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
-import { guides } from "@/lib/guides";
-import { appOrigin } from "@/lib/site";
+import { publicPages } from "@/lib/seo/registry";
+import { searchSite } from "@/lib/seo/environment";
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["", "pricing", ...Object.keys(guides)].map((path) => ({
-    url: appOrigin + "/" + path,
+  if (!searchSite.indexable || !searchSite.origin) return [];
+  const origin = searchSite.origin;
+  return [...publicPages].map(([path, page]) => ({
+    url: origin + path,
+    lastModified: page.updated,
+    images: [origin + "/editorial/" + page.image + ".webp"],
   }));
 }

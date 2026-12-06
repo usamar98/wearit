@@ -1,4 +1,5 @@
 import type { SearchResult } from "@/lib/shopping/types";
+import { trackGrowth } from "@/lib/growth/client";
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -36,6 +37,7 @@ export async function waitForSearch(
       "This search is still running. Reopen it from search history in a few minutes.",
       202,
     );
+  if (result.status === "done") trackGrowth("search_completed", result.id);
   return result;
 }
 export async function search(
@@ -48,6 +50,7 @@ export async function search(
     method: "POST",
     body: form,
   });
+  trackGrowth("search_started", started.id);
   onStart?.(started.id);
   return waitForSearch(started, update);
 }

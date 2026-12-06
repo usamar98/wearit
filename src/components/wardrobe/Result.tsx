@@ -5,6 +5,7 @@ import { Download, Heart, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Compare from "./Compare";
+import { trackGrowth } from "@/lib/growth/client";
 import { message, postJson, requestJson } from "./client";
 type ResultData = {
   status: string;
@@ -32,6 +33,7 @@ export default function Result({ id }: { id: string }) {
         const result = await requestJson<ResultData>("/api/try-on/" + id);
         if (!live) return;
         setJob(result);
+        if (result.status === "completed") trackGrowth("tryon_completed", id);
         setError("");
         failures = 0;
         if (["created", "submitting", "processing"].includes(result.status)) {
@@ -77,6 +79,7 @@ export default function Result({ id }: { id: string }) {
         id: collectionId,
         resultId: id,
       });
+      trackGrowth("outfit_saved", collectionId + "/" + id);
       router.push("/saved?collection=" + collectionId);
     } catch (e) {
       setError(message(e));

@@ -8,7 +8,14 @@ export async function proxy(request: NextRequest) {
   const referral =
     rawSource && /^[a-zA-Z0-9_-]{1,80}$/.test(rawSource) ? rawSource : null;
   function finish() {
-    if (referral && !request.cookies.has("wearit_referral"))
+    if (
+      process.env.NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED === "true" &&
+      request.cookies.get("wearit_measure")?.value === "yes" &&
+      request.headers.get("sec-gpc") !== "1" &&
+      request.headers.get("dnt") !== "1" &&
+      referral &&
+      !request.cookies.has("wearit_referral")
+    )
       response.cookies.set("wearit_referral", referral, {
         httpOnly: true,
         sameSite: "lax",

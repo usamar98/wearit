@@ -10,6 +10,7 @@ import {
 } from "@/lib/platform/server";
 import { customerFor, stripeClient } from "@/lib/platform/billing";
 import { purchases } from "@/lib/platform/plans";
+import { memberGrowth } from "@/lib/growth/server";
 export async function POST(request: Request) {
   try {
     verifyOrigin(request);
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
         409,
         "This checkout is closed. Refresh your billing page.",
       );
+    await memberGrowth("checkout_started", user.id, session.id);
     return NextResponse.redirect(session.url, 303);
   } catch (error) {
     return formError(error, request, "/billing");

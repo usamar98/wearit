@@ -17,25 +17,28 @@ import { plans } from "@/lib/platform/plans";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
 
-export const metadata = { alternates: { canonical: "/" } };
+import { publicMetadata } from "@/lib/seo/metadata";
+import { Structured } from "@/components/seo/structured";
+
+export const metadata = publicMetadata("/");
 const tools = [
   {
     Icon: ScanFace,
     title: "Virtual fitting room",
     detail: "Preview a garment on your photo",
-    href: "/try-on",
+    href: "/virtual-try-on",
   },
   {
     Icon: ScanSearch,
     title: "Find it from a photo",
     detail: "Search clothing from a screenshot",
-    href: "/discover?mode=image",
+    href: "/find-clothes-from-picture",
   },
   {
     Icon: Layers,
     title: "Style within budget",
     detail: "Recreate the look for less",
-    href: "/builder",
+    href: "/outfit-budget-calculator",
   },
 ];
 const faqs = [
@@ -65,6 +68,7 @@ export default async function Home() {
   const basic = plans.find((p) => p.id === "basic")!;
   return (
     <>
+      <Structured path="/" />
       <div className="wrap">
         <EditorialHero campaign={campaign} />
         <nav className="tool-strip" aria-label="Ways to use WearIt">
@@ -88,7 +92,7 @@ export default async function Home() {
                 The occasion <i>edit.</i>
               </h2>
             </div>
-            <Link className="line-link" href="/stylist">
+            <Link className="line-link" href="/occasions">
               Explore occasions
               <ArrowUpRight size={15} />
             </Link>
@@ -121,7 +125,7 @@ export default async function Home() {
             </h2>
             <p>
               Start with your photo, choose a garment, then compare the two
-              looks side by side. Drag the divider to explore this illustrative
+              looks side by side. Drag the divider to explore this AI-generated
               example.
             </p>
             <Link href="/try-on" className="button">
@@ -168,7 +172,7 @@ export default async function Home() {
                 Look at merchant offers, shipping details and the time each
                 price was checked before you buy.
               </p>
-              <Link href="/compare-clothing-prices" className="line-link">
+              <Link href="/clothing-price-comparison" className="line-link">
                 Explore price comparison
               </Link>
             </article>

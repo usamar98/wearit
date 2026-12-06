@@ -56,7 +56,8 @@ export function EditorialHero({ campaign }: { campaign: Campaign }) {
           src={"/editorial/" + story.image + ".webp"}
           alt={story.alt}
           fill
-          priority={index === 0}
+          preload={index === campaign.firstStory}
+          fetchPriority={index === campaign.firstStory ? "high" : "auto"}
           sizes="(max-width: 760px) 100vw, 52vw"
         />
         <button
@@ -119,7 +120,7 @@ export function EditorialHero({ campaign }: { campaign: Campaign }) {
             ))}
           </div>
           <small>
-            Illustrative styling inspiration. Retailer results are retrieved
+            AI-generated styling illustration. Retailer results are retrieved
             when you search.
           </small>
         </div>

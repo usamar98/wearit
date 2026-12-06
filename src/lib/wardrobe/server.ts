@@ -1,4 +1,5 @@
 import "server-only";
+import { sameOrigin } from "@/lib/platform/origin";
 import { z } from "zod";
 import { adminDb, errorResponse, requireUser } from "@/lib/platform/server";
 import { offerSchema, safeLink } from "./rules";
@@ -50,7 +51,7 @@ export function failure(error: unknown) {
 }
 export function ensureOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin)
+  if (origin && !sameOrigin(request))
     throw new RoomError("Open WearIt to complete this action.", 403);
 }
 export async function member(

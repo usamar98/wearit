@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { memberGrowth } from "@/lib/growth/server";
 import {
   appUrl,
   userDb,
@@ -78,9 +79,6 @@ export async function POST(request: NextRequest, { params }: Params) {
           emailRedirectTo: callback.href,
           data: {
             adult_acknowledged: true,
-            wearit_referral: request.cookies
-              .get("wearit_referral")
-              ?.value?.slice(0, 80),
           },
         },
       });
@@ -89,6 +87,8 @@ export async function POST(request: NextRequest, { params }: Params) {
           formPath,
           "We could not create an account with these details. Check your email or try signing in.",
         );
+      if (data.user?.identities?.length && data.user.id)
+        await memberGrowth("registration", data.user.id, data.user.id);
       return data.session
         ? go(next)
         : go(formPath, "Check your inbox for a confirmation link.");

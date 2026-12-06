@@ -1,0 +1,157 @@
+.acquisition-widget {
+  min-width: 0;
+  --acq-border: #d7d1c9;
+  --acq-accent: #753345;
+}
+.acquisition-widget .acquisition-embed {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+.acquisition-widget h2 {
+  font: 400 clamp(1.85rem, 4vw, 3rem) / 1.1 var(--serif, Georgia, serif);
+  margin: 0 0 1rem;
+}
+.acquisition-widget h3 {
+  font: 400 clamp(1.55rem, 3vw, 2.2rem) / 1.1 var(--serif, Georgia, serif);
+  margin: 1.1rem 0 0.65rem;
+}
+.acquisition-widget .acquisition-form > *,
+.acquisition-widget .acquisition-image-input > * {
+  margin-bottom: 1rem;
+}
+.acquisition-widget .acquisition-form > :last-child {
+  margin-bottom: 0;
+}
+.acquisition-widget .acquisition-fields,
+.acquisition-widget .acquisition-quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.acquisition-widget .acquisition-fields label {
+  min-width: 0;
+}
+.acquisition-widget .acquisition-link {
+  border: 0;
+  padding: 0.45rem 0;
+  background: transparent;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  font: inherit;
+  color: var(--acq-accent);
+  cursor: pointer;
+}
+.acquisition-widget .acquisition-form p,
+.acquisition-widget .acquisition-result p,
+.acquisition-widget .acquisition-next p,
+.acquisition-widget .acquisition-related {
+  line-height: 1.6;
+}
+.acquisition-widget .acquisition-weights > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  align-items: center;
+  border-bottom: 1px solid var(--acq-border);
+  padding: 0.5rem 0;
+}
+.acquisition-widget .acquisition-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+.acquisition-widget .acquisition-share {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+.acquisition-widget .acquisition-form .acquisition-owned label {
+  margin: 0.55rem 0;
+}
+.acquisition-widget .acquisition-form .acquisition-owned legend,
+.acquisition-widget .acquisition-form .acquisition-weights legend {
+  font-size: 1.55rem;
+  margin: 0.5rem 0;
+}
+.acquisition-widget .acquisition-result,
+.acquisition-widget .acquisition-next {
+  border: 1px solid var(--acq-border);
+  padding: clamp(1rem, 3vw, 2rem);
+  margin: 1rem 0;
+  background: #fffdf8;
+}
+.acquisition-widget .acquisition-result > :first-child,
+.acquisition-widget .acquisition-next > :first-child {
+  margin-top: 0;
+}
+.acquisition-widget .acquisition-result ul {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.acquisition-widget .acquisition-result li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--acq-border);
+  padding: 0.65rem 0;
+}
+.acquisition-widget .acquisition-next .acquisition-embed,
+.acquisition-widget .acquisition-result .acquisition-embed {
+  margin-top: 1rem;
+}
+.acquisition-widget .acquisition-image-input figure {
+  margin: 0;
+}
+.acquisition-widget .acquisition-video {
+  max-width: 48rem;
+  margin: 2rem 0;
+}
+.acquisition-widget .acquisition-video p {
+  line-height: 1.6;
+  margin: 0.75rem 0;
+}
+.acquisition-widget .acquisition-video iframe {
+  display: block;
+  aspect-ratio: 16/9;
+  width: 100%;
+  height: auto;
+  border: 0;
+}
+.acquisition-widget .acquisition-image-input img {
+  display: block;
+  width: min(100%, 22rem);
+  height: 15rem;
+  object-fit: contain;
+  background: #ece8e1;
+}
+.acquisition-widget .acquisition-image-input figcaption {
+  font-size: 0.85rem;
+  color: #635c55;
+  margin-top: 0.35rem;
+}
+.acquisition-widget .acquisition-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 450px) {
+  .acquisition-widget .acquisition-result,
+  .acquisition-widget .acquisition-next {
+    padding: 0.85rem;
+  }
+  .acquisition-widget .acquisition-weights > div {
+    gap: 0.45rem;
+  }
+}

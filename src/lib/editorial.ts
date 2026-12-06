@@ -1,27 +1,27 @@
 export const occasions = [
   {
-    slug: "christmas-party-outfits",
+    slug: "occasions/christmas-party-outfits",
     name: "Christmas Party",
     image: "holiday-party",
     detail: "Velvet, silk & a little drama",
     alt: "Burgundy velvet party dress in a softly lit room",
   },
   {
-    slug: "new-years-eve-outfits",
+    slug: "occasions/new-years-eve-outfits",
     name: "New Year’s Eve",
     image: "after-dark",
     detail: "Made for the countdown",
     alt: "Champagne sequin dress at a softly lit evening bar",
   },
   {
-    slug: "winter-wedding-outfits",
+    slug: "occasions/winter-wedding-guest-outfits",
     name: "Winter Wedding",
     image: "winter-wedding",
     detail: "Cold-weather guest dressing",
     alt: "Olive satin wedding guest dress in a winter garden",
   },
   {
-    slug: "old-money-outfits",
+    slug: "styles/old-money",
     name: "Everyday Classics",
     image: "off-duty",
     detail: "The off-duty wardrobe",

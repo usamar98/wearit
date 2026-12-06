@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import {
   AccountShell,
   PrivateMetadata,
@@ -6,7 +7,7 @@ import {
 } from "@/lib/platform/account-ui";
 import { isAdmin, adminDb } from "@/lib/platform/server";
 import { getCampaign } from "@/lib/platform/campaign";
-import { campaignIds } from "@/lib/campaigns";
+import { campaignIds, campaigns } from "@/lib/campaigns";
 export const metadata = { ...PrivateMetadata, title: "Administration" };
 export const dynamic = "force-dynamic";
 export default async function Admin({
@@ -71,6 +72,7 @@ export default async function Admin({
           {notice}
         </p>
       )}
+      <Link href="/admin/growth">Open organic growth report</Link>
       <div className="member-grid">
         {stats.map(([label, value]) => (
           <div className="member-stat" key={label}>
@@ -124,7 +126,7 @@ export default async function Admin({
             <select name="campaign" defaultValue={campaign}>
               {campaignIds.map((id) => (
                 <option key={id} value={id}>
-                  {id === "winter-2026" ? "Winter 2026" : "Evergreen"}
+                  {campaigns[id].title}
                 </option>
               ))}
             </select>

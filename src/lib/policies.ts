@@ -29,7 +29,7 @@ export const policies = {
       ],
       [
         "Cookies and usage",
-        "WearIt uses session cookies, a limited referral identifier, voting controls and operational records for credit accounting, abuse prevention and referral attribution. An account deletion request is available in Settings.",
+        "WearIt uses session cookies, voting controls and operational records for credit accounting and abuse prevention. Optional measurement starts when you allow it in Privacy choices. It connects a random visitor identifier and the first public landing page with tool use, registration and verified membership payments. If configured, Google Analytics receives anonymous event names and public page labels. You can turn measurement off and erase the first-party visit history in the footer. Account deletion is available in Settings.",
       ],
       [
         "Your questions and rights",

@@ -41,7 +41,7 @@ Start with zero daily spend. After reviewing provider unit costs, set positive `
 
 ## Architecture
 
-- **Public journal and acquisition** — The home page, 13 public guides, canonical metadata, sitemap and robots routes are in `src/app`. The campaign catalog lives in `src/lib/campaigns.ts`. The admin dashboard selects a campaign. Each editorial entry links to a usable shopping or styling workflow.
+- **Public journal and acquisition** — Eight shopping tools, nine occasion/style/budget planners and ten guides use the reviewed content registry in `src/lib/seo`. Five hubs and the About, Contact and Methodology pages link them to the shopping workflows. The admin dashboard selects a campaign and provides the consented organic growth report.
 - **Shopping and styling** — Server routes normalize prices into integer minor units, preserve currency and timestamps, cache eligible searches and keep provider task IDs. Gemini extracts structured shopping queries. Deterministic code selects priced, linked offers that fit the complete budget. A provider search occurs only after a user action.
 - **Fitting room** — The backend validates, strips image metadata, stores private objects, reserves credit, submits a single FASHN job, and persists its result. Browser status checks, a callback and scheduled reconciliation can complete a job. Ambiguous provider submissions are retained for review to prevent a duplicate charge.
 - **Payments and credits** — PostgreSQL performs reservation, settlement, refund and entitlement operations. The Stripe webhook verifies signed raw bodies and checks the customer, product and price. Monthly allowances for annual plans are issued by entitlement period. The browser cannot grant credit.
@@ -85,6 +85,10 @@ The main suite uses isolated fixtures and Postgres-compatible PGlite. The indepe
 In TrustMRR choose **Add startup**, connect the WearIt payment source using the credentials and access scopes requested by its official dashboard, and complete the startup profile. Verify the imported totals against WearIt’s product IDs and refunds before publishing any metrics. If the verification service aggregates the entire Stripe account and offers no suitable filter, use a WearIt-specific Stripe account under the founder’s organization for independently verifiable revenue. Keep genuine customer payments separate from test data. [TrustMRR setup and metrics](https://trustmrr.com/faq)
 
 For the hackathon tracker, obtain the exact snippet, domain and site ID from the organizer. Add it to the approved public marketing pages with Next.js Script after interactive startup and any required consent. Exclude account, fitting, search, share and voting pages. Verify a single authorized staging visit in the organizer’s dashboard before launch. No tracker is installed without the organizer’s instructions. TrustMRR’s optional traffic integration can be configured separately in its dashboard.
+
+## Organic search launch
+
+Start with the [SEO launch checklist](SEO-LAUNCH-CHECKLIST.md) for production settings, Search Console, Bing and optional analytics. The [architecture and URL inventory](SEO-ARCHITECTURE.md), [before-and-after audit](SEO-AUDIT.md), [testing results](SEO-TESTING.md), [competitor research](COMPETITOR-RESEARCH.md), [keyword map](KEYWORD-RESEARCH.csv), [ten-day content plan](CONTENT-STRATEGY.md) and [outreach drafts](BACKLINK-OUTREACH.md) accompany the implementation.
 
 ## Scope
 

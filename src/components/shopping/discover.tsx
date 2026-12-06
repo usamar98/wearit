@@ -23,6 +23,7 @@ import {
   type Crop,
 } from "./client";
 import { Feedback, MarketField, OfferCard } from "./shared";
+import { ImageInput } from "@/components/acquisition/ImageInput";
 import "./shopping.css";
 
 const modes = [
@@ -41,16 +42,20 @@ export default function Discover({
   initial = "",
   initialMode = "text",
   exactEnabled = false,
+  embedded,
+  initialMarket = "US",
 }: {
   initial?: string;
   initialMode?: string;
   exactEnabled?: boolean;
+  embedded?: "picture" | "screenshot" | "search";
+  initialMarket?: Market;
 }) {
   const [mode, setMode] = useState(
       modes.some((m) => m.id === initialMode) ? initialMode : "text",
     ),
     [query, setQuery] = useState(initial),
-    [market, setMarket] = useState<Market>("US");
+    [market, setMarket] = useState<Market>(initialMarket);
   const [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false),
     [exact, setExact] = useState(false);
@@ -151,7 +156,7 @@ export default function Discover({
         if (mode === "image") {
           if (!file || !consent)
             throw new Error("Choose a screenshot and confirm permission.");
-          form.set("image", await compactImage(file, crop));
+          form.set("image", embedded ? file : await compactImage(file, crop));
           form.set("consent", "yes");
           form.set("exact", String(exact));
         } else if (mode === "natural") {
@@ -217,37 +222,45 @@ export default function Discover({
     ].sort();
   }
   return (
-    <div className="page-shell shop-page">
-      <header className="shop-heading">
-        <p className="eyebrow">Fashion discovery</p>
-        <h1>
-          Find your next <i>favorite.</i>
-        </h1>
-        <p>
-          Search clothing across supported online stores, compare reported
-          prices and try a piece on.
-        </p>
-      </header>
+    <div
+      className={
+        embedded ? "shop-page acquisition-embed" : "page-shell shop-page"
+      }
+    >
+      {!embedded && (
+        <header className="shop-heading">
+          <p className="eyebrow">Fashion discovery</p>
+          <h1>
+            Find your next <i>favorite.</i>
+          </h1>
+          <p>
+            Search clothing across supported online stores, compare reported
+            prices and try a piece on.
+          </p>
+        </header>
+      )}
       <section className="shop-panel" aria-label="Search clothing">
-        <div className="shop-tabs">
-          {modes.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={mode === id}
-              disabled={busy}
-              onClick={() => {
-                setMode(id);
-                setQuery("");
-                setError(null);
-                setLinkHelp("");
-              }}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </div>
+        {!embedded && (
+          <div className="shop-tabs">
+            {modes.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={mode === id}
+                disabled={busy}
+                onClick={() => {
+                  setMode(id);
+                  setQuery("");
+                  setError(null);
+                  setLinkHelp("");
+                }}
+              >
+                <Icon size={16} />
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -256,28 +269,41 @@ export default function Discover({
         >
           {mode === "image" ? (
             <>
-              <label className="shop-file">
-                Inspiration screenshot
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  required
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              {embedded === "picture" || embedded === "screenshot" ? (
+                <ImageInput
+                  variant={embedded}
+                  prepared={(next) => {
+                    setFile(next);
+                    setConsent(false);
+                    setError(null);
+                  }}
                 />
-              </label>
-              {file && (
-                <label className="shop-crop">
-                  Search this area
-                  <select
-                    value={crop}
-                    onChange={(e) => setCrop(e.target.value as Crop)}
-                  >
-                    <option value="all">Whole screenshot</option>
-                    <option value="top">Upper section</option>
-                    <option value="center">Middle section</option>
-                    <option value="bottom">Lower section</option>
-                  </select>
-                </label>
+              ) : (
+                <>
+                  <label className="shop-file">
+                    Inspiration screenshot
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      required
+                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                  {file && (
+                    <label className="shop-crop">
+                      Search this area
+                      <select
+                        value={crop}
+                        onChange={(e) => setCrop(e.target.value as Crop)}
+                      >
+                        <option value="all">Whole screenshot</option>
+                        <option value="top">Upper section</option>
+                        <option value="center">Middle section</option>
+                        <option value="bottom">Lower section</option>
+                      </select>
+                    </label>
+                  )}
+                </>
               )}
               <label className="shop-check">
                 <input
@@ -327,7 +353,13 @@ export default function Discover({
           {linkHelp && <p role="status">{linkHelp}</p>}
           <div className="shop-form-footer">
             <MarketField market={market} change={setMarket} />
-            <button className="button" disabled={busy} type="submit">
+            <button
+              className="button"
+              disabled={
+                busy || (Boolean(embedded) && mode === "image" && !file)
+              }
+              type="submit"
+            >
               {mode === "link" ? <Link2 size={16} /> : <Search size={16} />}{" "}
               {busy
                 ? "Searching…"
@@ -341,7 +373,7 @@ export default function Discover({
               ? "Use a product screenshot when a retailer does not supply product data."
               : mode === "natural"
                 ? "Styling membership required. One shopping credit per external search."
-                : "One credit per new provider search. Reopening a result or using its cached matches is free."}
+                : "Sign in to search. One credit per new provider search. Reopening a result or using its cached matches is free."}
           </p>
         </form>
       </section>
@@ -351,28 +383,30 @@ export default function Discover({
           {message}
         </p>
       )}
-      <button
-        className="shop-history-toggle"
-        type="button"
-        disabled={busy}
-        onClick={async () => {
-          if (history) {
-            setHistory(null);
-            return;
-          }
-          try {
-            setHistory(
-              (await request<{ history: HistoryItem[] }>("/api/shopping"))
-                .history,
-            );
-            setError(null);
-          } catch (e) {
-            setError(e as Error);
-          }
-        }}
-      >
-        <History size={16} /> Search history
-      </button>
+      {!embedded && (
+        <button
+          className="shop-history-toggle"
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            if (history) {
+              setHistory(null);
+              return;
+            }
+            try {
+              setHistory(
+                (await request<{ history: HistoryItem[] }>("/api/shopping"))
+                  .history,
+              );
+              setError(null);
+            } catch (e) {
+              setError(e as Error);
+            }
+          }}
+        >
+          <History size={16} /> Search history
+        </button>
+      )}
       {history && (
         <div className="shop-history">
           {history.length === 0
@@ -466,36 +500,38 @@ export default function Discover({
           )}
         </section>
       ) : (
-        <section>
-          <div className="shop-section-head">
-            <p className="eyebrow">WearIt editorial</p>
-            <h2>
-              Start with an <i>inspiration.</i>
-            </h2>
-          </div>
-          <div className="shop-inspirations">
-            {editorialStories.map((s) => (
-              <Link
-                href={"/discover?q=" + encodeURIComponent(s.pieces[0])}
-                key={s.name}
-                onClick={() => {
-                  setQuery(s.pieces[0]);
-                  setMode("text");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <Image
-                  src={"/editorial/" + s.image + ".webp"}
-                  alt={s.alt}
-                  width={400}
-                  height={490}
-                />
-                <span>{s.season}</span>
-                <h3>{s.name}</h3>
-              </Link>
-            ))}
-          </div>
-        </section>
+        !embedded && (
+          <section>
+            <div className="shop-section-head">
+              <p className="eyebrow">WearIt editorial</p>
+              <h2>
+                Start with an <i>inspiration.</i>
+              </h2>
+            </div>
+            <div className="shop-inspirations">
+              {editorialStories.map((s) => (
+                <Link
+                  href={"/discover?q=" + encodeURIComponent(s.pieces[0])}
+                  key={s.name}
+                  onClick={() => {
+                    setQuery(s.pieces[0]);
+                    setMode("text");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <Image
+                    src={"/editorial/" + s.image + ".webp"}
+                    alt={s.alt}
+                    width={400}
+                    height={490}
+                  />
+                  <span>{s.season}</span>
+                  <h3>{s.name}</h3>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )
       )}
     </div>
   );

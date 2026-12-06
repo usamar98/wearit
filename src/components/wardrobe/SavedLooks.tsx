@@ -1,4 +1,5 @@
 "use client";
+import { trackGrowth } from "@/lib/growth/client";
 /* eslint-disable @next/next/no-img-element -- Private media, transient previews and third-party thumbnails load directly without the Next image cache. */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -112,7 +113,7 @@ export default function SavedLooks({ initial }: { initial?: string }) {
   }
   function startShare() {
     return run(async () => {
-      const share = await postJson<{ url: string }>("/api/shares", {
+      const share = await postJson<{ url: string; id: string }>("/api/shares", {
         kind: mode,
         consent,
         looks:
@@ -120,6 +121,7 @@ export default function SavedLooks({ initial }: { initial?: string }) {
             ? poll
             : [{ collectionId: active, resultId: publicResult || null }],
       });
+      trackGrowth("outfit_shared", share.id);
       setLink(window.location.origin + share.url);
       setConsent(false);
       await load();

@@ -1,0 +1,37 @@
+// Editorial planning vocabulary. Choosing a dimension does not create a URL.
+export const discoveryDimensions = {
+  categories: [
+    "dresses",
+    "jackets",
+    "shirts",
+    "trousers",
+    "sweaters",
+    "shoes",
+    "coats",
+    "accessories",
+  ],
+  styles: [
+    "old money",
+    "streetwear",
+    "minimalist",
+    "casual",
+    "formal",
+    "luxury-inspired",
+    "vintage",
+    "Scandinavian",
+    "business casual",
+    "quiet luxury",
+  ],
+  budgetCeilings: [50, 100, 150, 200, 300, 500],
+  occasions: [
+    "weddings",
+    "birthdays",
+    "date nights",
+    "Christmas",
+    "New Year’s Eve",
+    "vacations",
+    "office parties",
+    "interviews",
+    "graduation",
+  ],
+} as const;

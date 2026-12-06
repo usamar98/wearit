@@ -3,15 +3,22 @@ import { Check } from "lucide-react";
 import { plans } from "@/lib/platform/plans";
 import "./pricing.css";
 
-export const metadata = {
-  title: "Plans & pricing",
-  description:
-    "Compare shopping searches, virtual try-ons and membership terms.",
-  alternates: { canonical: "/pricing" },
-};
+import { publicMetadata } from "@/lib/seo/metadata";
+import { Structured } from "@/components/seo/structured";
+export const metadata = publicMetadata("/pricing");
 export default function Pricing() {
   return (
     <div className="page-shell prices">
+      <Structured
+        path="/pricing"
+        crumbs={[
+          { path: "/", label: "Home" },
+          { path: "/pricing", label: "Pricing" },
+        ]}
+      />
+      <nav aria-label="Breadcrumb">
+        <Link href="/">Home</Link> / <span aria-current="page">Pricing</span>
+      </nav>
       <p className="eyebrow">Membership</p>
       <h1>
         A plan for <i>your wardrobe.</i>

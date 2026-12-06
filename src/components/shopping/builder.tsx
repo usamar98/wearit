@@ -1,4 +1,5 @@
 "use client";
+import { trackGrowth } from "@/lib/growth/client";
 import Image from "next/image";
 import { Camera, Search, Sparkles } from "lucide-react";
 import { useState } from "react";
@@ -26,22 +27,28 @@ export default function Builder({
   initialOccasion = "",
   initialDescription = "",
   initialBudget = "150",
+  initialMarket = "US",
+  initialDate = "",
+  embedded = false,
 }: {
   stylist?: boolean;
   initialOccasion?: string;
   initialDescription?: string;
   initialBudget?: string;
+  initialMarket?: Market;
+  initialDate?: string;
+  embedded?: boolean;
 }) {
   const initial = initialOccasion.replace(/’/g, "'");
   const [event, setEvent] = useState(
       occasions.includes(initial) ? initial : occasions[0],
     ),
-    [date, setDate] = useState(""),
+    [date, setDate] = useState(initialDate),
     [size, setSize] = useState(""),
     [prefs, setPrefs] = useState(initialDescription);
   const [style, setStyle] = useState(""),
     [budget, setBudget] = useState(initialBudget),
-    [market, setMarket] = useState<Market>("US"),
+    [market, setMarket] = useState<Market>(initialMarket),
     [file, setFile] = useState<File | null>(null),
     [consent, setConsent] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null),
@@ -102,6 +109,7 @@ export default function Builder({
         method: "POST",
         body: form,
       });
+      trackGrowth("outfit_builder_used");
       setPlan(data.plan);
     } catch (e) {
       setError(e as Error);
@@ -185,46 +193,54 @@ export default function Builder({
     );
   }
   return (
-    <div className="page-shell shop-page">
-      <header className="shop-heading">
-        <p className="eyebrow">
-          {stylist ? "The occasion edit" : "The budget outfit builder"}
-        </p>
-        <h1>
-          {stylist ? (
-            <>
-              Dress for the <i>occasion.</i>
-            </>
-          ) : (
-            <>
-              Make the look <i>yours.</i>
-            </>
-          )}
-        </h1>
-        <p>
-          {stylist
-            ? "Plan an outfit around your event, your taste and your budget."
-            : "Bring a screenshot or describe a look. Find real pieces that work together within your budget."}
-        </p>
-      </header>
-      <div className="shop-studio">
-        <div className="shop-studio-photo">
-          <Image
-            src={
-              stylist
-                ? "/editorial/holiday-party.webp"
-                : "/editorial/winter-edit.webp"
-            }
-            alt={
-              stylist
-                ? "A burgundy velvet party look"
-                : "A camel coat styled with a burgundy bag"
-            }
-            fill
-            sizes="(max-width:700px) 100vw, 40vw"
-            priority
-          />
-        </div>
+    <div
+      className={
+        embedded ? "shop-page acquisition-embed" : "page-shell shop-page"
+      }
+    >
+      {!embedded && (
+        <header className="shop-heading">
+          <p className="eyebrow">
+            {stylist ? "The occasion edit" : "The budget outfit builder"}
+          </p>
+          <h1>
+            {stylist ? (
+              <>
+                Dress for the <i>occasion.</i>
+              </>
+            ) : (
+              <>
+                Make the look <i>yours.</i>
+              </>
+            )}
+          </h1>
+          <p>
+            {stylist
+              ? "Plan an outfit around your event, your taste and your budget."
+              : "Bring a screenshot or describe a look. Find real pieces that work together within your budget."}
+          </p>
+        </header>
+      )}
+      <div className={embedded ? undefined : "shop-studio"}>
+        {!embedded && (
+          <div className="shop-studio-photo">
+            <Image
+              src={
+                stylist
+                  ? "/editorial/holiday-party.webp"
+                  : "/editorial/winter-edit.webp"
+              }
+              alt={
+                stylist
+                  ? "A burgundy velvet party look"
+                  : "A camel coat styled with a burgundy bag"
+              }
+              fill
+              sizes="(max-width:700px) 100vw, 40vw"
+              priority
+            />
+          </div>
+        )}
         <form
           className="shop-panel"
           onChange={() => {

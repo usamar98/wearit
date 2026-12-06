@@ -1,18 +1,55 @@
 import type { Metadata } from "next";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/instrument-serif/latin-400.css";
-import "@fontsource/instrument-serif/latin-400-italic.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { appOrigin, description } from "@/lib/site";
+import { description } from "@/lib/site";
+import { searchSite } from "@/lib/seo/environment";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
 
+const bodyFont = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  variable: "--wearit-sans",
+  display: "swap",
+  adjustFontFallback: "Arial",
+});
+const headlineFont = localFont({
+  src: [
+    {
+      path: "../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  variable: "--wearit-serif",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
 export const metadata: Metadata = {
-  metadataBase: new URL(appOrigin),
+  metadataBase: searchSite.origin ? new URL(searchSite.origin) : null,
+  robots: { index: searchSite.indexable, follow: searchSite.indexable },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+      : {},
+  },
   title: {
     default: "WearIt — See it. Wear it. Shop it.",
     template: "%s | WearIt",
@@ -21,12 +58,9 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: "WearIt",
     type: "website",
-    images: [
-      {
-        url: "/editorial/winter-edit.webp",
-        alt: "The WearIt winter fashion edit",
-      },
-    ],
+    images: searchSite.origin
+      ? [searchSite.origin + "/editorial-cards/social/home.jpg"]
+      : [],
   },
   twitter: { card: "summary_large_image" },
 };
@@ -35,7 +69,7 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   const campaign = campaigns[await getCampaign()];
   return (
-    <html lang="en">
+    <html lang="en" className={bodyFont.variable + " " + headlineFont.variable}>
       <body>
         <SiteHeader
           campaign={campaign}
