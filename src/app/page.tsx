@@ -1,18 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowUpRight,
   Camera,
   Coins,
   Images,
   Layers,
-  Plus,
   ScanFace,
   ScanSearch,
 } from "lucide-react";
 import { EditorialHero } from "@/components/editorial-hero";
 import { ExampleSlider } from "@/components/example-slider";
-import { occasions } from "@/lib/editorial";
+import { UpcomingOccasions } from "@/components/home/UpcomingOccasions";
+import { OutfitQuestions } from "@/components/home/OutfitQuestions";
 import { plans } from "@/lib/platform/plans";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
@@ -41,28 +39,6 @@ const tools = [
     href: "/outfit-budget-calculator",
   },
 ];
-const faqs = [
-  [
-    "How does a virtual try-on work?",
-    "Upload a clear photo you have permission to use and choose one garment. The fitting room generates a visual simulation so you can explore the style. Check the retailer’s size chart for measurements.",
-  ],
-  [
-    "Can I start with a screenshot?",
-    "Yes. Open Discover, select image search, and upload your inspiration screenshot. You choose which image to send to the search provider.",
-  ],
-  [
-    "Where do I buy the clothes?",
-    "Open a merchant offer and complete your purchase with the retailer. The retailer confirms the final price, delivery, stock and returns policy.",
-  ],
-  [
-    "What counts as a search credit?",
-    "One external shopping request uses one search credit. A complete outfit can need several searches. The builder shows its expected usage before you run it.",
-  ],
-  [
-    "Who can see my fitting-room photos?",
-    "Your fitting-room uploads and results are private. You can explicitly share a selected result and revoke its share link later.",
-  ],
-];
 export default async function Home() {
   const campaign = campaigns[await getCampaign()];
   const basic = plans.find((p) => p.id === "basic")!;
@@ -84,36 +60,7 @@ export default async function Home() {
             </Link>
           ))}
         </nav>
-        <section className="occasion-section">
-          <div className="split-heading">
-            <div>
-              <p className="eyebrow">{campaign.collection}</p>
-              <h2>
-                The occasion <i>edit.</i>
-              </h2>
-            </div>
-            <Link className="line-link" href="/occasions">
-              Explore occasions
-              <ArrowUpRight size={15} />
-            </Link>
-          </div>
-          <div className="occasion-grid">
-            {occasions.map((o) => (
-              <Link href={"/" + o.slug} className="occasion-card" key={o.slug}>
-                <div className="occasion-image">
-                  <Image
-                    fill
-                    src={"/editorial/" + o.image + ".webp"}
-                    sizes="(max-width: 650px) 46vw, 23vw"
-                    alt={o.alt}
-                  />
-                </div>
-                <h3>{o.name}</h3>
-                <p>{o.detail}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <UpcomingOccasions />
         <section className="fitting-feature">
           <ExampleSlider />
           <div>
@@ -124,11 +71,11 @@ export default async function Home() {
               <i>on you.</i>
             </h2>
             <p>
-              Start with your photo, choose a garment, then compare the two
-              looks side by side. Drag the divider to explore this AI-generated
-              example.
+              Wondering how a different cut would look? Drag the divider to
+              compare this portrait with its AI-generated fitting, then explore
+              the virtual try-on tool.
             </p>
-            <Link href="/try-on" className="button">
+            <Link href="/virtual-try-on" className="button">
               <Camera size={17} />
               Open the fitting room
             </Link>
@@ -150,7 +97,7 @@ export default async function Home() {
                 Crop to the piece you love. A clear silhouette and visible
                 texture help narrow the search.
               </p>
-              <Link href="/discover?mode=image" className="line-link">
+              <Link href="/find-clothes-from-picture" className="line-link">
                 Find clothes from a photo
               </Link>
             </article>
@@ -158,8 +105,8 @@ export default async function Home() {
               <Coins />
               <h3>Set a total budget</h3>
               <p>
-                Give each piece a place in the outfit. Review real reported
-                prices and swap individual items.
+                Pin the pieces you own and set a spending limit for the rest.
+                Keep room for delivery when comparing retailer offers.
               </p>
               <Link href="/builder" className="line-link">
                 Build a budget outfit
@@ -178,6 +125,7 @@ export default async function Home() {
             </article>
           </div>
         </section>
+        <OutfitQuestions />
         <section className="membership-banner">
           <div>
             <p className="eyebrow">Membership</p>
@@ -239,31 +187,12 @@ export default async function Home() {
             </tbody>
           </table>
         </div>
-        <section className="faq-section">
-          <div>
-            <p className="eyebrow">WearIt guide</p>
-            <h2>
-              A few <i>answers.</i>
-            </h2>
-          </div>
-          <div>
-            {faqs.map(([q, a]) => (
-              <details key={q}>
-                <summary>
-                  {q}
-                  <Plus size={17} />
-                </summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
         <section className="final-cta">
           <h2>
-            What will you <i>wear?</i>
+            Have a photo of <i>the look?</i>
           </h2>
-          <Link href="/try-on" className="button">
-            Try Your First Outfit
+          <Link href="/find-outfits-from-screenshot" className="button">
+            Find clothes from a screenshot
           </Link>
         </section>
       </div>

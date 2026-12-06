@@ -35,6 +35,34 @@ test("only an explicitly configured production host allows indexing", () => {
     true,
   );
 });
+test("the verified Vercel project can publish its canonical origin without an application URL", () => {
+  const host = "wearit-weld.vercel.app";
+  const production = "production";
+  assert.deepEqual(discoverability("", production, production, host), {
+    origin: "https://" + host,
+    indexable: true,
+  });
+  for (const stage of ["preview", "development", undefined])
+    assert.equal(discoverability("", stage, production, host).indexable, false);
+  for (const other of [
+    "wearit-git-feature.vercel.app",
+    host + ".other.com",
+    undefined,
+  ])
+    assert.equal(
+      discoverability("", production, production, other).indexable,
+      false,
+    );
+  assert.equal(
+    discoverability("https://shop.wearit.com", production, production, host)
+      .origin,
+    "https://shop.wearit.com",
+  );
+  assert.equal(
+    discoverability("http://localhost", production, production, host).indexable,
+    false,
+  );
+});
 test("entry channels use exact search hosts and query-free classifications", () => {
   assert.equal(
     entryChannel(

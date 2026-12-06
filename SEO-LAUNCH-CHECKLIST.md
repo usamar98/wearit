@@ -1,6 +1,6 @@
 # WearIt SEO launch checklist
 
-**Handoff on 6 December 2026.** The repository contains the public acquisition pages and production configuration hooks. The live domain, verified webmaster properties, hosted account credentials and actual customer metrics still require the site operator. Do not submit localhost, a Vercel preview or a temporary validation origin to search engines.
+**Handoff on 6 December 2026.** WearIt’s public site is deployed at `https://wearit-weld.vercel.app`. Webmaster ownership verification, hosted account credentials and search performance reporting still require the site operator. Submit the sitemap for the canonical production domain.
 
 ## Release status
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | SEO page inventory, metadata and migration | Implemented | Compare the production site against the [37 canonical paths and nine redirects](./SEO-ARCHITECTURE.md). |
 | Local test and performance evidence | Recorded separately | Use [SEO testing](./SEO-TESTING.md) for the build, route, privacy, interaction and Lighthouse results. |
-| Canonical production domain and hosting | Requires operator configuration | Add the chosen domain to hosting, configure DNS and TLS, and permanently redirect alternate hosts and HTTP to the selected HTTPS host. |
+| Canonical production domain and hosting | WearIt’s Vercel production domain is configured for discovery | A custom domain needs its own DNS, TLS, redirect and application origin settings. |
 | Legal and support information | Requires owner input | Set a monitored support address, identify the operator and complete the draft policy fields, jurisdiction, dates and refund terms. |
 | Google and Bing ownership | Verification and sitemap submission pending | Complete the steps below from the organization's own accounts. |
 | Supabase, shopping, AI and Stripe | Live service acceptance pending | Confirm the target projects, credentials, migration, test account and operating limits. Live spend, billing and user photos need the actual deployment. |
@@ -19,6 +19,7 @@
 ## Configure production and staging
 
 - [ ] Set `NEXT_PUBLIC_APP_URL` in the production build environment to the exact HTTPS origin with no path, username, query or fragment. Its hostname must be owned and routable. Rebuild after changing public variables, verification tokens or consent settings. The same origin also affects app redirects and public links.
+- On WearIt’s Vercel production project, the SEO metadata, robots file and sitemap can use `https://wearit-weld.vercel.app` when the app URL is empty and the platform supplies that exact production hostname. Set the app URL explicitly when switching to a custom domain or configuring login and checkout. Keep Vercel system environment variables enabled. [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_project_production_url)
 - [ ] Vercel sets `VERCEL_ENV=production` for production and `preview` for previews. A self-hosted release running `NODE_ENV=production` with a valid origin and no Vercel environment is indexable. On a self-hosted preview, explicitly configure `WEARIT_DEPLOYMENT_ENV=preview` when the build needs a real origin for account workflows. Keep previews protected as appropriate and confirm a noindex response.
 - [ ] Set `WEARIT_SUPPORT_EMAIL`. Review public copy and media rights. The included editorial illustrations and local spending examples are labeled. Publish a first-party provider-generated example only with rights-cleared inputs, real output and an accurate caption.
 - [ ] Follow the linked database setup for the intended Supabase project. Review pending migrations including `20261206143634_consented_growth.sql`; confirm backups and run the project's migration procedure in staging before production. Configure the public project URL, publishable key, private server secret and `ADMIN_USER_IDS`. Verify private storage, auth redirect allowlists and email delivery. [Database setup](./docs/DATABASE.md)

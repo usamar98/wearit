@@ -5,7 +5,7 @@ test("browse an editorial, inspect its pieces and start a search", async ({
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Your next outfit.*starts here/i,
+    /Outfit ideas for your next event/i,
   );
   await page.getByRole("button", { name: "Next editorial look" }).click();
   await page.getByRole("button", { name: "Previous editorial look" }).click();

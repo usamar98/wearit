@@ -59,9 +59,9 @@ export const info = {
 } as const;
 export const keyPages = {
   "/": {
-    title: "Virtual clothing try-on & fashion shopping",
+    title: "Occasion Outfit Ideas & Free Outfit Planner",
     description:
-      "Find clothes from a picture, compare retailer prices and preview a garment on your photo. Build an outfit that fits your budget with WearIt.",
+      "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
     image: "winter-edit",
   },
   "/pricing": {

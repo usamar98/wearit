@@ -3,17 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
-  Check,
+  ArrowDown,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Layers2,
   Plus,
-  ScanLine,
   X,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { editorialStories } from "@/lib/editorial";
-import { description } from "@/lib/site";
 import type { Campaign } from "@/lib/campaigns";
 
 export function EditorialHero({ campaign }: { campaign: Campaign }) {
@@ -32,23 +31,38 @@ export function EditorialHero({ campaign }: { campaign: Campaign }) {
           {campaign.journal} <b>/</b> {campaign.edition}
         </p>
         <h1>
-          Your next outfit
-          <br />
-          <i>starts here.</i>
+          Outfit ideas for <i>your next event.</i>
         </h1>
-        <p className="hero-deck">{description}</p>
-        <div className="hero-actions">
-          <Link className="button" href="/try-on">
-            <ScanLine size={18} />
-            Try Your First Outfit
-          </Link>
-          <Link className="button secondary" href="/builder">
-            Find an Outfit
-          </Link>
-        </div>
-        <small className="hero-credit">
-          <Check size={15} /> Start free with 3 product searches
-        </small>
+        <p className="hero-deck">
+          Start with a piece you love. Plan what to wear around it and set a
+          budget for the clothes you still need.
+        </p>
+        <form className="home-budget" action="/builder" method="get">
+          <label htmlFor="home-budget">My outfit budget (USD)</label>
+          <div className="home-budget-controls">
+            <div className="home-budget-amount">
+              <span aria-hidden="true">$</span>
+              <input
+                id="home-budget"
+                name="budget"
+                type="number"
+                min="0"
+                max="100000"
+                step="0.01"
+                inputMode="decimal"
+                defaultValue="75"
+                required
+              />
+            </div>
+            <button className="button" type="submit">
+              Plan my outfit <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <small>Free to plan. Use it without an account.</small>
+        </form>
+        <a className="hero-calendar-link" href="#upcoming-occasions">
+          Browse upcoming occasions <ArrowDown size={14} aria-hidden="true" />
+        </a>
       </div>
       <figure className={"hero-photo story-" + index}>
         <Image

@@ -314,6 +314,7 @@ small {
   margin: 1.2rem 0 1.1rem;
 }
 .hero-copy h1 i {
+  display: block;
   color: var(--wine);
 }
 .hero-deck {
@@ -322,19 +323,58 @@ small {
   max-width: 410px;
   color: #58524c;
 }
-.hero-actions {
-  display: flex;
-  gap: 0.7rem;
-  flex-wrap: wrap;
-  margin-top: 1.65rem;
+.home-budget {
+  margin: 1.3rem 0 1rem;
+  max-width: 100%;
 }
-.hero-credit {
+.home-budget label {
+  display: block;
+  margin-bottom: .4rem;
+  font-size: .84rem;
+  font-weight: 700;
+}
+.home-budget-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.home-budget-amount {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 1.2rem;
-  color: #696059;
-  font-size: 0.77rem;
+  gap: .35rem;
+  padding-inline: .85rem;
+  background: #fffdf9;
+  border: 1px solid #a69b8c;
+  border-radius: 4px;
+}
+#home-budget {
+  width: 5.8em;
+  padding-block: .72rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.home-budget-amount:focus-within {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+#home-budget:focus { outline: 0; }
+.home-budget small {
+  display: block;
+  margin-top: .45rem;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.hero-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--wine);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  font-size: .9rem;
 }
 .hero-photo {
   position: relative;
@@ -694,6 +734,7 @@ small {
   grid-template-columns: 1fr 1.1fr;
   gap: 4rem;
 }
+.how-section + .faq-section { padding-top: 0; }
 .faq-section details {
   border-bottom: 1px solid var(--line);
 }
@@ -709,6 +750,12 @@ small {
 .faq-section details p {
   color: var(--muted);
   padding-bottom: 1rem;
+}
+.faq-section details > .line-link {
+  margin-bottom: 1.15rem;
+}
+.faq-section summary svg {
+  flex: 0 0 auto;
 }
 .faq-section details[open] svg {
   transform: rotate(45deg);
@@ -776,9 +823,6 @@ small {
   }
   .hero-photo {
     min-height: 405px;
-  }
-  .hero-actions .button {
-    padding: 0.78rem 1rem;
   }
   .tool-strip > a {
     gap: 0.65rem;
@@ -869,14 +913,10 @@ small {
     font-size: clamp(3.75rem, 11.5vw, 5.8rem);
     margin: 0.95rem 0;
   }
+  .home-budget-amount { padding-inline: .55rem; }
+  #home-budget { width: 5em; }
   .hero-deck {
     max-width: 38ch;
-  }
-  .hero-actions {
-    margin-top: 1.15rem;
-  }
-  .hero-credit {
-    margin-top: 0.75rem;
   }
   .hero-photo {
     min-height: 0;
@@ -958,13 +998,6 @@ small {
   .hero-copy {
     padding: 1.65rem 1.15rem;
   }
-  .hero-actions {
-    gap: 0.45rem;
-  }
-  .hero-actions .button {
-    font-size: 0.82rem;
-    padding: 0.72rem 0.74rem;
-  }
   .look-caption > strong {
     font-size: 1.7rem;
   }
@@ -990,13 +1023,6 @@ small {
   }
 }
 @media (max-width: 760px) {
-  .hero-actions .button {
-    font-size: 0.82rem;
-    padding: 0.72rem 0.82rem;
-  }
-  .hero-actions {
-    gap: 0.5rem;
-  }
   .hero-copy {
     padding-block: 1.7rem;
   }

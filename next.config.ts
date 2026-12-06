@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { searchSite } from "./src/lib/seo/environment";
 
+const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
 const privateAreas = [
   "account",
   "admin",
@@ -55,9 +56,7 @@ const config: NextConfig = {
       {
         source: "/:path*",
         headers: [
-          ...(!searchSite.indexable
-            ? [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }]
-            : []),
+          ...(!searchSite.indexable ? [noIndex] : []),
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
@@ -67,10 +66,29 @@ const config: NextConfig = {
           },
         ],
       },
+      ...(process.env.VERCEL_ENV === "production" &&
+      searchSite.indexable &&
+      searchSite.origin
+        ? [
+            {
+              source: "/:path*",
+              missing: [
+                {
+                  type: "host" as const,
+                  value: new URL(searchSite.origin).hostname.replaceAll(
+                    ".",
+                    "\\.",
+                  ),
+                },
+              ],
+              headers: [noIndex],
+            },
+          ]
+        : []),
       ...privateAreas.map((area) => ({
         source: "/" + area + "/:path*",
         headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          noIndex,
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Cache-Control", value: "private, no-store" },
         ],
