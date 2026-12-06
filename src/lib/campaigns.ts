@@ -1,5 +1,6 @@
 export const campaigns = {
   "winter-2026": {
+    announcementIcon: "snowflake",
     title: "The Holiday Edit",
     detail: "is here",
     href: "/occasions/christmas-party-outfits",
@@ -30,7 +31,7 @@ export const campaigns = {
     journal: "Date-night dressing",
     edition: "Valentine’s Day",
     collection: "Evening lookbook",
-    firstStory: 1,
+    firstStory: 2,
   },
   "spring-weddings": {
     title: "Spring wedding guests",
@@ -41,7 +42,7 @@ export const campaigns = {
     journal: "Wedding guest journal",
     edition: "Spring",
     collection: "Guest dressing",
-    firstStory: 1,
+    firstStory: 0,
   },
   graduation: {
     title: "Graduation outfits",

@@ -60,7 +60,7 @@ export function SiteHeader({
         Skip to content
       </a>
       <div className="announcement">
-        {campaign.firstStory === 0 && (
+        {"announcementIcon" in campaign && campaign.announcementIcon === "snowflake" && (
           <Snowflake size={13} aria-hidden="true" />
         )}
         <Link prefetch={false} href={campaign.href}>

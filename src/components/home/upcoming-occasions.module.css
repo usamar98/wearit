@@ -13,12 +13,14 @@
 .header h2 {
   letter-spacing: -0.035em;
 }
-.cards {
+.cards,
+.looks {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1.1rem, 2.8vw, 2.8rem);
 }
-.card {
+.card,
+.look {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -30,6 +32,19 @@
   background: #e7e1d8;
 }
 .photo img {
+  object-fit: cover;
+  object-position: center top;
+}
+.invitations {
+  border-top: 1px solid var(--line);
+}
+.portrait {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: #e7e1d8;
+}
+.portrait img {
   object-fit: cover;
   object-position: center top;
 }
@@ -80,6 +95,13 @@
   outline-offset: 4px;
 }
 @media (max-width: 720px) {
+  .looks {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
+  }
+  .look .copy {
+    padding-top: 0.8rem;
+  }
   .cards {
     grid-template-columns: 1fr;
     gap: 0;

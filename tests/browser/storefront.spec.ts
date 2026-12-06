@@ -1,17 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("browse an editorial, inspect its pieces and start a search", async ({
+test("browse an event look, inspect its pieces and start a search", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     /Outfit ideas for your next event/i,
   );
-  await page.getByRole("button", { name: "Next editorial look" }).click();
-  await page.getByRole("button", { name: "Previous editorial look" }).click();
-  await page.getByRole("button", { name: /See styling notes for/ }).click();
+  const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
+  await carousel.getByRole("button", { name: "Next editorial look" }).click();
+  await carousel.getByRole("button", { name: "Previous editorial look" }).click();
+  await carousel.getByRole("button", { name: /See styling notes for/ }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAccessibleName(
+    /Garden wedding|Cocktail party|Birthday dinner/i,
+  );
   const first = dialog.getByRole("link").first();
   const query = await first.textContent();
   await first.click();

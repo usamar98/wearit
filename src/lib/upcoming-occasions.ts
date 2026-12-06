@@ -1,3 +1,4 @@
+import { eventPhotos } from "./event-photos";
 import type { imageDescriptions } from "./seo/editorial/types";
 
 type Occasion = {
@@ -9,6 +10,30 @@ type Occasion = {
   href: string;
   action: string;
 };
+
+export const invitationLooks = [
+  {
+    title: "Wedding guest outfits",
+    photo: eventPhotos.wedding,
+    idea: "For a garden ceremony, try a raspberry dress with block heels or a sage suit with leather loafers. Both pairs of shoes will make the walk across the lawn easier.",
+    action: "Plan a wedding guest look",
+    brief: "Garden wedding guest outfit inspired by a raspberry dress or a sage suit, with shoes that work on grass.",
+  },
+  {
+    title: "Cocktail party outfits",
+    photo: eventPhotos.cocktail,
+    idea: "For a dressy evening, let a silver dress catch the light beside a black tuxedo. If the invitation says cocktail, a dark suit and polished shoes also work.",
+    action: "Plan a cocktail party look",
+    brief: "Cocktail party outfit inspired by a silver dress or a dark suit, with polished black shoes.",
+  },
+  {
+    title: "Birthday dinner outfits",
+    photo: eventPhotos.birthday,
+    idea: "For dinner with friends, pair teal with gold jewelry or wear a rust jacket with dark trousers. The warm and cool colors sit well together in a birthday photo.",
+    action: "Plan a birthday dinner look",
+    brief: "Birthday dinner outfit inspired by teal with gold jewelry or a rust jacket with dark trousers.",
+  },
+];
 
 // Use the celebration date itself, including years when a public day off falls
 // on a different day. US observances follow timeanddate.com/holidays/us/.

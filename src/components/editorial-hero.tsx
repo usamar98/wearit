@@ -5,26 +5,193 @@ import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  Layers2,
-  Plus,
+  Pause,
+  Play,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
-import { editorialStories } from "@/lib/editorial";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Campaign } from "@/lib/campaigns";
+import { eventLooks as looks } from "@/lib/event-looks";
+
+const motionQuery = "(prefers-reduced-motion: reduce)";
+const prefersRotation = () => !window.matchMedia(motionQuery).matches;
+const serverRotation = () => false;
+
+function subscribeToMotion(update: () => void) {
+  const preference = window.matchMedia(motionQuery);
+  preference.addEventListener("change", update);
+  return () => preference.removeEventListener("change", update);
+}
+
+function EventCarousel({ first }: { first: number }) {
+  const [index, setIndex] = useState(first);
+  const [rotation, setRotation] = useState<boolean | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const systemRotation = useSyncExternalStore(
+    subscribeToMotion,
+    prefersRotation,
+    serverRotation,
+  );
+  const playing = rotation ?? systemRotation;
+  const carousel = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const story = looks[index];
+
+  useEffect(() => {
+    const element = carousel.current;
+    if (!element || !playing || hovered) return;
+
+    let timer: number | undefined;
+    let onScreen = false;
+    function updateTimer() {
+      window.clearInterval(timer);
+      if (!onScreen || document.hidden) return;
+      timer = window.setInterval(
+        () => setIndex((current) => (current + 1) % looks.length),
+        7000,
+      );
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      updateTimer();
+    });
+    observer.observe(element);
+    document.addEventListener("visibilitychange", updateTimer);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", updateTimer);
+      window.clearInterval(timer);
+    };
+  }, [playing, hovered]);
+
+  function step(offset: number) {
+    setRotation(false);
+    setIndex((current) => (current + offset + looks.length) % looks.length);
+  }
+
+  return (
+    <div
+      className="hero-photo"
+      role="region"
+      aria-label="Event outfit inspiration"
+      aria-roledescription="carousel"
+      ref={carousel}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={() => setHovered(false)}
+      onFocusCapture={(event) => {
+        if (event.target.matches(":focus-visible")) setRotation(false);
+      }}
+    >
+      {looks.map((look, position) => (
+        <div
+          key={look.name}
+          className="hero-slide"
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${position + 1} of ${looks.length}, ${look.name}`}
+          aria-hidden={position !== index}
+        >
+          <Image
+            src={look.photo.src}
+            alt={look.photo.alt}
+            fill
+            sizes="(max-width: 760px) calc(100vw - 2rem), (min-width: 1668px) 800px, 48vw"
+            preload={position === first}
+          />
+        </div>
+      ))}
+      <button
+        className="hero-play"
+        aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+        onClick={() => {
+          setRotation(!playing);
+          setHovered(false);
+        }}
+      >
+        {playing ? <Pause size={17} /> : <Play size={17} />}
+      </button>
+      <div className="hero-caption">
+        <div aria-live={playing ? "off" : "polite"} aria-atomic="true">
+          <span className="hero-look-count">
+            Look {String(index + 1).padStart(2, "0")} /{" "}
+            {String(looks.length).padStart(2, "0")}
+          </span>
+          <button
+            className="look-caption"
+            aria-label={"See styling notes for " + story.name}
+            onClick={() => {
+              setRotation(false);
+              dialog.current?.showModal();
+            }}
+          >
+            {story.name} <ArrowUpRight size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="slide-controls">
+          <button aria-label="Previous editorial look" onClick={() => step(-1)}>
+            <ChevronLeft size={19} />
+          </button>
+          <button aria-label="Next editorial look" onClick={() => step(1)}>
+            <ChevronRight size={19} />
+          </button>
+        </div>
+      </div>
+      <dialog
+        className="look-dialog"
+        ref={dialog}
+        aria-labelledby="look-title"
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current.close();
+        }}
+      >
+        <div className="dialog-layout">
+          <Image
+            src={story.photo.src}
+            alt={story.photo.alt}
+            width={448}
+            height={560}
+            sizes="(max-width: 600px) 240px, 360px"
+          />
+          <div className="dialog-in">
+            <button
+              className="dialog-close"
+              aria-label="Close styling notes"
+              onClick={() => dialog.current?.close()}
+            >
+              <X size={20} />
+            </button>
+            <p className="eyebrow">Styling notes</p>
+            <h2 id="look-title">{story.name}</h2>
+            <p>{story.note}</p>
+            <h3>Search the pieces</h3>
+            <div className="piece-links">
+              {story.pieces.map((piece) => (
+                <Link key={piece} href={"/discover?q=" + encodeURIComponent(piece)}>
+                  {piece}
+                  <ChevronRight size={16} />
+                </Link>
+              ))}
+            </div>
+            <small>
+              AI-generated outfit inspiration. Retailer results are retrieved when
+              you search.
+            </small>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
 
 export function EditorialHero({ campaign }: { campaign: Campaign }) {
-  const [index, setIndex] = useState<number>(campaign.firstStory);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const story = editorialStories[index];
-  const step = (offset: number) =>
-    setIndex(
-      (index + offset + editorialStories.length) % editorialStories.length,
-    );
   return (
     <section className="editorial-hero" aria-label="The WearIt style journal">
+      <EventCarousel first={campaign.firstStory} />
       <div className="hero-copy">
         <p className="kicker">
           <span />
@@ -34,8 +201,8 @@ export function EditorialHero({ campaign }: { campaign: Campaign }) {
           Outfit ideas for <i>your next event.</i>
         </h1>
         <p className="hero-deck">
-          Start with a piece you love. Plan what to wear around it and set a
-          budget for the clothes you still need.
+          From garden weddings to birthday dinners, build a look around the
+          clothes you own and a budget that fits.
         </p>
         <form className="home-budget" action="/builder" method="get">
           <label htmlFor="home-budget">My outfit budget (USD)</label>
@@ -64,81 +231,6 @@ export function EditorialHero({ campaign }: { campaign: Campaign }) {
           Browse upcoming occasions <ArrowDown size={14} aria-hidden="true" />
         </a>
       </div>
-      <figure className={"hero-photo story-" + index}>
-        <Image
-          key={story.image}
-          src={"/editorial/" + story.image + ".webp"}
-          alt={story.alt}
-          fill
-          preload={index === campaign.firstStory}
-          fetchPriority={index === campaign.firstStory ? "high" : "auto"}
-          sizes="(max-width: 760px) 100vw, 52vw"
-        />
-        <button
-          className="look-pin"
-          aria-label={"See styling notes for " + story.name}
-          onClick={() => dialog.current?.showModal()}
-        >
-          <Plus size={20} />
-        </button>
-        <figcaption>
-          <button
-            className="look-caption"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <span>
-              <Layers2 size={13} /> {story.season}
-            </span>
-            <strong>{story.name}</strong>
-          </button>
-          <div className="slide-controls">
-            <button
-              aria-label="Previous editorial look"
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <span aria-live="polite">0{index + 1} / 03</span>
-            <button aria-label="Next editorial look" onClick={() => step(1)}>
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        </figcaption>
-      </figure>
-      <dialog
-        className="look-dialog"
-        ref={dialog}
-        aria-labelledby="look-title"
-        onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
-        }}
-      >
-        <div className="dialog-in">
-          <button
-            className="dialog-close"
-            aria-label="Close styling notes"
-            onClick={() => dialog.current?.close()}
-          >
-            <X size={20} />
-          </button>
-          <p className="eyebrow">Editorial look notes</p>
-          <h2 id="look-title">{story.name}</h2>
-          <p>{story.note}</p>
-          <h3>Search the pieces</h3>
-          <div className="piece-links">
-            {story.pieces.map((p) => (
-              <Link key={p} href={"/discover?q=" + encodeURIComponent(p)}>
-                {p}
-                <ChevronRight size={16} />
-              </Link>
-            ))}
-          </div>
-          <small>
-            AI-generated styling illustration. Retailer results are retrieved
-            when you search.
-          </small>
-        </div>
-      </dialog>
     </section>
   );
 }
