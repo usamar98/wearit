@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { randomUUID } from "node:crypto";
+import {
+  AccountShell,
+  AccountNav,
+  PrivateMetadata,
+  SetupNote,
+  pageUser,
+} from "@/lib/platform/account-ui";
+import { userDb } from "@/lib/platform/server";
+import { purchases, plans } from "@/lib/platform/plans";
+export const metadata = { ...PrivateMetadata, title: "Membership and billing" };
+export const dynamic = "force-dynamic";
+export default async function Billing({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; payment?: string; notice?: string }>;
+}) {
+  const { plan: requested, payment, notice } = await searchParams;
+  const user = await pageUser(
+    requested ? `/billing?plan=${encodeURIComponent(requested)}` : "/billing",
+  );
+  if (!user)
+    return (
+      <AccountShell label="Your account" title="Membership & billing">
+        <SetupNote />
+      </AccountShell>
+    );
+  const db = await userDb(),
+    [profile, history, subs] = await Promise.all([
+      db
+        .from("profiles")
+        .select("stripe_customer_id")
+        .eq("user_id", user.id)
+        .single(),
+      db
+        .from("payment_fulfillments")
+        .select("id,plan,amount_cents,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      db
+        .from("subscriptions")
+        .select("plan,status,ends_at")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(1),
+    ]);
+  if (profile.error || history.error || subs.error)
+    throw new Error("Billing history unavailable");
+  const options = purchases(),
+    sub = subs.data[0],
+    billingReady = Boolean(process.env.STRIPE_SECRET_KEY);
+  return (
+    <AccountShell label="Your account" title="Membership & billing">
+      <AccountNav />
+      {notice && (
+        <p role="status" className="member-note">
+          {notice}
+        </p>
+      )}
+      {payment === "received" && (
+        <p role="status" className="member-note">
+          Checkout finished. Your credits will appear once Stripe confirms
+          payment.
+        </p>
+      )}
+      {payment === "cancelled" && (
+        <p className="member-note">
+          Checkout was closed. You can reopen your selected plan below.
+        </p>
+      )}
+      <section className="member-panel">
+        <h2>
+          {sub
+            ? `${plans.find((p) => p.id === sub.plan)?.name || "WearIt"} membership`
+            : "Your membership"}
+        </h2>
+        <p>
+          {sub
+            ? `Subscription status: ${sub.status}.`
+            : "Browse plans, add credits, and view your payment history."}
+        </p>
+        {profile.data.stripe_customer_id &&
+          process.env.STRIPE_PORTAL_CONFIGURATION_ID && (
+            <form action="/api/billing/portal" method="post">
+              <button className="button secondary">
+                Manage billing and invoices
+              </button>
+            </form>
+          )}
+      </section>
+      <section className="member-panel">
+        <h2>{requested ? "Your selected plan" : "Choose a plan"}</h2>
+        {billingReady && options.length ? (
+          options
+            .filter((p) => !requested || p.id === requested)
+            .map((p) => (
+              <form
+                key={p.id}
+                action="/api/billing/checkout"
+                method="post"
+                className="member-form"
+              >
+                <h3>{p.name}</h3>
+                <p>
+                  ${p.price}{" "}
+                  {p.recurring
+                    ? `per ${p.term}, automatically renewed until cancellation.`
+                    : "once."}{" "}
+                  {p.search} search credits and {p.tryon} fitting credits{" "}
+                  {p.recurring
+                    ? "each month. Unused monthly credits expire."
+                    : "with no scheduled expiry."}
+                </p>
+                <input type="hidden" name="plan" value={p.id} />
+                <input type="hidden" name="requestKey" value={randomUUID()} />
+                <button className="button">Continue to Stripe</button>
+              </form>
+            ))
+        ) : (
+          <p className="member-note">
+            Checkout will open once Stripe test prices are configured.
+          </p>
+        )}
+        {requested && !options.some((p) => p.id === requested) && (
+          <p>This plan is currently unavailable for checkout.</p>
+        )}
+        <Link href="/pricing">Compare all plans</Link>
+      </section>
+      <section className="member-panel">
+        <h2>Payment history</h2>
+        {history.data.length ? (
+          <ul className="member-history">
+            {history.data.map((row) => (
+              <li key={row.id}>
+                <span>
+                  {plans.find((p) => p.id === row.plan)?.name || "Credit pack"}
+                </span>
+                <span>${(row.amount_cents / 100).toFixed(2)} paid</span>
+                <span>
+                  {new Date(row.created_at).toLocaleDateString("en-US", {
+                    timeZone: "UTC",
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>You have no recorded WearIt payments.</p>
+        )}
+      </section>
+    </AccountShell>
+  );
+}

@@ -1,0 +1,184 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Bookmark,
+  Camera,
+  Compass,
+  Menu,
+  Search,
+  ShoppingBag,
+  Snowflake,
+  UserRound,
+  WandSparkles,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import type { Campaign } from "@/lib/campaigns";
+
+const nav = [
+  { href: "/discover", label: "Discover" },
+  { href: "/try-on", label: "Virtual Try-On" },
+  { href: "/builder", label: "Find an Outfit" },
+  { href: "/stylist", label: "AI Stylist" },
+  { href: "/pricing", label: "Pricing" },
+];
+const mobile = [
+  { href: "/discover", label: "Discover", icon: Compass },
+  { href: "/search", label: "Search", icon: Search },
+  { href: "/try-on", label: "Try On", icon: Camera },
+  { href: "/saved", label: "Saved", icon: Bookmark },
+  { href: "/account", label: "Profile", icon: UserRound },
+];
+export function Wordmark() {
+  return (
+    <Link href="/" aria-label="WearIt home" className="wordmark">
+      Wear<i>It</i>
+      <span>.</span>
+    </Link>
+  );
+}
+export function SiteHeader({
+  campaign,
+  demo,
+}: {
+  campaign: Campaign;
+  demo: boolean;
+}) {
+  const path = usePathname();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="announcement">
+        {campaign.firstStory === 0 && (
+          <Snowflake size={13} aria-hidden="true" />
+        )}
+        <Link href={campaign.href}>
+          {campaign.title} <span>{campaign.detail}</span>
+        </Link>
+        <span className="announcement-divider" />
+        <Link href={demo ? "/demo" : campaign.secondaryHref}>
+          {demo ? "Explore the fitting demo" : campaign.secondary}
+        </Link>
+      </div>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <Wordmark />
+          <nav className="desktop-nav" aria-label="Main navigation">
+            {nav.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={path === n.href ? "page" : undefined}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="header-actions">
+            <Link
+              href="/saved"
+              aria-label="Saved Looks"
+              title="Saved Looks"
+              className="saved-link"
+            >
+              <Bookmark size={19} />
+            </Link>
+            <Link href="/account" className="account-link">
+              <UserRound size={16} />
+              <span>Account</span>
+            </Link>
+            <button
+              className="menu-toggle"
+              aria-label={expanded ? "Close menu" : "Open menu"}
+              aria-controls="mobile-menu"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? <X /> : <Menu />}
+            </button>
+          </div>
+        </div>
+        {expanded && (
+          <nav
+            id="mobile-menu"
+            className="mobile-menu"
+            aria-label="More navigation"
+          >
+            {[
+              ...nav,
+              { href: "/saved", label: "Saved Looks" },
+              { href: "/account", label: "Account" },
+            ].map((n) => (
+              <Link
+                href={n.href}
+                key={n.href}
+                onClick={() => setExpanded(false)}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </header>
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        {mobile.map(({ href, label, icon: Icon }) => (
+          <Link
+            href={href}
+            aria-current={path === href ? "page" : undefined}
+            key={href}
+          >
+            <Icon size={19} />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}
+export function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <div className="wrap">
+        <div className="footer-upper">
+          <div>
+            <Wordmark />
+            <p>See it. Wear it. Shop it.</p>
+          </div>
+          <div>
+            <strong>Explore</strong>
+            <Link href="/discover">
+              <ShoppingBag size={15} />
+              Discover
+            </Link>
+            <Link href="/try-on">
+              <Camera size={15} />
+              Virtual Try-On
+            </Link>
+            <Link href="/stylist">
+              <WandSparkles size={15} />
+              AI Stylist
+            </Link>
+          </div>
+          <div>
+            <strong>WearIt</strong>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/account">Account</Link>
+            <Link href="/usage">Credits & usage</Link>
+          </div>
+          <div>
+            <strong>Policies</strong>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/refunds">Refunds</Link>
+          </div>
+        </div>
+        <div className="footer-base">© {new Date().getFullYear()} WearIt</div>
+      </div>
+    </footer>
+  );
+}
