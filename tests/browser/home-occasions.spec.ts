@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-const eventLooks = /Garden wedding|Cocktail party|Birthday dinner/i;
+const featuredLooks = [
+  "Christmas dinner",
+  "New Year’s Eve party",
+  "Garden wedding",
+  "Cocktail party",
+  "Birthday dinner",
+];
+
+const holidayPieces = new Map([
+  ["Christmas dinner", [/burgundy velvet dress/i, /forest.green sweater/i]],
+  ["New Year’s Eve party", [/champagne sequin.*dress/i, /midnight.blue dinner jacket/i]],
+]);
 
 test("event looks rotate automatically and the shopper can pause and resume", async ({
   page,
@@ -8,7 +19,7 @@ test("event looks rotate automatically and the shopper can pause and resume", as
   await page.clock.install();
   await page.goto("/");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
-  const slide = carousel.getByRole("group", { name: eventLooks });
+  const slide = carousel.getByRole("group");
   const pause = carousel.getByRole("button", { name: "Pause slideshow" });
   const play = carousel.getByRole("button", { name: "Play slideshow" });
   await carousel.scrollIntoViewIfNeeded();
@@ -31,14 +42,14 @@ test("event looks rotate automatically and the shopper can pause and resume", as
   await expect(slide).not.toHaveAttribute("aria-label", paused!);
 });
 
-test("reduced motion keeps event looks still and allows browsing all three photos", async ({
+test("reduced motion keeps the opening look still and every event photo is browsable", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
-  const slide = carousel.getByRole("group", { name: eventLooks });
+  const slide = carousel.getByRole("group");
   await expect(
     carousel.getByRole("button", { name: "Play slideshow" }),
   ).toBeVisible();
@@ -46,8 +57,10 @@ test("reduced motion keeps event looks still and allows browsing all three photo
   await page.clock.fastForward(15_000);
   await expect(slide).toHaveAttribute("aria-label", original!);
 
-  const visited: string[] = [];
-  for (let index = 0; index < 3; index++) {
+  const total = await carousel.getByRole("group", { includeHidden: true }).count();
+  expect([5, 6]).toContain(total);
+  const visited = new Set<string>();
+  for (let index = 0; index < total; index++) {
     const image = slide.getByRole("img");
     await expect(image).toHaveAccessibleName(/\bwoman\b/i);
     await expect(image).toHaveAccessibleName(/\bman\b/i);
@@ -56,13 +69,26 @@ test("reduced motion keeps event looks still and allows browsing all three photo
         image.evaluate((node) => (node as HTMLImageElement).naturalWidth),
       )
       .toBeGreaterThan(0);
-    visited.push((await slide.getAttribute("aria-label"))!);
+    const caption = carousel.getByRole("button", { name: /See styling notes for/ });
+    const name = (await caption.innerText()).trim();
+    await expect(slide).toHaveAccessibleName(`${index + 1} of ${total}, ${name}`);
+    visited.add(name);
+    const outfits = holidayPieces.get(name);
+    if (outfits) {
+      const alt = await image.getAttribute("alt");
+      await caption.click();
+      const notes = page.getByRole("dialog", { name, exact: true });
+      await expect(notes.getByRole("img")).toHaveAccessibleName(alt!);
+      for (const piece of outfits) {
+        await expect(notes.getByRole("link", { name: piece })).toHaveAttribute("href", /^\/discover\?q=/);
+      }
+      await notes.getByRole("button", { name: "Close styling notes" }).click();
+    }
     await carousel.getByRole("button", { name: "Next editorial look" }).click();
   }
   await expect(slide).toHaveAttribute("aria-label", original!);
-  for (const name of ["Garden wedding", "Cocktail party", "Birthday dinner"]) {
-    expect(visited.join("\n")).toMatch(new RegExp(name, "i"));
-  }
+  expect(visited.size).toBe(total);
+  for (const name of featuredLooks) expect(visited.has(name), name).toBe(true);
 });
 
 test("start a free outfit plan with the homepage budget", async ({ page }) => {
@@ -88,6 +114,34 @@ test("start a free outfit plan with the homepage budget", async ({ page }) => {
 
 test.describe("homepage content without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("the first calendar occasion leads the hero and its image is preloaded", async ({
+    page,
+  }) => {
+    const response = await page.goto("/");
+    const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
+    const calendar = page.getByRole("region", { name: "Upcoming occasions." });
+    const date = await calendar.locator("time").first().getAttribute("datetime");
+    await expect(carousel.locator("time")).toHaveAttribute("datetime", date!);
+    const active = carousel.getByRole("group");
+    await expect(active).toHaveAccessibleName(/^1 of \d+, /);
+
+    const images = await carousel.getByRole("group", { includeHidden: true })
+      .getByRole("img", { includeHidden: true })
+      .evaluateAll((nodes) => nodes.map((node) => {
+        const src = new URL((node as HTMLImageElement).src);
+        return src.searchParams.get("url") || src.pathname;
+      }));
+    const preloadLinks = await page.locator('link[rel="preload"][as="image"]')
+      .evaluateAll((links) => links.map((link) =>
+        link.getAttribute("imagesrcset") || link.getAttribute("href") || "",
+      ));
+    const preloads = decodeURIComponent([response?.headers().link, ...preloadLinks].join(" "));
+    expect(preloads).toContain(images[0]);
+    for (const image of images.filter((path) => path !== images[0])) {
+      expect(preloads).not.toContain(image);
+    }
+  });
 
   test("wedding, cocktail and birthday invitations open prefilled outfit plans", async ({
     page,

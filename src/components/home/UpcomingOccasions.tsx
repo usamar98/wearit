@@ -1,18 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
-import { invitationLooks, upcomingOccasions } from "@/lib/upcoming-occasions";
-import { imageDescriptions } from "@/lib/seo/editorial/types";
+import { invitationLooks, type DatedOccasion } from "@/lib/upcoming-occasions";
 import styles from "./upcoming-occasions.module.css";
 
-const dateLabel = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-export function UpcomingOccasions() {
+export function UpcomingOccasions({ calendar }: { calendar: DatedOccasion[] }) {
   return (
     <>
       <section
@@ -30,19 +22,19 @@ export function UpcomingOccasions() {
           </Link>
         </div>
         <div className={styles.cards}>
-          {upcomingOccasions().map((occasion) => (
+          {calendar.map((occasion) => (
             <article key={occasion.date} className={styles.card}>
               <div className={styles.photo}>
                 <Image
-                  src={"/editorial/" + occasion.image + ".webp"}
-                  alt={imageDescriptions[occasion.image]}
+                  src={occasion.photo.src}
+                  alt={occasion.photo.alt}
                   fill
                   sizes="(max-width: 390px) 90px, (max-width: 720px) 28vw, 30vw"
                 />
               </div>
               <div className={styles.copy}>
                 <time dateTime={occasion.date}>
-                  {dateLabel.format(new Date(occasion.date))}
+                  {occasion.displayDate}
                 </time>
                 <h3>{occasion.title}</h3>
                 <p>{occasion.idea}</p>

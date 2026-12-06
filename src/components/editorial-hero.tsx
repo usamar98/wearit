@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Campaign } from "@/lib/campaigns";
-import { eventLooks as looks } from "@/lib/event-looks";
+import type { HeroLook } from "@/lib/upcoming-occasions";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
 const prefersRotation = () => !window.matchMedia(motionQuery).matches;
@@ -26,8 +26,8 @@ function subscribeToMotion(update: () => void) {
   return () => preference.removeEventListener("change", update);
 }
 
-function EventCarousel({ first }: { first: number }) {
-  const [index, setIndex] = useState(first);
+function EventCarousel({ looks }: { looks: HeroLook[] }) {
+  const [index, setIndex] = useState(0);
   const [rotation, setRotation] = useState<boolean | null>(null);
   const [hovered, setHovered] = useState(false);
   const systemRotation = useSyncExternalStore(
@@ -65,7 +65,7 @@ function EventCarousel({ first }: { first: number }) {
       document.removeEventListener("visibilitychange", updateTimer);
       window.clearInterval(timer);
     };
-  }, [playing, hovered]);
+  }, [playing, hovered, looks.length]);
 
   function step(offset: number) {
     setRotation(false);
@@ -101,7 +101,7 @@ function EventCarousel({ first }: { first: number }) {
             alt={look.photo.alt}
             fill
             sizes="(max-width: 760px) calc(100vw - 2rem), (min-width: 1668px) 800px, 48vw"
-            preload={position === first}
+            preload={position === 0}
           />
         </div>
       ))}
@@ -118,8 +118,13 @@ function EventCarousel({ first }: { first: number }) {
       <div className="hero-caption">
         <div aria-live={playing ? "off" : "polite"} aria-atomic="true">
           <span className="hero-look-count">
-            Look {String(index + 1).padStart(2, "0")} /{" "}
-            {String(looks.length).padStart(2, "0")}
+            <span className={story.date ? "dated-look-index" : undefined}>
+              Look {String(index + 1).padStart(2, "0")} /{" "}
+              {String(looks.length).padStart(2, "0")}{story.date && " · "}
+            </span>
+            {story.date && (
+              <time dateTime={story.date}>{story.displayDate}</time>
+            )}
           </span>
           <button
             className="look-caption"
@@ -188,10 +193,16 @@ function EventCarousel({ first }: { first: number }) {
   );
 }
 
-export function EditorialHero({ campaign }: { campaign: Campaign }) {
+export function EditorialHero({
+  campaign,
+  looks,
+}: {
+  campaign: Campaign;
+  looks: HeroLook[];
+}) {
   return (
     <section className="editorial-hero" aria-label="The WearIt style journal">
-      <EventCarousel first={campaign.firstStory} />
+      <EventCarousel key={looks[0].date} looks={looks} />
       <div className="hero-copy">
         <p className="kicker">
           <span />

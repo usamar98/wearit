@@ -3,7 +3,6 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { campaigns, isCampaignId } from "../src/lib/campaigns";
 import { occasions } from "../src/lib/editorial";
-import { eventLooks } from "../src/lib/event-looks";
 import { entries } from "../src/lib/seo/content";
 import {
   isApproved,
@@ -48,14 +47,10 @@ test("drafts, explicitly excluded content and empty pages fail the publication g
   assert.equal(isApproved({ ...page, updated: "" }), false);
 });
 
-test("campaigns use existing hero stories and canonical pages or prefilled outfit builders", () => {
+test("campaigns link to canonical pages or prefilled outfit builders", () => {
   assert.equal(isCampaignId("inactive"), false);
-  assert.equal(eventLooks[campaigns["spring-weddings"].firstStory].name, "Garden wedding");
-  assert.equal(eventLooks[campaigns["valentines-day"].firstStory].name, "Birthday dinner");
   for (const [id, campaign] of Object.entries(campaigns)) {
     assert.ok(isCampaignId(id));
-    const look = eventLooks[campaign.firstStory];
-    assert.ok(look && existsSync("public" + look.photo.src));
     for (const link of [campaign.href, campaign.secondaryHref]) {
       const url = new URL(link, "https://wearit.invalid");
       if (url.pathname === "/builder") {

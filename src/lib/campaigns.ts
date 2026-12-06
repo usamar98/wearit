@@ -9,7 +9,6 @@ export const campaigns = {
     journal: "Winter style journal",
     edition: "2026",
     collection: "Seasonal lookbook",
-    firstStory: 0,
   },
   evergreen: {
     title: "The Style Journal",
@@ -20,7 +19,6 @@ export const campaigns = {
     journal: "Style journal",
     edition: "Everyday dressing",
     collection: "Style lookbook",
-    firstStory: 2,
   },
   "valentines-day": {
     title: "Valentine’s date night",
@@ -31,7 +29,6 @@ export const campaigns = {
     journal: "Date-night dressing",
     edition: "Valentine’s Day",
     collection: "Evening lookbook",
-    firstStory: 2,
   },
   "spring-weddings": {
     title: "Spring wedding guests",
@@ -42,7 +39,6 @@ export const campaigns = {
     journal: "Wedding guest journal",
     edition: "Spring",
     collection: "Guest dressing",
-    firstStory: 0,
   },
   graduation: {
     title: "Graduation outfits",
@@ -53,7 +49,6 @@ export const campaigns = {
     journal: "Ceremony dressing",
     edition: "Graduation",
     collection: "Occasion lookbook",
-    firstStory: 2,
   },
   "summer-vacations": {
     title: "The vacation wardrobe",
@@ -64,7 +59,6 @@ export const campaigns = {
     journal: "Travel wardrobe",
     edition: "Summer",
     collection: "Travel lookbook",
-    firstStory: 2,
   },
   halloween: {
     title: "Halloween after dark",
@@ -75,7 +69,6 @@ export const campaigns = {
     journal: "Party dressing",
     edition: "Halloween",
     collection: "After-dark lookbook",
-    firstStory: 1,
   },
   "black-friday": {
     title: "Black Friday price checks",
@@ -86,7 +79,6 @@ export const campaigns = {
     journal: "Shopping journal",
     edition: "Black Friday",
     collection: "Budget lookbook",
-    firstStory: 2,
   },
 } as const;
 export type CampaignId = keyof typeof campaigns;

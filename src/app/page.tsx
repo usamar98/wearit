@@ -14,11 +14,13 @@ import { OutfitQuestions } from "@/components/home/OutfitQuestions";
 import { plans } from "@/lib/platform/plans";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
+import { homepageOccasions } from "@/lib/upcoming-occasions";
 
 import { publicMetadata } from "@/lib/seo/metadata";
 import { Structured } from "@/components/seo/structured";
 
 export const metadata = publicMetadata("/");
+export const revalidate = 60;
 const tools = [
   {
     Icon: ScanFace,
@@ -41,12 +43,13 @@ const tools = [
 ];
 export default async function Home() {
   const campaign = campaigns[await getCampaign()];
+  const { calendar, looks } = homepageOccasions();
   const basic = plans.find((p) => p.id === "basic")!;
   return (
     <>
       <Structured path="/" />
       <div className="wrap">
-        <EditorialHero campaign={campaign} />
+        <EditorialHero campaign={campaign} looks={looks} />
         <nav className="tool-strip" aria-label="Ways to use WearIt">
           {tools.map(({ Icon, title, detail, href }) => (
             <Link href={href} key={href}>
@@ -60,7 +63,7 @@ export default async function Home() {
             </Link>
           ))}
         </nav>
-        <UpcomingOccasions />
+        <UpcomingOccasions calendar={calendar} />
         <section className="fitting-feature">
           <ExampleSlider />
           <div>

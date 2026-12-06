@@ -1039,6 +1039,7 @@ small {
     inset-inline: .75rem;
   }
   .slide-controls { gap: .2rem; }
+  .dated-look-index { display: none; }
   .look-caption svg { width: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {

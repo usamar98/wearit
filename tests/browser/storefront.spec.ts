@@ -10,11 +10,13 @@ test("browse an event look, inspect its pieces and start a search", async ({
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   await carousel.getByRole("button", { name: "Next editorial look" }).click();
   await carousel.getByRole("button", { name: "Previous editorial look" }).click();
-  await carousel.getByRole("button", { name: /See styling notes for/ }).click();
+  const caption = carousel.getByRole("button", { name: /See styling notes for/ });
+  const lookName = (await caption.innerText()).trim();
+  const photoAlt = await carousel.getByRole("group").getByRole("img").getAttribute("alt");
+  await caption.click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveAccessibleName(
-    /Garden wedding|Cocktail party|Birthday dinner/i,
-  );
+  await expect(dialog).toHaveAccessibleName(lookName);
+  await expect(dialog.getByRole("img")).toHaveAccessibleName(photoAlt!);
   const first = dialog.getByRole("link").first();
   const query = await first.textContent();
   await first.click();
