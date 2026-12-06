@@ -17,11 +17,17 @@ Tested locally on December 6, 2026. The repository contains the application, mig
 | Credits and controls | Atomic reservations and finalization, recurring/purchased balances, usage ledger, conservative spending caps, request limits, promotions, admin dashboard, campaign switching, UTM/referral records | PostgreSQL and PGlite tests including cross-user access and concurrent reservations |
 | Operations | Vercel cron definitions, manual review for uncertain submissions, editable legal drafts and founder launch instructions | Local production build. Hosting, SMTP, schedules, backup restoration and organizer verification require configuration |
 
+## Closet, shopping and fitting updates
+
+The personal closet supports owned garments with optional private photos. Complete My Look saves these alongside priced retailer picks. Database tests cover ownership, currency, known delivery costs, zero-budget looks, request retries and product-to-closet conversion.
+
+Saved looks can watch a target total for eligible retail pieces. Database fixtures exercise matching, quote freshness, target crossings and user isolation. Browser fixtures cover selecting a screenshot region and starting two fittings on one portrait.
+
 ## Checks performed
 
 - Strict TypeScript compilation, ESLint with zero allowed warnings and an optimized Next.js production build.
-- The full local suite passed all 33 tests with zero skips. The native PostgreSQL 17 concurrency test opened nine independent sessions against a three-credit account and verified exactly three successful reservations.
-- Desktop Chrome at 1440 × 960 and mobile Chrome emulation at 390 × 844. Eight browser tests cover the editorial-to-search flow, screenshot fallback, consent state, keyboard comparison, form validation, mobile menu, pricing navigation, guide prefill, viewport overflow and protected API responses.
+- The full local suite passed all 54 tests with zero skips. The native PostgreSQL 17 concurrency test opened nine independent sessions against a three-credit account and verified exactly three successful reservations.
+- All 58 desktop and mobile browser checks passed on the local production build with optional measurement enabled. Desktop Chrome at 1440 × 960 and mobile Chrome emulation at 390 × 844 cover the closet, budgeted shopping, outfit alerts, paired fittings, public tools, consent, navigation and protected API responses. Browser tests simulate provider responses for paid operations.
 - Desktop and mobile homepage screenshots were visually inspected with the bundled photographs and fonts loaded. Photography on marketing pages and the local walkthrough is illustrative.
 - The Auth test uses the actual Supabase SSR client, Next request cookie storage and a loopback Auth HTTP fixture. It checks PKCE exchange, session cookies, invalid login and sign-out. Local PostgreSQL tests exercise migration logic, ownership rules, RPC grants, holds, balances and billing. Mocked HTTP tests exercise integration code without external provider credentials.
 
@@ -33,6 +39,6 @@ Tested locally on December 6, 2026. The repository contains the application, mig
 - Try-on supports a single garment and common JPEG, PNG or WebP input. Fitting unsupported thumbnails requires a garment image upload. Complete multi-garment rendering and size prediction are outside the released flow.
 - Unknown provider submissions remain in review until their outcome can be checked. Documented recovery avoids spending twice. Confirm actual unit costs and set conservative bounds before enabling live searches.
 - Delivery, available sizes, final price, shipping and tax can vary by retailer and region. A builder can return fewer than three boards when eligible results are sparse.
-- Receipts and tax settings, credit-pack quantities, legal business fields, external revenue reporting and any official competition tracker require founder configuration. Price tracking and future wardrobe or creator features are reserved for later releases.
+- Receipts and tax settings, credit-pack quantities, legal business fields, external revenue reporting and any official competition tracker require founder configuration.
 
 Run commands and staged launch steps are in the [README](../README.md).

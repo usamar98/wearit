@@ -5,7 +5,11 @@ import {
   errorResponse,
   verifyOrigin,
 } from "@/lib/platform/server";
-import { getSearch, startSearch } from "@/lib/shopping/jobs";
+import {
+  getSearch,
+  ReleasedSearchError,
+  startSearch,
+} from "@/lib/shopping/jobs";
 import { readInspiration, readForm } from "@/lib/shopping/image";
 import { ShoppingError } from "@/lib/shopping/providers";
 
@@ -40,6 +44,11 @@ async function respond(fn: () => Promise<unknown>) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (e) {
+    if (e instanceof ReleasedSearchError)
+      return Response.json(
+        { error: e.message, retryWithNewKey: true },
+        { status: e.status },
+      );
     if (e instanceof ShoppingError)
       return Response.json({ error: e.message }, { status: e.status });
     if (e instanceof z.ZodError)

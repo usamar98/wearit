@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { PiecePicker } from "./PiecePicker";
 import { Camera, History, Link2, Search, Sparkles } from "lucide-react";
 import { editorialStories } from "@/lib/editorial";
 import {
@@ -60,6 +61,7 @@ export default function Discover({
     [consent, setConsent] = useState(false),
     [exact, setExact] = useState(false);
   const [crop, setCrop] = useState<Crop>("all");
+  const [piece, setPiece] = useState<File | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
@@ -156,7 +158,10 @@ export default function Discover({
         if (mode === "image") {
           if (!file || !consent)
             throw new Error("Choose a screenshot and confirm permission.");
-          form.set("image", embedded ? file : await compactImage(file, crop));
+          form.set(
+            "image",
+            embedded ? file : (piece ?? (await compactImage(file, crop))),
+          );
           form.set("consent", "yes");
           form.set("exact", String(exact));
         } else if (mode === "natural") {
@@ -286,7 +291,11 @@ export default function Discover({
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       required
-                      onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                      onChange={(e) => {
+                        setFile(e.target.files?.[0] ?? null);
+                        setPiece(null);
+                        setConsent(false);
+                      }}
                     />
                   </label>
                   {file && (
@@ -294,7 +303,11 @@ export default function Discover({
                       Search this area
                       <select
                         value={crop}
-                        onChange={(e) => setCrop(e.target.value as Crop)}
+                        onChange={(e) => {
+                          setCrop(e.target.value as Crop);
+                          setPiece(null);
+                          setConsent(false);
+                        }}
                       >
                         <option value="all">Whole screenshot</option>
                         <option value="top">Upper section</option>
@@ -302,6 +315,16 @@ export default function Discover({
                         <option value="bottom">Lower section</option>
                       </select>
                     </label>
+                  )}
+                  {file && (
+                    <PiecePicker
+                      key={crop}
+                      file={file}
+                      onChange={(value) => {
+                        setPiece(value);
+                        setConsent(false);
+                      }}
+                    />
                   )}
                 </>
               )}

@@ -64,6 +64,7 @@ export interface Offer {
   rating: number | null;
   brand: string | null;
   condition: string | null;
+  variant?: Record<string, unknown>;
   category: Category;
   source: Provider;
   checkedAt: string;

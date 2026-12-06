@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import { PiecePicker } from "@/components/shopping/PiecePicker";
 import { useEffect, useRef, useState } from "react";
 import { compactImage, type Crop } from "@/components/shopping/client";
 import { trackGrowth } from "@/lib/growth/client";
@@ -110,6 +111,22 @@ export function ImageInput({
             <option value="bottom">Lower section</option>
           </select>
         </label>
+      )}
+      {variant === "screenshot" && source && (
+        <PiecePicker
+          file={source}
+          onChange={(piece) => {
+            if (!piece) {
+              void prepare(source, crop);
+              return;
+            }
+            setPreview(URL.createObjectURL(piece));
+            prepared(piece);
+            setMessage(
+              "Preview ready. Confirm permission to search for the selected piece.",
+            );
+          }}
+        />
       )}
       {preview && (
         <figure>

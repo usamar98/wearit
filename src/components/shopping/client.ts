@@ -4,6 +4,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly retryWithNewKey = false,
   ) {
     super(message);
   }
@@ -13,8 +14,10 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data)
     throw new ApiError(
-      data?.error || "The request could not be completed. Try again later.",
+      (typeof data?.error === "string" ? data.error : data?.error?.message) ||
+        "The request could not be completed. Try again later.",
       response.status,
+      data?.retryWithNewKey === true,
     );
   return data as T;
 }
@@ -55,7 +58,16 @@ export async function search(
   return waitForSearch(started, update);
 }
 export type Crop = "all" | "top" | "center" | "bottom";
-export async function compactImage(file: File, crop: Crop = "all") {
+export type ImageRegion = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+export async function compactImage(
+  file: File,
+  crop: Crop | ImageRegion = "all",
+) {
   if (
     !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
     file.size > 10 * 1024 * 1024
@@ -65,17 +77,40 @@ export async function compactImage(file: File, crop: Crop = "all") {
   try {
     if (bmp.width * bmp.height > 24_000_000)
       throw new Error("Choose an image under 24 megapixels.");
-    const sourceHeight =
-      crop === "all" ? bmp.height : Math.ceil(bmp.height * 0.58);
-    const offset =
-      crop === "bottom"
+    const region = typeof crop === "object" ? crop : null;
+    const sourceWidth = region
+      ? Math.max(1, Math.min(bmp.width, Math.round(region.width * bmp.width)))
+      : bmp.width;
+    const sourceHeight = region
+      ? Math.max(
+          1,
+          Math.min(bmp.height, Math.round(region.height * bmp.height)),
+        )
+      : crop === "all"
+        ? bmp.height
+        : Math.ceil(bmp.height * 0.58);
+    const left = region
+      ? Math.max(
+          0,
+          Math.min(bmp.width - sourceWidth, Math.round(region.x * bmp.width)),
+        )
+      : 0;
+    const offset = region
+      ? Math.max(
+          0,
+          Math.min(
+            bmp.height - sourceHeight,
+            Math.round(region.y * bmp.height),
+          ),
+        )
+      : crop === "bottom"
         ? bmp.height - sourceHeight
         : crop === "center"
           ? Math.floor((bmp.height - sourceHeight) / 2)
           : 0;
-    const ratio = Math.min(1, 1280 / Math.max(bmp.width, sourceHeight));
+    const ratio = Math.min(1, 1280 / Math.max(sourceWidth, sourceHeight));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bmp.width * ratio));
+    canvas.width = Math.max(1, Math.round(sourceWidth * ratio));
     canvas.height = Math.max(1, Math.round(sourceHeight * ratio));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Cannot read this image.");
@@ -83,9 +118,9 @@ export async function compactImage(file: File, crop: Crop = "all") {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(
       bmp,
-      0,
+      left,
       offset,
-      bmp.width,
+      sourceWidth,
       sourceHeight,
       0,
       0,

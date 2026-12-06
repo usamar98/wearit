@@ -110,6 +110,8 @@ test("private routes and reconciliation guard access", async ({ request }) => {
     "/api/uploads",
     "/api/try-on",
     "/api/wardrobe",
+    "/api/closet",
+    "/api/watches",
   ]) {
     const result = await request.get(path);
     expect([401, 503], path).toContain(result.status());

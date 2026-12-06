@@ -146,11 +146,33 @@ export function normalize(
       for (const key of [...canonical.searchParams.keys()])
         if (/^(utm_|srsltid$|gclid$)/.test(key))
           canonical.searchParams.delete(key);
+    const variant: Record<string, unknown> = {};
+    for (const key of [
+      "size",
+      "color",
+      "colour",
+      "sku",
+      "gtin",
+      "mpn",
+      "variant_id",
+      "variant",
+      "product_variant",
+      "selected_variants",
+      "variant_attributes",
+      "size_system",
+      "size_type",
+    ]) {
+      const value = r[key];
+      if (value !== null && value !== undefined && value !== "")
+        variant[key] = value;
+    }
     const signature = [
       merchant.toLowerCase(),
       canonical?.href ?? JSON.stringify(compare),
       cur,
       amount,
+      title,
+      JSON.stringify(variant),
     ].join("|");
     if (seen.has(signature)) continue;
     seen.add(signature);
@@ -191,6 +213,7 @@ export function normalize(
           ? base.category
           : categoryOf(title),
       source,
+      ...(Object.keys(variant).length ? { variant } : {}),
       checkedAt,
       match: exact || mode === "compare" ? "exact" : "similar",
       compare: mode === "text" ? compare : null,

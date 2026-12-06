@@ -90,6 +90,14 @@ For the hackathon tracker, obtain the exact snippet, domain and site ID from the
 
 Start with the [SEO launch checklist](SEO-LAUNCH-CHECKLIST.md) for production settings, Search Console, Bing and optional analytics. The [architecture and URL inventory](SEO-ARCHITECTURE.md), [before-and-after audit](SEO-AUDIT.md), [testing results](SEO-TESTING.md), [competitor research](COMPETITOR-RESEARCH.md), [keyword map](KEYWORD-RESEARCH.csv), [ten-day content plan](CONTENT-STRATEGY.md) and [outreach drafts](BACKLINK-OUTREACH.md) accompany the implementation.
 
+## Personal closet and Complete My Look
+
+Open **My closet** at `/closet` to add an owned garment, optionally with a private photo. Pin garments and choose **Complete my look**. In `/builder`, set your market and spending limit, add the pieces you still need, and approve their searches. Saving an outfit keeps the owned pieces and selected retailer offers together in **Saved looks**. An outfit made entirely from closet pieces can be saved with a zero budget. Choosing **I own this now** moves a saved product into the closet and removes its cost from that look.
+
+A saved outfit can have a target-price watch. It uses recent matching retailer prices from the member’s searches and delivers alerts in Saved Looks. The shopper can request another price check at the displayed search-credit cost. Screenshot searches also have a local garment selector. In the fitting room, **Compare two fittings** previews two options on one portrait or opens two completed fittings side by side.
+
+Apply `20261206165306_personal_closet.sql` and `20261206165523_outfit_watches.sql` after the earlier Supabase migrations. These features reuse the existing Supabase, shopping and FASHN settings.
+
 ## Scope
 
-Current workflows and known limitations are listed in [the feature and verification record](docs/VERIFICATION.md). Price-drop monitoring, restock alerts, a full owned-clothing wardrobe, creator profiles, affiliate attribution and native applications are future features. Prices shown during shopping are provider reports. A final purchase takes place with the retailer.
+Current workflows and verification details are listed in [the feature and verification record](docs/VERIFICATION.md). Prices shown during shopping are provider reports. The retailer sets the final checkout price.

@@ -7,9 +7,23 @@ import { Bookmark, Plus, Share2 } from "lucide-react";
 import { priceSummary, type Product } from "@/lib/wardrobe/rules";
 import { FetchProblem, message, postJson, requestJson } from "./client";
 import { exportCard } from "./card";
+import {
+  closetCategories,
+  type ClosetGarment,
+  type ClosetCategory,
+} from "@/lib/closet/types";
+import { markets, type Market } from "@/lib/shopping/types";
+import OutfitWatch, { WatchInbox } from "@/components/watches/OutfitWatch";
 type Library = {
-  collections: { id: string; name: string }[];
-  products: { id: string; payload: Product }[];
+  collections: {
+    id: string;
+    name: string;
+    market?: Market | null;
+    budget_cents?: number | null;
+  }[];
+  pins?: { collection_id: string; garment_id: string }[];
+  garments?: ClosetGarment[];
+  products: { id: string; payload: Product & { totalCents?: number | null } }[];
   results: { id: string; created_at: string }[];
   items: {
     id: string;
@@ -30,6 +44,10 @@ export default function SavedLooks({ initial }: { initial?: string }) {
   const [data, setData] = useState<Library>(empty);
   const [active, setActive] = useState(initial ?? "");
   const [name, setName] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
+  const [categories, setCategories] = useState<Record<string, ClosetCategory>>(
+    {},
+  );
   const [rename, setRename] = useState("");
   const [err, setErr] = useState("");
   const [guest, setGuest] = useState(false);
@@ -58,6 +76,7 @@ export default function SavedLooks({ initial }: { initial?: string }) {
       .then((value) => {
         if (mounted) {
           setData(value);
+          setSignedIn(true);
           setActive((previous) =>
             value.collections.some((c) => c.id === previous)
               ? previous
@@ -83,7 +102,22 @@ export default function SavedLooks({ initial }: { initial?: string }) {
   const results = data.results.filter((r) =>
     items.some((item) => item.result_id === r.id),
   );
-  const total = priceSummary(products.map((p) => p.payload));
+  const pins = (data.garments ?? []).filter((garment) =>
+    data.pins?.some(
+      (pin) => pin.collection_id === active && pin.garment_id === garment.id,
+    ),
+  );
+  const currency = collection?.market && markets[collection.market]?.currency;
+  const formatter = currency
+    ? new Intl.NumberFormat("en", { style: "currency", currency })
+    : null;
+  const total =
+    priceSummary(
+      products.map(({ payload }) => ({
+        ...payload,
+        priceCents: payload.totalCents ?? payload.priceCents,
+      })),
+    ) ?? (!products.length && formatter ? formatter.format(0) : null);
   async function run(work: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -132,13 +166,17 @@ export default function SavedLooks({ initial }: { initial?: string }) {
       <header className="room-heading">
         <p className="eyebrow">PERSONAL WARDROBE</p>
         <h1>Saved looks.</h1>
-        <p>Your products, private fittings, and outfit collections.</p>
+        <p>Your products, owned clothes, and private fittings.</p>
+        <Link className="room-link" href="/closet">
+          Open my closet
+        </Link>
       </header>
       {err && (
         <p className="room-notice" role="status">
           {err} {guest && <Link href="/login?next=/saved">Sign in</Link>}
         </p>
       )}
+      {signedIn && <WatchInbox revision={data} />}
       <div className="room-library">
         <aside className="room-sidebar">
           <h2>Collections</h2>
@@ -189,7 +227,39 @@ export default function SavedLooks({ initial }: { initial?: string }) {
           {collection ? (
             <>
               <h2>{collection.name}</h2>
+              <div className="room-actions">
+                <Link
+                  className="button secondary"
+                  href={"/builder?collection=" + collection.id}
+                >
+                  Complete this look
+                </Link>
+              </div>
+              {formatter && collection.budget_cents != null && (
+                <p>
+                  Shopping budget{" "}
+                  <strong>
+                    {formatter.format(collection.budget_cents / 100)}
+                  </strong>
+                </p>
+              )}
               <div className="room-tiles">
+                {pins.map((pin) => (
+                  <article key={pin.id}>
+                    {pin.photoId && (
+                      <img
+                        src={"/api/closet?id=" + pin.id + "&media=photo"}
+                        alt={pin.name}
+                        loading="lazy"
+                      />
+                    )}
+                    <strong>{pin.name}</strong>
+                    <small>
+                      Owned · {formatter ? formatter.format(0) : "0"} toward
+                      budget
+                    </small>
+                  </article>
+                ))}
                 {items.map((item) => {
                   const p = data.products.find(
                     (v) => v.id === item.product_id,
@@ -217,6 +287,57 @@ export default function SavedLooks({ initial }: { initial?: string }) {
                           View product
                         </a>
                       )}
+                      {p && item.product_id && (
+                        <>
+                          {!closetCategories.includes(
+                            p.category as ClosetCategory,
+                          ) && (
+                            <label className="room-field">
+                              Garment category
+                              <select
+                                value={categories[item.id] ?? ""}
+                                onChange={(event) =>
+                                  setCategories({
+                                    ...categories,
+                                    [item.id]: event.target
+                                      .value as ClosetCategory,
+                                  })
+                                }
+                              >
+                                <option value="">Choose a category</option>
+                                {closetCategories.map((category) => (
+                                  <option key={category} value={category}>
+                                    {category}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          <button
+                            className="room-link"
+                            disabled={
+                              busy ||
+                              (!closetCategories.includes(
+                                p.category as ClosetCategory,
+                              ) &&
+                                !categories[item.id])
+                            }
+                            onClick={() =>
+                              void run(async () => {
+                                await postJson("/api/closet/outfits", {
+                                  action: "markOwned",
+                                  collectionId: active,
+                                  productId: item.product_id,
+                                  category: categories[item.id],
+                                });
+                                await load();
+                              })
+                            }
+                          >
+                            I own this now
+                          </button>
+                        </>
+                      )}
                       {item.result_id && (
                         <Link href={"/try-on/" + item.result_id}>
                           Open fitting
@@ -235,7 +356,7 @@ export default function SavedLooks({ initial }: { initial?: string }) {
                   );
                 })}
               </div>
-              {!items.length && (
+              {!items.length && !pins.length && (
                 <p>Add a saved product or fitting to put this look together.</p>
               )}
               {total && (
@@ -243,34 +364,45 @@ export default function SavedLooks({ initial }: { initial?: string }) {
                   Reported product total <strong>{total}</strong>
                 </p>
               )}
+              {signedIn && (
+                <OutfitWatch
+                  key={active + "/" + products.map((p) => p.id).join(",")}
+                  collectionId={active}
+                />
+              )}
               <div className="room-fields">
-                {data.products.length > 0 && (
-                  <div>
-                    <label className="room-field">
-                      Add a saved product
-                      <select
-                        value={productId}
-                        onChange={(e) => setProductId(e.target.value)}
+                {data.products.length > 0 &&
+                  collection.budget_cents == null && (
+                    <div>
+                      <label className="room-field">
+                        Add a saved product
+                        <select
+                          value={productId}
+                          onChange={(e) => setProductId(e.target.value)}
+                        >
+                          <option value="">Choose a product</option>
+                          {data.products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.payload.title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        className="room-link"
+                        disabled={!productId || busy}
+                        onClick={() =>
+                          change({
+                            action: "addProduct",
+                            id: active,
+                            productId,
+                          })
+                        }
                       >
-                        <option value="">Choose a product</option>
-                        {data.products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.payload.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button
-                      className="room-link"
-                      disabled={!productId || busy}
-                      onClick={() =>
-                        change({ action: "addProduct", id: active, productId })
-                      }
-                    >
-                      Add product
-                    </button>
-                  </div>
-                )}
+                        Add product
+                      </button>
+                    </div>
+                  )}
                 {data.results.length > 0 && (
                   <div>
                     <label className="room-field">
@@ -338,6 +470,9 @@ export default function SavedLooks({ initial }: { initial?: string }) {
               {items.length > 0 && (
                 <details className="room-details">
                   <summary>Share or export a look</summary>
+                  {pins.length > 0 && (
+                    <p>Your closet pins and their photos stay private.</p>
+                  )}
                   <label className="room-field">
                     Selected fitting
                     <select

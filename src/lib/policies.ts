@@ -16,6 +16,10 @@ export const policies = {
         "A fitting requires your permission to process the selected photos. WearIt sends them to FASHN for the requested garment preview and keeps inputs and completed results in private storage. You can delete uploaded photos in the fitting room and manage your account from Settings.",
       ],
       [
+        "Personal closet",
+        "WearIt stores garment names, categories and optional photos in your private closet. You choose which pieces to pin to a saved outfit. Shared looks include the selected shopping products and fittings. Closet pins and their photos stay private. You can remove a garment from My closet.",
+      ],
+      [
         "Provider retention",
         "WearIt requests base64 results. FASHN makes these available for 60 minutes after completion and retains request metadata separately. Its policy describes processing copies, request history and deletion requests. Provider retention differs from deletion within WearIt.",
       ],

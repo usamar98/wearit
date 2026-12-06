@@ -31,6 +31,8 @@ type Job = {
   failure: string | null;
   created_at: string;
 };
+// Only a settled, terminal failure may authorize a new provider submission.
+export class ReleasedSearchError extends ShoppingError {}
 type Input = {
   key: string;
   mode: Mode;
@@ -164,7 +166,11 @@ async function failed(job: Job, e: unknown, uncertain: boolean) {
   if (!review) {
     await settle(job, "released");
     await cleanup(job);
+    const status =
+      e instanceof ShoppingError || e instanceof PlatformError ? e.status : 500;
+    return new ReleasedSearchError(failure, status);
   }
+  return e;
 }
 const pending = (job: Job): SearchResult => ({
   id: job.id,
@@ -175,14 +181,13 @@ const pending = (job: Job): SearchResult => ({
 async function resolve(job: Job): Promise<SearchResult> {
   if (job.status === "done") return completed(job);
   if (job.status === "failed" || job.status === "review") {
+    const message = job.failure ?? "This search could not be completed.";
     if (job.status === "failed") {
       await settle(job, "released");
       await cleanup(job);
+      throw new ReleasedSearchError(message, 409);
     }
-    throw new ShoppingError(
-      job.failure ?? "This search could not be completed.",
-      409,
-    );
+    throw new ShoppingError(message, 409);
   }
   if (job.status === "starting" || !job.task_id) {
     if (Date.now() - Date.parse(job.created_at) > 180000)
@@ -220,8 +225,7 @@ async function resolve(job: Job): Promise<SearchResult> {
       e.confirmed &&
       e.message === "Google Shopping could not finish this search."
     ) {
-      await failed(job, e, false);
-      throw e;
+      throw await failed(job, e, false);
     }
     // Status reads are free and may be safely retried without submitting another task.
     return pending(job);
@@ -324,12 +328,10 @@ export async function startSearch(
     if (input.image) {
       const path = userId + "/search/" + job.id + ".jpg";
       await update(job, { image_path: path });
-      const uploaded = await db.storage
-        .from(bucket)
-        .upload(path, input.image, {
-          contentType: "image/jpeg",
-          upsert: false,
-        });
+      const uploaded = await db.storage.from(bucket).upload(path, input.image, {
+        contentType: "image/jpeg",
+        upsert: false,
+      });
       if (uploaded.error)
         throw new ShoppingError(
           "Could not securely store the screenshot.",
@@ -358,7 +360,7 @@ export async function startSearch(
     await update(job, { task_id: result.taskId, status: "pending" });
     return pending(job);
   } catch (e) {
-    if (job.status !== "done") await failed(job, e, sent);
+    if (job.status !== "done") throw await failed(job, e, sent);
     throw e;
   }
 }

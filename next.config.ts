@@ -8,6 +8,7 @@ const privateAreas = [
   "auth",
   "billing",
   "builder",
+  "closet",
   "discover",
   "demo",
   "privacy",

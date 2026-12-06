@@ -1,0 +1,41 @@
+.fit-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 3vw, 2rem);
+  margin: 1.5rem 0;
+}
+.fit-lane {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.fit-lane legend {
+  font-size: 1.2rem;
+}
+.fit-lane img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.fit-lane input,
+.fit-lane select {
+  width: 100%;
+  min-width: 0;
+}
+.fit-product {
+  display: grid;
+  gap: 0.35rem;
+}
+@media (max-width: 620px) {
+  fieldset.fit-lane {
+    grid-column: 1/-1;
+  }
+  .fit-lane.room-panel {
+    padding: 0.8rem;
+  }
+  .fit-lane h2 {
+    font-size: 1.45rem;
+  }
+}

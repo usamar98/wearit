@@ -249,6 +249,7 @@ export default function FittingRoom({
           <p className="eyebrow">VIRTUAL TRY-ON</p>
           <h1>Your fitting room.</h1>
           <p>See a garment on you before you shop.</p>
+          <Link href={offer ? "/try-on/compare?offer=" + encodeURIComponent(offer) : "/try-on/compare"} className="room-link">Compare two fittings</Link>
         </header>
       )}
       <div className="room-grid">

@@ -119,6 +119,7 @@ export function SiteHeader({
           >
             {[
               ...nav,
+              { href: "/closet", label: "My closet" },
               { href: "/saved", label: "Saved Looks" },
               { href: "/account", label: "Account" },
             ].map((n) => (
@@ -191,6 +192,9 @@ export function SiteFooter() {
           </div>
           <div>
             <strong>WearIt</strong>
+            <Link prefetch={false} href="/closet">
+              My closet
+            </Link>
             <Link prefetch={false} href="/about">
               About WearIt
             </Link>

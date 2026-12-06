@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readCloset } from "@/lib/closet/library";
 import { adminDb } from "@/lib/platform/server";
 import { hasMembership } from "@/lib/platform/credits";
 import { bucket, check, itemOffer, RoomError } from "./server";
@@ -18,36 +19,40 @@ export const libraryAction = z.discriminatedUnion("action", [
 ]);
 export async function library(userId: string) {
   const db = adminDb();
-  const [collections, products, items, results, shares] = await Promise.all([
-    db
-      .from("outfit_collections")
-      .select("id,name")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    db
-      .from("saved_products")
-      .select("id,payload")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    db
-      .from("outfit_items")
-      .select("id,collection_id,result_id,product_id")
-      .eq("user_id", userId),
-    db
-      .from("tryon_results")
-      .select("id,created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    db
-      .from("share_links")
-      .select("id,kind,created_at,revoked")
-      .eq("user_id", userId)
-      .eq("revoked", false)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [collections, products, items, results, shares, closet] =
+    await Promise.all([
+      db
+        .from("outfit_collections")
+        .select("id,name,market,budget_cents")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      db
+        .from("saved_products")
+        .select("id,offer_id,payload")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      db
+        .from("outfit_items")
+        .select("id,collection_id,result_id,product_id")
+        .eq("user_id", userId),
+      db
+        .from("tryon_results")
+        .select("id,created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      db
+        .from("share_links")
+        .select("id,kind,created_at,revoked")
+        .eq("user_id", userId)
+        .eq("revoked", false)
+        .order("created_at", { ascending: false }),
+      readCloset(userId, true),
+    ]);
   for (const query of [collections, products, items, results, shares])
     check(query.error);
   return {
+    pins: closet.pins,
+    garments: closet.garments,
     collections: collections.data ?? [],
     products: products.data ?? [],
     items: items.data ?? [],
@@ -68,7 +73,7 @@ export async function changeLibrary(
           .from("saved_products")
           .upsert(
             { user_id: userId, offer_id: input.offerId, payload },
-            { onConflict: "user_id,offer_id" },
+            { onConflict: "user_id,offer_id", ignoreDuplicates: true },
           )
       ).error,
     );
@@ -97,7 +102,7 @@ export async function changeLibrary(
     const [collection, target] = await Promise.all([
       db
         .from("outfit_collections")
-        .select("id")
+        .select("id,budget_cents")
         .eq("id", input.id)
         .eq("user_id", userId)
         .maybeSingle(),
@@ -112,6 +117,11 @@ export async function changeLibrary(
     check(target.error);
     if (!collection.data || !target.data)
       throw new RoomError("This item or collection is unavailable.", 404);
+    if (product && collection.data.budget_cents != null)
+      throw new RoomError(
+        "Open Complete My Look to build a new version within your budget.",
+        409,
+      );
     check(
       (
         await db

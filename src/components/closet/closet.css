@@ -1,0 +1,74 @@
+.closet-page .room-heading a {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+.closet-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 2fr);
+  gap: clamp(1.2rem, 4vw, 4rem);
+  align-items: start;
+}
+.closet-entry fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.closet-entry input[type="file"] {
+  width: 100%;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.closet-rail-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.closet-rail-head h2,
+.closet-tile h3 {
+  margin: 0;
+}
+.closet-rail-head small {
+  font: normal 0.9rem sans-serif;
+}
+.closet-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 1rem;
+}
+.closet-tile {
+  border: 1px solid #d9d2c6;
+  padding: 0.8rem;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.closet-swatch {
+  width: 100%;
+  aspect-ratio: 4/3;
+  display: grid;
+  place-items: center;
+  background: #ece8df;
+  color: #62594e;
+}
+.closet-swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.closet-tile small {
+  text-transform: capitalize;
+}
+@media (max-width: 720px) {
+  .closet-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

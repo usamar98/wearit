@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getSearch, startSearch } from "../src/lib/shopping/jobs";
+import {
+  getSearch,
+  ReleasedSearchError,
+  startSearch,
+} from "../src/lib/shopping/jobs";
 
 test("confirmed shopping failures release the original reservation once and ambiguous submissions stay held", async (t) => {
   const vars = {
@@ -92,8 +96,8 @@ test("confirmed shopping failures release the original reservation once and ambi
     offerId: null,
   };
   assert.equal((await startSearch(user, input)).status, "pending");
-  await assert.rejects(() => getSearch(user, id), /could not finish/);
-  await assert.rejects(() => startSearch(user, input), /could not finish/);
+  await assert.rejects(() => getSearch(user, id), ReleasedSearchError);
+  await assert.rejects(() => startSearch(user, input), ReleasedSearchError);
   assert.equal(submissions, 1);
   assert.deepEqual(settlements, [
     { p_user: user, p_id: hold, p_status: "released" },
@@ -105,5 +109,11 @@ test("confirmed shopping failures release the original reservation once and ambi
     /transport interrupted/,
   );
   assert.equal((job as Record<string, unknown> | null)?.status, "review");
+  await assert.rejects(
+    () => getSearch(user, id),
+    (error: Error) =>
+      !(error instanceof ReleasedSearchError) &&
+      /Contact support/.test(error.message),
+  );
   assert.equal(settlements.length, 1);
 });
