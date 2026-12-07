@@ -1,8 +1,6 @@
 .stories {
-  --ink: #242320;
-  --caption: #615e56;
-  --line: #cfc9bc;
-  --paper: #f5f2eb;
+  --caption: var(--muted);
+  --line: var(--mono-200);
   color: var(--ink);
   background: var(--paper);
 }
@@ -141,7 +139,7 @@
 }
 
 .choice:focus-visible + .choiceLabel {
-  outline: 2px solid #835039;
+  outline: 2px solid var(--mono-600);
   outline-offset: 2px;
 }
 
@@ -164,7 +162,7 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background: #e2ded5;
+  background: var(--mono-100);
 }
 
 .compareFrame {
@@ -189,9 +187,9 @@
 }
 
 .radar {
-  --caption: #d2cdc2;
-  color: #f8f4ec;
-  background: #252521;
+  --caption: var(--mono-200);
+  color: var(--mono-0);
+  background: var(--mono-900);
 }
 
 .radarLayout {
@@ -199,40 +197,11 @@
 }
 
 .radar .label {
-  color: #e6bea5;
-}
-
-.radarImage {
-  padding: clamp(1rem, 2.4vw, 2.3rem);
-  background: #faf9f5;
-}
-
-.radarImage img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.radarFigure figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8rem;
-  margin-top: 0.25rem;
-}
-
-.radarFigure figcaption a {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  min-height: 44px;
-  gap: 0.25rem;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  color: var(--mono-200);
 }
 
 .studios {
-  background: #fbfaf7;
+  background: var(--mono-50);
 }
 
 .sectionIntro {
@@ -263,7 +232,7 @@
   align-items: center;
   gap: clamp(0.5rem, 1.2vw, 1rem);
   padding: clamp(0.9rem, 2.5vw, 2.5rem);
-  background: #e5ded2;
+  background: var(--mono-100);
 }
 
 .proofSheet img,
@@ -277,7 +246,7 @@
   min-width: 0;
   aspect-ratio: 9 / 16;
   object-fit: contain;
-  background: #1c1716;
+  background: var(--mono-950);
 }
 
 .study h3,
@@ -303,13 +272,13 @@
 }
 
 .workflow {
-  background: #e9e3d7;
+  background: var(--mono-100);
   padding-block: clamp(2.4rem, 4.5vw, 4.6rem);
 }
 
 .workflowTitle {
   margin-bottom: 1.8rem;
-  color: #474137;
+  color: var(--mono-700);
   font: 700 0.7rem/1.45 var(--sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -337,13 +306,13 @@
 }
 
 .steps svg {
-  color: #776b5a;
+  color: var(--mono-500);
   flex-shrink: 0;
 }
 
 .steps p {
   margin-top: 0.55rem;
-  color: #575248;
+  color: var(--mono-600);
   font-size: 0.88rem;
   line-height: 1.45;
 }
@@ -480,7 +449,7 @@
     grid-template-columns: minmax(5.9rem, 0.73fr) minmax(0, 1.27fr);
     align-items: center;
     gap: 1rem;
-    border-top: 1px solid #c9c1b2;
+    border-top: 1px solid var(--mono-300);
     padding-block: 0.9rem;
   }
 

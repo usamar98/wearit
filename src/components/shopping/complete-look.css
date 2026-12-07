@@ -6,14 +6,14 @@
   margin: 0;
 }
 .complete-plan > .shop-panel > legend {
-  background: #fffefa;
+  background: var(--mono-0);
   padding: 0 0.4rem;
   margin: 0;
 }
 .complete-pins {
   padding-top: 1rem;
   margin-top: 1.2rem;
-  border-top: 1px solid #d7d1c9;
+  border-top: 1px solid var(--mono-200);
 }
 .complete-pins h3 {
   display: flex;
@@ -40,7 +40,7 @@
   padding: 0.4rem 0;
   font: inherit;
   font-size: 0.88rem;
-  color: #782f40;
+  color: var(--mono-950);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -62,10 +62,10 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   padding: 0.25rem 0.45rem 0.25rem 0.65rem;
-  background: #f0eae2;
+  background: var(--mono-100);
   border-radius: 4px;
   font-size: 0.86rem;
-  color: #413c36;
+  color: var(--mono-700);
 }
 .complete-chips li button,
 .complete-slot-head button {
@@ -76,12 +76,12 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #782f40;
+  color: var(--mono-950);
   cursor: pointer;
 }
 .complete-slot {
   padding: 0.9rem 0 1.1rem;
-  border-bottom: 1px solid #d7d1c9;
+  border-bottom: 1px solid var(--mono-200);
 }
 .complete-slot-head {
   display: flex;
@@ -102,17 +102,17 @@
   gap: 0.5rem;
   padding: 1rem 0;
   margin-top: 0.6rem;
-  color: #413c36;
+  color: var(--mono-700);
 }
 .complete-summary span {
-  color: #665f58;
+  color: var(--mono-600);
   font-size: 0.9rem;
 }
 .complete-compare p {
   margin: 0.6rem 0;
 }
 .complete-board {
-  border-top: 1px solid #d7d1c9;
+  border-top: 1px solid var(--mono-200);
 }
 .complete-board h2 small {
   font: 500 0.92rem/1.5 var(--font-sans, sans-serif);
@@ -129,11 +129,11 @@
   align-items: baseline;
   gap: 0.7rem;
   padding: 0.7rem 0;
-  border-bottom: 1px solid #dfd8d1;
+  border-bottom: 1px solid var(--mono-200);
 }
 .complete-board-pins span {
   flex-shrink: 0;
-  color: #665f58;
+  color: var(--mono-600);
   font-size: 0.85rem;
 }
 .complete-save {

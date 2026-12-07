@@ -18,6 +18,7 @@ import { useState } from "react";
 import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
+import { publicNavigation } from "@/lib/public-navigation";
 
 const nav = [
   { href: "/discover", label: "Discover" },
@@ -33,11 +34,6 @@ const mobile = [
   { href: "/try-on", label: "Try On", icon: Camera },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/account", label: "Profile", icon: UserRound },
-];
-const businessNav = [
-  { href: "/brands", label: "For Brands" }, { href: "/brands/demo", label: "Sample campaign" },
-  { href: "/brands/intelligence/ads", label: "AdRadar" }, { href: "/brands/pricing", label: "Business pricing" },
-  { href: "/", label: "Personal WearIt" },
 ];
 const businessMobile = [
   { href: "/brands", label: "Brands", icon: Compass }, { href: "/brands/intelligence/ads", label: "AdRadar", icon: Search },
@@ -66,9 +62,10 @@ export function SiteHeader({
 }) {
   const path = usePathname();
   const business = path === "/brands" || path.startsWith("/brands/");
-  const links = business ? businessNav : nav;
+  const links = business ? publicNavigation : nav;
   const [expanded, setExpanded] = useState(false);
-  if (path === "/") return <HomeHeader mark={<Wordmark />} />;
+  if (path === "/" || path === "/login" || path === "/signup" || publicNavigation.some(link => link.href === path))
+    return <HomeHeader key={path} mark={<Wordmark />} path={path} />;
   return (
     <>
       <a className="skip-link" href="#main">

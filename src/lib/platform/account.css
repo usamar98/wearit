@@ -3,7 +3,7 @@
   margin: 0 auto;
   padding: clamp(2rem, 6vw, 5.5rem) clamp(1.25rem, 5vw, 4.5rem);
   min-height: 65vh;
-  color: #211d1a;
+  color: var(--mono-950);
 }
 .member-shell h1 {
   font-family: Georgia, serif;
@@ -25,7 +25,7 @@
 }
 .member-panel {
   padding: 1.4rem 0;
-  border-top: 1px solid #d8d0c6;
+  border-top: 1px solid var(--mono-200);
   max-width: 45rem;
 }
 .member-panel > p:first-child {
@@ -48,8 +48,8 @@
   padding: 0.65rem 0.8rem;
   min-height: 2.8rem;
   font: inherit;
-  border: 1px solid #90877b;
-  background: #fffefa;
+  border: 1px solid var(--mono-500);
+  background: var(--mono-0);
   border-radius: 3px;
   color: inherit;
 }
@@ -68,9 +68,9 @@
   text-underline-offset: 0.23em;
 }
 .member-note {
-  border-left: 3px solid #782f40;
+  border-left: 3px solid var(--mono-950);
   padding: 0.7rem 1rem;
-  background: #f1ebe6;
+  background: var(--mono-100);
 }
 .member-grid {
   display: grid;
@@ -79,7 +79,7 @@
   margin: 1.8rem 0;
 }
 .member-stat {
-  border-top: 1px solid #b9ac9e;
+  border-top: 1px solid var(--mono-300);
   padding: 0.9rem 0;
 }
 .member-stat strong {
@@ -98,7 +98,7 @@
 }
 .member-history li {
   padding: 0.8rem 0;
-  border-bottom: 1px solid #d8d0c6;
+  border-bottom: 1px solid var(--mono-200);
   display: flex;
   gap: 0.7rem;
   flex-wrap: wrap;

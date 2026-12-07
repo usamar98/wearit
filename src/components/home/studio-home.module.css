@@ -2,11 +2,8 @@
 .hero,
 .footer,
 .closing {
-  --charcoal: #181917;
-  --cream: #f6f2e9;
-  --copper: #d6ac87;
-  background: var(--charcoal);
-  color: var(--cream);
+  background: var(--mono-950);
+  color: var(--mono-0);
 }
 .masthead {
   position: relative;
@@ -25,16 +22,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 28px;
-  border-bottom: 1px solid #3a3a35;
+  border-bottom: 1px solid var(--mono-800);
 }
 .mastInner :global(.wordmark),
 .footerTop :global(.wordmark) {
-  color: var(--cream);
+  color: var(--mono-0);
   font-size: 46px;
 }
 .mastInner :global(.wordmark span),
 .footerTop :global(.wordmark span) {
-  color: var(--copper);
+  color: var(--mono-200);
 }
 .desktopLinks,
 .mastActions,
@@ -64,7 +61,7 @@
   text-underline-offset: 5px;
 }
 .personalLink {
-  color: #d7d3c9;
+  color: var(--mono-200);
 }
 .brandsLink,
 .primary,
@@ -85,8 +82,8 @@
 }
 .brandsLink,
 .primary {
-  background: var(--cream);
-  color: var(--charcoal);
+  background: var(--mono-0);
+  color: var(--mono-950);
 }
 .brandsLink {
   min-height: 42px;
@@ -101,14 +98,14 @@
 }
 .primary:hover,
 .brandsLink:hover {
-  background: #dfc7b2;
+  background: var(--mono-200);
 }
 .secondary {
-  border: 1px solid #777771;
-  color: var(--cream);
+  border: 1px solid var(--mono-500);
+  color: var(--mono-0);
 }
 .secondary:hover {
-  background: #31322f;
+  background: var(--mono-800);
 }
 .menu {
   display: none;
@@ -127,7 +124,7 @@
   content: "";
   width: clamp(250px, 32vw, 575px);
   aspect-ratio: 1;
-  border: 1px solid #725b45;
+  border: 1px solid var(--mono-600);
   border-radius: 50%;
   opacity: 0.49;
   pointer-events: none;
@@ -136,15 +133,15 @@
   left: -25%;
   top: -29%;
   box-shadow:
-    0 0 0 13px #181917,
-    0 0 0 14px #725b45;
+    0 0 0 13px var(--mono-950),
+    0 0 0 14px var(--mono-600);
 }
 .hero::after {
   right: -28%;
   bottom: -35%;
   box-shadow:
-    0 0 0 18px #181917,
-    0 0 0 19px #725b45;
+    0 0 0 18px var(--mono-950),
+    0 0 0 19px var(--mono-600);
 }
 .heroCopy {
   text-align: center;
@@ -169,14 +166,14 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #d6beaa;
+  color: var(--mono-300);
 }
 .heroLabel::before,
 .heroLabel::after {
   content: "";
   width: 26px;
   height: 1px;
-  background: #a78870;
+  background: var(--mono-400);
 }
 .hero h1 {
   margin: 16px 0 14px;
@@ -188,7 +185,7 @@
 }
 .hero h1 em {
   display: block;
-  color: #e6c6aa;
+  color: var(--mono-200);
   font-weight: 400;
 }
 .heroDeck {
@@ -196,7 +193,7 @@
   max-width: 535px;
   font-size: clamp(14px, 1.08vw, 17px);
   line-height: 1.48;
-  color: #d8d5ce;
+  color: var(--mono-200);
   text-wrap: balance;
 }
 .heroActions {
@@ -218,7 +215,7 @@
 .frame {
   min-width: 0;
   display: block;
-  color: var(--cream);
+  color: var(--mono-0);
   transform-origin: center 55%;
   transition: transform 0.25s ease;
 }
@@ -227,7 +224,7 @@
   display: block;
   overflow: hidden;
   height: clamp(205px, 21vw, 355px);
-  background: #383731;
+  background: var(--mono-800);
   border-radius: 5px;
 }
 .studyImage {
@@ -261,10 +258,10 @@
   gap: 5px;
   margin-top: 8px;
   font-size: 12px;
-  color: #e6e1d9;
+  color: var(--mono-100);
 }
 .frameCaption svg {
-  color: #c5aa92;
+  color: var(--mono-300);
 }
 .play {
   position: absolute;
@@ -276,14 +273,14 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid #f7f1e0c9;
+  border: 1px solid #f1f1f1c9;
   color: white;
-  background: #1f1c18a8;
+  background: #1c1c1ca8;
   padding-left: 2px;
 }
 .reelFoot {
   margin: 6px 2px 0;
-  border-top: 1px solid #42423b;
+  border-top: 1px solid var(--mono-700);
   padding-top: 9px;
   display: flex;
   align-items: center;
@@ -296,12 +293,12 @@
   font-size: 11px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #c8c4b9;
+  color: var(--mono-300);
 }
 .reelFoot p span {
   height: 5px;
   width: 5px;
-  background: var(--copper);
+  background: var(--mono-200);
   border-radius: 50%;
 }
 .reelFoot > a {
@@ -312,7 +309,7 @@
   min-height: 36px;
   font-size: 13px;
   text-decoration: underline;
-  text-decoration-color: #79766d;
+  text-decoration-color: var(--mono-500);
   text-underline-offset: 5px;
 }
 .reelControls {
@@ -327,12 +324,12 @@
   margin: auto;
   border: 0;
   border-radius: 6px;
-  background: #f5f2eb;
-  color: #272622;
+  background: var(--mono-0);
+  color: var(--mono-900);
   overflow: auto;
 }
 .viewer::backdrop {
-  background: #10110fe6;
+  background: #111111e6;
 }
 .viewerInner {
   display: grid;
@@ -343,7 +340,7 @@
   min-height: 425px;
   position: relative;
   overflow: hidden;
-  background: #1c1d1a;
+  background: var(--mono-900);
 }
 .viewerVisual video {
   display: block;
@@ -362,7 +359,7 @@
   padding: 44px 31px;
 }
 .viewerCopy .label {
-  color: #705944;
+  color: var(--mono-600);
 }
 .viewerCopy h2 {
   font-size: clamp(38px, 4.3vw, 62px);
@@ -370,14 +367,14 @@
   letter-spacing: -0.035em;
 }
 .viewerCopy > p:not(.label) {
-  color: #535047;
+  color: var(--mono-600);
   font-size: 15px;
 }
 .viewerAction {
   min-height: 44px;
   border-radius: 0;
   padding: 0;
-  border-bottom: 1px solid #5c544a;
+  border-bottom: 1px solid var(--mono-600);
 }
 .closeViewer {
   position: absolute;
@@ -389,24 +386,24 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #f5f2eb;
-  color: #201e19;
-  border: 1px solid #858076;
+  background: var(--mono-0);
+  color: var(--mono-900);
+  border: 1px solid var(--mono-500);
 }
 .home :where(a, button, summary):focus-visible,
 .masthead :where(a, button, summary):focus-visible,
 .footer :where(a, button):focus-visible {
-  outline: 3px solid #b17e57;
+  outline: 3px solid var(--mono-500);
   outline-offset: 3px;
 }
 .home {
-  background: #f5f2eb;
+  background: var(--mono-0);
 }
 .personal {
   margin: 0 auto;
   padding: clamp(52px, 6vw, 100px) 0;
-  background: #f3efe8;
-  border-top: 1px solid #d6d0c5;
+  background: var(--mono-50);
+  border-top: 1px solid var(--mono-200);
 }
 .personalInner {
   width: min(90%, 1240px);
@@ -415,7 +412,7 @@
 .personal :global(.editorial-hero) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.88fr);
   margin: 0;
-  background: #e9e3d9;
+  background: var(--mono-100);
 }
 .personal :global(.hero-copy) {
   padding: clamp(24px, 3.5vw, 58px);
@@ -427,7 +424,7 @@
   letter-spacing: -0.04em;
 }
 .personal :global(.hero-copy) h2 i {
-  color: #724832;
+  color: var(--mono-600);
 }
 .personal :global(.hero-photo) {
   min-height: 380px;
@@ -452,11 +449,11 @@
   font-size: 14px;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: #a29a8d;
+  text-decoration-color: var(--mono-400);
 }
 .resources {
-  border-top: 1px solid #aea699;
-  border-bottom: 1px solid #aea699;
+  border-top: 1px solid var(--mono-300);
+  border-bottom: 1px solid var(--mono-300);
 }
 .resources + .resources {
   border-top: 0;
@@ -515,11 +512,11 @@
   font-size: clamp(50px, 6.6vw, 98px);
 }
 .closing h2 em {
-  color: #e6c6aa;
+  color: var(--mono-200);
   font-weight: 400;
 }
 .closing .label {
-  color: #ceb298;
+  color: var(--mono-300);
 }
 .closingInner > div:last-child {
   display: flex;
@@ -532,7 +529,7 @@
 }
 .footerTop,
 .footerBase {
-  border-top: 1px solid #45453f;
+  border-top: 1px solid var(--mono-700);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -551,7 +548,7 @@
 }
 .footerBase {
   padding-top: 14px;
-  color: #c9c6bc;
+  color: var(--mono-200);
   align-items: flex-start;
 }
 .footerBase a,
@@ -568,7 +565,7 @@
 .footerBase :global(.measure-control) > div {
   max-width: 320px;
   color: var(--ink);
-  background: #f8f6ef;
+  background: var(--mono-50);
   padding: 14px;
 }
 @media (max-width: 900px) {
@@ -625,8 +622,8 @@
     top: 100%;
     left: 0;
     right: 0;
-    background: #20211e;
-    color: #f5f2eb;
+    background: var(--mono-900);
+    color: var(--mono-0);
     box-shadow: 0 12px 20px #0002;
     padding: 10px 5% 18px;
   }
@@ -634,7 +631,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #44443e;
+    border-bottom: 1px solid var(--mono-700);
     min-height: 45px;
     font-size: 15px;
   }

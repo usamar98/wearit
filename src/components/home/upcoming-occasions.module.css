@@ -29,7 +29,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
-  background: #e7e1d8;
+  background: var(--mono-100);
 }
 .photo img {
   object-fit: cover;
@@ -42,7 +42,7 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 4 / 5;
-  background: #e7e1d8;
+  background: var(--mono-100);
 }
 .portrait img {
   object-fit: cover;
@@ -56,7 +56,7 @@
   padding-block: 1.05rem 0.65rem;
 }
 .copy time {
-  color: var(--wine);
+  color: var(--accent);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.075em;
@@ -81,17 +81,17 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.25em;
-  text-decoration-color: var(--taupe);
+  text-decoration-color: var(--mono-300);
 }
 .action svg {
   flex-shrink: 0;
 }
 .action:hover {
-  color: var(--wine);
+  color: var(--accent);
   text-decoration-color: currentColor;
 }
 .section a:focus-visible {
-  outline: 2px solid var(--wine);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 @media (max-width: 720px) {

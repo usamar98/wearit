@@ -1,14 +1,14 @@
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  border: 1px solid #c6cbbf;
-  background: #fffffb;
+  border: 1px solid var(--mono-200);
+  background: var(--mono-0);
   margin: 1.25rem 0;
 }
 .intro {
   padding: clamp(1.15rem, 3vw, 2.5rem);
-  background: #e8eee2;
-  color: #243328;
+  background: var(--mono-100);
+  color: var(--mono-800);
 }
 .intro h2 {
   max-width: 12em;
@@ -38,7 +38,7 @@
 .form figcaption,
 .price {
   font-size: 0.83rem;
-  color: #4a584e;
+  color: var(--mono-600);
 }
 .form .check {
   display: flex;
@@ -63,7 +63,7 @@
   width: 80px;
   height: 90px;
   object-fit: contain;
-  background: #f4f1e8;
+  background: var(--mono-50);
 }
 .status:empty {
   display: none;

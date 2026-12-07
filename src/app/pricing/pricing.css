@@ -1,5 +1,5 @@
 .prices > h1 i {
-  color: var(--wine);
+  color: var(--accent);
 }
 .plans-grid {
   display: grid;
@@ -9,14 +9,14 @@
 }
 .plans-grid article {
   padding: 1.4rem;
-  background: #f3f0eb;
+  background: var(--mono-50);
   border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
 }
 .plans-grid article.plan-basic {
-  border-color: var(--wine);
-  background: #f1e7e8;
+  border-color: var(--accent);
+  background: var(--mono-100);
 }
 .plans-grid article > h2 {
   font-size: 2.2rem;
@@ -55,7 +55,7 @@
   font-size: 0.86rem;
 }
 .plans-grid li svg {
-  color: var(--wine);
+  color: var(--accent);
   flex: none;
 }
 .plans-grid .button {

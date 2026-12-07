@@ -1,21 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, useRef, useState, type ReactNode } from "react";
 import { Measurement } from "@/components/seo/Measurement";
+import { publicNavigation } from "@/lib/public-navigation";
+import { safeNext } from "@/lib/platform/auth-navigation";
 import styles from "./studio-home.module.css";
+import navStyles from "./public-navigation.module.css";
 
-const links = [
-  { label: "The studio", href: "#studio" },
-  { label: "AdRadar", href: "#adradar" },
-  { label: "Showcase", href: "#showcase" },
-  { label: "Pricing", href: "/brands/pricing" },
-];
+function AccountLinks({ path, next }: { path: string; next?: string }) {
+  const query = next ? "?next=" + encodeURIComponent(next) : "";
+  return <>
+    <Link href={`/login${query}`} className={navStyles.login} prefetch={false} aria-current={path === "/login" ? "page" : undefined}>
+      Log in
+    </Link>
+    <Link href={`/signup${query}`} className={styles.brandsLink} prefetch={false} aria-current={path === "/signup" ? "page" : undefined}>
+      Sign up
+    </Link>
+  </>;
+}
 
-export function HomeHeader({ mark }: { mark: ReactNode }) {
+function AuthPageLinks({ path }: { path: string }) {
+  const params = useSearchParams();
+  return <AccountLinks path={path} next={safeNext(params.get("next"))} />;
+}
+
+export function HomeHeader({ mark, path }: { mark: ReactNode; path: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  const merchant = path.startsWith("/brands") || path === "/adradar";
+  const destination = path === "/adradar" ? "/brands/intelligence/ads" : merchant ? "/brands/campaigns" : undefined;
   const close = () => {
     if (menu.current) menu.current.open = false;
   };
@@ -27,20 +43,19 @@ export function HomeHeader({ mark }: { mark: ReactNode }) {
       <header className={styles.masthead}>
         <div className={styles.mastInner}>
           {mark}
-          <nav aria-label="Main navigation" className={styles.desktopLinks}>
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} prefetch={false}>
+          <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
+            {publicNavigation.map((link) => (
+              <Link key={link.href} href={link.href} prefetch={false} aria-current={path === link.href ? "page" : undefined}>
                 {link.label}
               </Link>
             ))}
           </nav>
-          <div className={styles.mastActions}>
-            <a href="#personal" className={styles.personalLink}>
-              Personal WearIt
-            </a>
-            <Link className={styles.brandsLink} href="/brands" prefetch={false}>
-              For Brands <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+          <div className={`${styles.mastActions} ${navStyles.accountActions}`}>
+            {path === "/login" || path === "/signup" ? (
+              <Suspense fallback={<AccountLinks path={path} />}>
+                <AuthPageLinks path={path} />
+              </Suspense>
+            ) : <AccountLinks path={path} next={destination} />}
             <details
               className={styles.menu}
               ref={menu}
@@ -56,15 +71,12 @@ export function HomeHeader({ mark }: { mark: ReactNode }) {
                 {open ? <X size={22} /> : <Menu size={22} />}
               </summary>
               <nav aria-label="More navigation">
-                {[
-                  ...links,
-                  { label: "Personal WearIt", href: "#personal" },
-                  { label: "Sample campaign", href: "/brands/demo" },
-                ].map((link) => (
+                {publicNavigation.map((link) => (
                   <Link
                     href={link.href}
                     key={link.href}
                     prefetch={false}
+                    aria-current={path === link.href ? "page" : undefined}
                     onClick={close}
                   >
                     {link.label}
@@ -88,7 +100,7 @@ export function HomeFooter({ mark }: { mark: ReactNode }) {
         <nav aria-label="Footer navigation">
           <Link href="/brands">For Brands</Link>
           <Link href="/brands/pricing">Business pricing</Link>
-          <a href="#personal">Personal WearIt</a>
+          <Link href="/personal">Personal WearIt</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
         </nav>

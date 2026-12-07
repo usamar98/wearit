@@ -3,8 +3,10 @@ import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 test("merchant can discover Brands from home, compare pricing, register and retain campaign intent", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/");
+  if (info.project.name === "mobile")
+    await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
   await page
     .getByRole("banner")
     .getByRole("link", { name: "For Brands", exact: true })

@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { PublicRadarSearch } from "@/components/brands/PublicRadarSearch";
 import styles from "./studio-stories.module.css";
 
 const comparisons = [
@@ -187,34 +188,21 @@ export default function StudioStories() {
         aria-labelledby="home-radar-title"
       >
         <div className={`${styles.wrap} ${styles.radarLayout}`}>
-          <figure className={styles.radarFigure}>
-            <div className={styles.radarImage}>
-              <Image
-                src="/home-studio/adradar-preview.webp"
-                alt="WearIt AdRadar’s fashion ad library with a velvet dress search in the United Kingdom"
-                width={1360}
-                height={812}
-                sizes="(max-width: 760px) 86vw, 54vw"
-              />
-            </div>
-            <figcaption>
-              <span>AdRadar workspace · example UK search</span>
-              <a href="/home-studio/adradar-preview.webp">
-                View full size <ArrowUpRight size={13} aria-hidden="true" />
-              </a>
-            </figcaption>
-          </figure>
+          <div className={styles.radarFigure}>
+            <PublicRadarSearch inline />
+          </div>
           <div className={styles.copy}>
             <p className={styles.label}>AdRadar</p>
             <h2 id="home-radar-title" className={styles.title}>
               Read the ads behind the <i>campaign.</i>
             </h2>
             <p className={styles.description}>
-              Search by garment or advertiser. Study the hook, format and offer,
-              then turn a saved reference into a brief for your own collection.
+              Enter a brand or garment and choose a market. Open the matching
+              search in Meta or TikTok’s public ad library to see the creative,
+              advertiser and offer.
             </p>
-            <StoryLink href="/brands/intelligence/ads">
-              Explore fashion ad research
+            <StoryLink href="/adradar">
+              Open AdRadar and your notebook
             </StoryLink>
           </div>
         </div>

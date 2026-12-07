@@ -1,0 +1,25 @@
+.destinations {
+  gap: clamp(12px, 1.6vw, 26px);
+}
+.destinations a,
+.accountActions a {
+  white-space: nowrap;
+}
+.destinations a[aria-current="page"],
+.login:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.accountActions {
+  gap: clamp(8px, 1.25vw, 20px);
+}
+.login {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .accountActions { gap: 4px; }
+}

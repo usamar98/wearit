@@ -44,12 +44,12 @@
 .overline {
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: #654553;
+  color: var(--mono-700);
   font-weight: 650;
 }
 .badge {
   border-radius: 100px;
-  background: #f3eeea;
+  background: var(--mono-100);
   padding: 0.15rem 0.65rem;
 }
 .radar label,
@@ -71,7 +71,7 @@
 }
 .search,
 .card {
-  background: #fffefa;
+  background: var(--mono-0);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: clamp(0.9rem, 2vw, 1.45rem);
@@ -108,22 +108,22 @@
 }
 .radar button {
   width: fit-content;
-  background: #fff;
-  border: 1px solid #c8bfb9;
+  background: var(--mono-0);
+  border: 1px solid var(--mono-300);
   border-radius: 7px;
   padding: 0.45rem 0.75rem;
   font-size: 0.85rem;
   font-weight: 650;
 }
 .radar button.primary {
-  background: var(--wine);
+  background: var(--accent);
   color: white;
-  border-color: var(--wine);
+  border-color: var(--accent);
 }
 .radar a {
   text-decoration: underline;
   text-underline-offset: 3px;
-  color: #653546;
+  color: var(--mono-700);
 }
 .excerpt {
   white-space: pre-line;
@@ -164,14 +164,15 @@
 }
 .radar .info,
 .radar .error {
+  border-inline-start: 3px solid currentColor;
   padding: 0.65rem 0.9rem;
   border-radius: 8px;
-  background: #f1eeea;
+  background: var(--mono-50);
   font-size: 0.92rem;
 }
 .radar .error {
-  background: #fae9ed;
-  color: #752535;
+  background: var(--mono-100);
+  color: var(--mono-950);
 }
 .radar ul {
   margin: 0.35rem 0;

@@ -3,13 +3,13 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
-  color: #212923;
+  color: var(--mono-900);
 }
 .panel {
   min-width: 0;
   padding: clamp(1rem, 2.5vw, 2rem);
-  background: #fffcf6;
-  border: 1px solid #d9d9cb;
+  background: var(--mono-0);
+  border: 1px solid var(--mono-200);
   border-radius: 12px;
 }
 .panel h2 {
@@ -46,17 +46,17 @@
 }
 .fields select {
   width: 100%;
-  border: 1px solid #c8cabb;
-  background: #fff;
-  color: #172b24;
+  border: 1px solid var(--mono-200);
+  background: var(--mono-0);
+  color: var(--mono-950);
   border-radius: 6px;
   padding: 0.6rem 0.4rem;
   font: inherit;
   font-weight: 400;
 }
 .cost {
-  background: #f0f0e5;
-  border-left: 3px solid #4a654a;
+  background: var(--mono-50);
+  border-left: 3px solid var(--mono-600);
   padding: 0.75rem 1rem;
   margin: 1.25rem 0 0.6rem;
   display: grid;
@@ -67,7 +67,7 @@
 .history span,
 .comparison figcaption {
   font-size: 0.8rem;
-  color: #525d51;
+  color: var(--mono-600);
 }
 .checks label {
   display: flex;
@@ -78,7 +78,7 @@
 }
 .checks input {
   margin-top: 0.22rem;
-  accent-color: #294a39;
+  accent-color: var(--mono-950);
 }
 .primary,
 .secondary {
@@ -94,15 +94,15 @@
   min-height: 42px;
 }
 .studio .primary {
-  border: 1px solid #173629;
-  background: #173629;
+  border: 1px solid var(--mono-950);
+  background: var(--mono-950);
   color: white;
   text-decoration: none;
 }
 .secondary {
-  border: 1px solid #bfc6ba;
+  border: 1px solid var(--mono-300);
   background: transparent;
-  color: #274332;
+  color: var(--mono-700);
 }
 .primary:disabled,
 .secondary:disabled {
@@ -110,7 +110,7 @@
   cursor: default;
 }
 .history {
-  border-top: 1px solid #dfdfd3;
+  border-top: 1px solid var(--mono-100);
   margin-top: 1.5rem;
   padding-top: 1rem;
 }
@@ -125,7 +125,7 @@
 .history li button {
   background: transparent;
   text-align: left;
-  border: 1px solid #d7d8c9;
+  border: 1px solid var(--mono-200);
   border-radius: 5px;
   padding: 0.5rem 0.75rem;
   width: 100%;
@@ -134,8 +134,8 @@
   cursor: pointer;
 }
 .history li button[aria-pressed="true"] {
-  background: #e9eddf;
-  border-color: #8c9e8d;
+  background: var(--mono-100);
+  border-color: var(--mono-400);
 }
 .comparison {
   display: grid;
@@ -153,7 +153,7 @@
   max-height: 21rem;
   aspect-ratio: 4/5;
   object-fit: contain;
-  background: #f1eee7;
+  background: var(--mono-50);
   display: block;
   border-radius: 4px;
 }
@@ -161,13 +161,14 @@
   margin: 0.3rem 0 0.75rem;
 }
 .error {
-  background: #faeae1;
-  color: #742e21;
+  border-inline-start: 3px solid currentColor;
+  background: var(--mono-100);
+  color: var(--mono-950);
   padding: 0.65rem;
   border-radius: 5px;
 }
 .tools {
-  border: 1px solid #d6d8cb;
+  border: 1px solid var(--mono-200);
   border-radius: 6px;
   margin: 1rem 0;
   padding: 0.75rem;
@@ -184,10 +185,10 @@
 .tools input[type="text"],
 .tools select,
 .tools input:not([type]) {
-  border: 1px solid #bfc6ba;
+  border: 1px solid var(--mono-300);
   border-radius: 4px;
   padding: 0.5rem;
-  background: #fff;
+  background: var(--mono-0);
   min-width: 0;
 }
 @media (max-width: 850px) {

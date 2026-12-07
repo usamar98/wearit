@@ -16,7 +16,7 @@ test("the commercial hero opens both merchant workflows without requesting paid 
   });
   for (const [label, path] of [
     ["Create Your Campaign", "/brands/campaigns"],
-    ["Explore AdRadar", "/brands/intelligence/ads"],
+    ["Explore AdRadar", "/adradar"],
   ]) {
     await page.goto("/");
     const hero = page.getByRole("region", { name: heroName });

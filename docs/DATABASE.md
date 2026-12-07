@@ -40,6 +40,14 @@ For transactional auth emails, configure a verified email sender in Supabase Aut
 
 Before a production migration, verify restorable backups and the release against a fresh staging database. Acquire a fresh backup before destructive changes. Preserve the billing ledger when rolling back an application version.
 
+## Google sign-in
+
+1. Set `NEXT_PUBLIC_APP_URL=https://wearit-weld.vercel.app` for the current production domain, `NEXT_PUBLIC_SUPABASE_URL` to the WearIt project URL and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to its publishable key in Vercel. Redeploy after changing these public values. The project should also have the WearIt migrations installed for private workspaces.
+2. In Supabase Authentication → URL Configuration, set the Site URL to the same origin and allow `https://wearit-weld.vercel.app/auth/callback` for Google. Retain the existing callback entries for email confirmations and password resets.
+3. In Google Auth Platform, configure the consent screen and a **Web application** OAuth client. Add `https://wearit-weld.vercel.app` as an authorized JavaScript origin and the exact Supabase provider callback URL shown in the dashboard, usually `https://<project-ref>.supabase.co/auth/v1/callback`, as an authorized redirect URI. A consent screen in Testing mode only admits its listed test users.
+4. In Supabase Authentication → Sign In / Providers → Google, enable the provider, enter the Google Client ID and Client Secret, and save. Supabase holds the Google secret. The app uses its existing server-configured Supabase client for this flow.
+5. Open `/login?next=/brands/campaigns` or `/signup`, choose **Continue with Google**, and complete consent. The browser must return to the same WearIt host where the sign-in started. Check the intended destination and sign out under Account. Repeat using a fresh browser for a new member. [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
 ## Automated verification
 
 Run `npm test` to execute the offline PostgreSQL and Stripe tests. The tests initialize synthetic auth/storage schemas and apply the repository migrations to an isolated PGlite database. To additionally verify concurrent reservations across actual PostgreSQL connections, point `WEARIT_PG_BIN` at a directory containing `initdb`, `postgres`, `pg_ctl` and `psql`. This test creates and shuts down a temporary, password-protected cluster bound to loopback.

@@ -19,6 +19,7 @@ type Props = {
   adId?: string;
   platform?: RadarPlatform;
   initialQuery?: string;
+  initialCountry?: string;
 };
 type Research = {
   mode: string;
@@ -391,7 +392,9 @@ function WorkspaceRadar(props: Props) {
                 </label>
                 <label>
                   Delivery country
-                  <select name="country" key={source}>
+                  <select name="country" key={source}
+                    defaultValue={source === "tiktok" && !tiktokCountries.includes(props.initialCountry || "")
+                      ? "ALL" : props.initialCountry || "ALL"}>
                     {Object.entries(radarCountries)
                       .filter(
                         ([k]) =>
@@ -805,6 +808,7 @@ export default function AdRadar(props: Props) {
         props.adId,
         props.platform,
         props.initialQuery,
+        props.initialCountry,
       ].join("/")}
       {...props}
     />

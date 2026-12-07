@@ -386,6 +386,13 @@ export const brandResourcePages = [
 ];
 const core = [
   {
+    path: "/adradar",
+    title: "AdRadar fashion ad research",
+    description:
+      "Find fashion ads in Meta and TikTok’s public libraries by keyword and market. Keep source links and creative notes in your ad notebook.",
+    image: "/editorial/off-duty.webp",
+  },
+  {
     path: "/brands",
     title: "Fashion intelligence and AI creative studio",
     description:

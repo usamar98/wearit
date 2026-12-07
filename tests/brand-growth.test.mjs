@@ -12,7 +12,8 @@ import {
 } from "../src/lib/brands/marketing.ts";
 
 test("the public brand index contains only authored pages, working image files and valid related links", () => {
-  assert.equal(brandPublicPaths.length, 25);
+  assert.equal(brandPublicPaths.length, 26);
+  assert.ok(brandPublicPaths.includes("/adradar"));
   assert.equal(new Set(brandPublicPaths).size, brandPublicPaths.length);
   assert.equal(
     new Set(brandPublicPages.map((p) => p.title)).size,

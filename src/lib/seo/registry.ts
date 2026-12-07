@@ -58,6 +58,11 @@ export const info = {
   },
 } as const;
 export const keyPages = {
+  "/personal": {
+    title: "Personal WearIt — outfit planner, closet and virtual fitting room",
+    description: "Plan an outfit around your closet and budget. Explore upcoming occasions, try a garment on your photo and shop the pieces you still need.",
+    image: "off-duty",
+  },
   "/": {
     title: "Occasion Outfit Ideas & Free Outfit Planner",
     description:
@@ -72,6 +77,7 @@ export const keyPages = {
   },
 } as const;
 export const dates = {
+  "/personal": "2026-12-07",
   "/": "2026-12-06",
   "/pricing": "2026-12-06",
   "/about": "2026-12-06",

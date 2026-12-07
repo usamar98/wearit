@@ -49,7 +49,7 @@ export default function Brands() {
             <Link className="brand-primary" href="/brands/campaigns">
               Create Your First Campaign <ArrowUpRight size={17} />
             </Link>
-            <Link className="brand-plain" href="/brands/intelligence/ads">
+            <Link className="brand-plain" href="/adradar">
               Explore Fashion Ads <ChevronRight size={16} />
             </Link>
           </div>
@@ -205,7 +205,7 @@ export default function Brands() {
               board.
             </p>
           </div>
-          <form action="/brands/intelligence/ads">
+          <form action="/adradar">
             <label>
               Fashion ad search
               <input
@@ -215,7 +215,7 @@ export default function Brands() {
               />
             </label>
             <button className="brand-primary">Explore the ad library</button>
-            <small>Sign in to choose a source and confirm a search.</small>
+            <small>Explore public ad libraries, or sign in to save research.</small>
           </form>
         </div>
       </section>

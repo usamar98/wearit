@@ -34,7 +34,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--wine);
+  color: var(--accent);
   gap: .25rem;
   font-size: .9rem;
   font-weight: 650;

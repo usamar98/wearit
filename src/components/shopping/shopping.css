@@ -2,7 +2,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: clamp(2.5rem, 6vw, 5rem) max(1.25rem, 3vw) 5rem;
-  color: #23221f;
+  color: var(--mono-900);
 }
 .shop-heading {
   max-width: 750px;
@@ -23,12 +23,12 @@
 }
 .shop-page h1 i,
 .shop-page h2 i {
-  color: #782f40;
+  color: var(--mono-950);
   font-weight: 400;
 }
 .shop-heading > p:last-child,
 .shop-section-head > p:last-child:not(.eyebrow) {
-  color: #5a544e;
+  color: var(--mono-600);
   line-height: 1.55;
   font-size: 1.05rem;
   max-width: 630px;
@@ -42,8 +42,8 @@
   margin: 0.45rem 0;
 }
 .shop-panel {
-  border: 1px solid #d7d1c9;
-  background: #fffefa;
+  border: 1px solid var(--mono-200);
+  background: var(--mono-0);
   padding: clamp(1rem, 3vw, 2rem);
 }
 .shop-page input:not([type="checkbox"]),
@@ -52,9 +52,9 @@
   display: block;
   width: 100%;
   min-width: 0;
-  border: 1px solid #c8c0b8;
-  background-color: #fffefa;
-  color: #282622;
+  border: 1px solid var(--mono-500);
+  background-color: var(--mono-0);
+  color: var(--mono-950);
   padding: 0.72rem 0.8rem;
   line-height: 1.35;
   border-radius: 2px;
@@ -63,7 +63,7 @@
 }
 .shop-page label {
   display: block;
-  color: #413c36;
+  color: var(--mono-700);
   font-size: 0.91rem;
   font-weight: 500;
 }
@@ -73,7 +73,7 @@
 .shop-source {
   font-size: 0.82rem;
   line-height: 1.5;
-  color: #665f58;
+  color: var(--mono-600);
 }
 .shop-page fieldset {
   border: 0;
@@ -104,14 +104,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem 1.2rem;
-  border-bottom: 1px solid #e5dfd8;
+  border-bottom: 1px solid var(--mono-100);
   margin-bottom: 1.35rem;
 }
 .shop-tabs button,
 .shop-history-toggle,
 .shop-actions button,
 .shop-history button {
-  color: #59534d;
+  color: var(--mono-600);
   border: 0;
   background: none;
   font: inherit;
@@ -133,8 +133,8 @@
   font-size: 0.9rem;
 }
 .shop-tabs button[aria-pressed="true"] {
-  border-color: #782f40;
-  color: #782f40;
+  border-color: var(--mono-950);
+  color: var(--mono-950);
 }
 .shop-form-footer,
 .shop-field-grid {
@@ -149,9 +149,9 @@
   justify-content: space-between;
 }
 .shop-file {
-  border: 1px dashed #b8aa99;
+  border: 1px dashed var(--mono-300);
   padding: 1rem;
-  background: #f8f7f4;
+  background: var(--mono-0);
 }
 .shop-page input[type="file"] {
   border: none;
@@ -166,7 +166,7 @@
   line-height: 1.5;
 }
 .shop-check input {
-  accent-color: #782f40;
+  accent-color: var(--mono-950);
 }
 .shop-hint {
   margin: 0.8rem 0 0;
@@ -186,14 +186,14 @@
   display: flex;
   justify-content: space-between;
   padding: 0.7rem;
-  background: #fffefa;
-  border: 1px solid #dfd8d1;
+  background: var(--mono-0);
+  border: 1px solid var(--mono-200);
 }
 .shop-feedback,
 .shop-status {
   padding: 1rem 1.2rem;
-  background: #f0e9e4;
-  border-left: 2px solid #782f40;
+  background: var(--mono-100);
+  border-left: 2px solid var(--mono-950);
   line-height: 1.5;
   margin: 1rem 0;
 }
@@ -228,11 +228,11 @@
   display: block;
   margin: 0.8rem 0 0.3rem;
   font-size: 0.83rem;
-  color: #6c584f;
+  color: var(--mono-600);
 }
 .shop-offer-image {
   position: relative;
-  background: #ebe7e0;
+  background: var(--mono-100);
   display: grid;
   place-items: center;
 }
@@ -254,16 +254,16 @@
   right: 0.6rem;
   width: 38px;
   height: 38px;
-  border: 1px solid #d4cec7;
-  background: #fffefa;
+  border: 1px solid var(--mono-200);
+  background: var(--mono-0);
   border-radius: 50%;
-  color: #3c3833;
+  color: var(--mono-800);
 }
 .shop-price {
   margin: 0.55rem 0;
 }
 .shop-price del {
-  color: #716961;
+  color: var(--mono-500);
   font-size: 0.87rem;
 }
 .shop-actions {
@@ -271,11 +271,11 @@
   flex-wrap: wrap;
   gap: 0.65rem;
   font-size: 0.85rem;
-  color: #782f40;
+  color: var(--mono-950);
 }
 .shop-actions button {
   padding: 0;
-  color: #782f40;
+  color: var(--mono-950);
 }
 .shop-source {
   margin-top: 0.8rem;
@@ -324,11 +324,11 @@
   grid-template-columns: 1fr 2.2fr;
   padding: 0.85rem 0;
   gap: 0.5rem;
-  border-bottom: 1px solid #d6cec6;
+  border-bottom: 1px solid var(--mono-200);
 }
 .shop-plan li span {
   font-size: 0.92rem;
-  color: #62594f;
+  color: var(--mono-600);
 }
 .shop-page .shop-replace {
   margin: 1rem 0;

@@ -207,9 +207,11 @@ function EventCarousel({ looks }: { looks: HeroLook[] }) {
 export function EditorialHero({
   campaign,
   looks,
+  heading: Heading = "h2",
 }: {
   campaign: Campaign;
   looks: HeroLook[];
+  heading?: "h1" | "h2";
 }) {
   return (
     <section className="editorial-hero" aria-label="The WearIt style journal">
@@ -218,9 +220,9 @@ export function EditorialHero({
           <span />
           Personal WearIt <b>/</b> {campaign.edition}
         </p>
-        <h2>
+        <Heading>
           Outfit ideas for <i>your next event.</i>
-        </h2>
+        </Heading>
         <p className="hero-deck">
           From garden weddings to birthday dinners, build a look around the
           clothes you own and a budget that fits.

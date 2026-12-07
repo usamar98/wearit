@@ -68,6 +68,7 @@ export default async function BrandWorkspace({
     "adId",
     "platform",
     "q",
+    "country",
   ])
     if (get(k)) retained.set(k, get(k).slice(0, 120));
   const target =
@@ -436,6 +437,7 @@ export default async function BrandWorkspace({
           {view.startsWith("intelligence") && (
             <AdRadar
               initialQuery={get("q").slice(0, 100)}
+              initialCountry={get("country")}
               workspaceId={id}
               view={
                 view.includes("competitors")

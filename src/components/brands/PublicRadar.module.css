@@ -1,0 +1,121 @@
+.page {
+  max-width: 1140px;
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 6rem) clamp(1.15rem, 4vw, 3rem);
+  color: #151515;
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 0.87fr) minmax(0, 1.13fr);
+  gap: clamp(1.4rem, 5.5vw, 5rem);
+  align-items: start;
+}
+.intro h1, .notebook h2 {
+  font: 400 clamp(3.2rem, 7vw, 6.5rem)/0.96 var(--serif);
+  letter-spacing: -0.05em;
+}
+.intro > div > p, .notebook > div > p {
+  margin-top: 1rem;
+  max-width: 44ch;
+  line-height: 1.6;
+  color: #505050;
+}
+.panel, .notebookBody {
+  min-width: 0;
+  padding: clamp(1.15rem, 3.4vw, 2.4rem);
+  background: #f7f7f7;
+  color: #151515;
+}
+.panel form, .notebookBody form { display: grid; gap: 1rem; }
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: .85rem;
+}
+.panel label, .notebookBody label {
+  display: block;
+  color: #252525;
+  font: 650 .81rem/1.4 var(--sans);
+}
+.panel input, .panel select, .notebookBody input, .notebookBody textarea {
+  display: block;
+  margin-top: .4rem;
+  border: 1px solid #888;
+  border-radius: 3px;
+  background: #fff;
+  color: #151515;
+  padding: .6rem .7rem;
+  min-height: 44px;
+  width: 100%;
+  max-width: 100%;
+  font: 400 1rem/1.45 var(--sans);
+}
+.notebookBody textarea { resize: vertical; }
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  padding: .6rem 1.2rem;
+  border: 1px solid #151515;
+  border-radius: 50px;
+  background: #151515;
+  color: #fff;
+  font: 650 .86rem/1.4 var(--sans);
+  cursor: pointer;
+}
+.primary:hover { background: #383838; }
+.results { border-top: 1px solid #bcbcbc; margin-top: 1.25rem; padding-top: 1rem; }
+.results h3 { font: 400 1.8rem/1.12 var(--serif); overflow-wrap: anywhere; }
+.results > p, .source small, .notebookBody p {
+  color: #505050;
+  font: 400 .85rem/1.5 var(--sans);
+  margin-top: .35rem;
+}
+.source {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  align-items: center;
+  padding: .8rem 0;
+  border-bottom: 1px solid #ccc;
+  font: 650 .95rem/1.3 var(--sans);
+  color: #171717;
+}
+.source:hover span:first-child, .textLink:hover { text-decoration: underline; }
+.source small { display: block; margin-top: .125rem; }
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding-block: .85rem;
+  min-height: 44px;
+  color: inherit;
+  font: 650 .85rem/1.35 var(--sans);
+}
+.results .coverage { margin-top: .85rem; }
+.notebook {
+  display: grid;
+  grid-template-columns: minmax(0, .87fr) minmax(0, 1.13fr);
+  gap: clamp(1.4rem, 5.5vw, 5rem);
+  border-top: 1px solid #aaa;
+  padding-top: clamp(2rem, 5vw, 4rem);
+  margin-top: clamp(2.5rem, 6.5vw, 5rem);
+}
+.notebook h2 { font-size: clamp(2.2rem, 4.8vw, 3.9rem); }
+.notebookBody p:empty { display: none; }
+.noteList { list-style: none; margin: 1.15rem 0 0; padding: 0; }
+.noteList li { display: grid; grid-template-columns: 1fr auto; gap: .2rem .65rem; border-top: 1px solid #bbb; padding-block: .55rem; }
+.noteList p { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.noteList a, .noteList button { display: inline-flex; width: fit-content; min-height: 44px; align-items: center; gap: .3rem; font-size: .85rem; }
+.noteList a { text-decoration: underline; overflow-wrap: anywhere; }
+.noteList button { border: none; background: transparent; color: inherit; cursor: pointer; }
+.panel :focus-visible, .notebook :focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+@media (max-width: 780px) {
+  .intro, .notebook { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+}

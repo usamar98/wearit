@@ -57,12 +57,12 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
     await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
     await page
       .getByRole("navigation", { name: "More navigation" })
-      .getByRole("link", { name: "Pricing" })
+      .getByRole("link", { name: "Business pricing", exact: true })
       .click();
   } else {
     await page
       .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Pricing" })
+      .getByRole("link", { name: "Business pricing", exact: true })
       .click();
   }
   await expect(page).toHaveURL(/\/brands\/pricing$/);

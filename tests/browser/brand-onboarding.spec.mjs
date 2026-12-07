@@ -10,6 +10,7 @@ test("a new merchant registers and opens an editable campaign from one garment p
   try {
     const signupPage = await page.goto(fixture.origin + "/signup?next=%2Fbrands%2Fcampaigns");
     expect(signupPage.headers()["referrer-policy"]).toBe("same-origin");
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
     await page.getByLabel("Email address").fill(fixture.email);
     await page.getByLabel("Password", { exact: true }).fill(fixture.password);
     await page.getByLabel(/I confirm I am 18/).check();
@@ -27,6 +28,11 @@ test("a new merchant registers and opens an editable campaign from one garment p
       .getByRole("button", { name: "Create workspace", exact: true })
       .click();
     await expect(page).toHaveURL(/\/brands\/campaigns\?workspace=/);
+    for (const entry of ["/login", "/signup"]) {
+      const intended = new URL(page.url());
+      await page.goto(fixture.origin + entry + "?next=" + encodeURIComponent(intended.pathname + intended.search));
+      await expect(page).toHaveURL(intended.href);
+    }
     await page
       .getByLabel("Product name", { exact: true })
       .fill("Moss cardigan");

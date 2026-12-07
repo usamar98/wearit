@@ -10,6 +10,7 @@ import {
   hubFor,
   hubs,
   info,
+  keyPages,
   publicPages,
   publishedEntries,
 } from "@/lib/seo/registry";
@@ -21,7 +22,7 @@ const toPath = (parts: string[]) => "/" + parts.join("/");
 export const dynamicParams = false;
 export function generateStaticParams() {
   return [...publicPages.keys()]
-    .filter((p) => p !== "/" && p !== "/pricing")
+    .filter((path) => !(path in keyPages))
     .map((p) => ({ publicPage: p.slice(1).split("/") }));
 }
 export async function generateMetadata({ params }: Props) {

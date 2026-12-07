@@ -7,9 +7,8 @@ import {
   Coins,
   Images,
   Layers,
-  ScanFace,
-  ScanSearch,
 } from "lucide-react";
+import { PersonalTools } from "@/components/home/PersonalTools";
 import StudioStories from "@/components/home/StudioStories";
 import CampaignReel from "@/components/home/CampaignReel";
 import styles from "@/components/home/studio-home.module.css";
@@ -27,26 +26,6 @@ import { Structured } from "@/components/seo/structured";
 
 export const metadata = publicMetadata("/");
 export const revalidate = 60;
-const tools = [
-  {
-    Icon: ScanFace,
-    title: "Virtual fitting room",
-    detail: "Preview a garment on your photo",
-    href: "/virtual-try-on",
-  },
-  {
-    Icon: ScanSearch,
-    title: "Find it from a photo",
-    detail: "Search clothing from a screenshot",
-    href: "/find-clothes-from-picture",
-  },
-  {
-    Icon: Layers,
-    title: "Style within budget",
-    detail: "Recreate the look for less",
-    href: "/outfit-budget-calculator",
-  },
-];
 export default async function Home() {
   const campaign = campaigns[await getCampaign()];
   const { calendar, looks } = homepageOccasions();
@@ -76,7 +55,7 @@ export default async function Home() {
             </Link>
             <Link
               className={styles.secondary}
-              href="/brands/intelligence/ads"
+              href="/adradar"
               prefetch={false}
             >
               Explore AdRadar <ArrowUpRight size={15} aria-hidden="true" />
@@ -93,39 +72,7 @@ export default async function Home() {
       >
         <div className={styles.personalInner}>
           <EditorialHero campaign={campaign} looks={looks} />
-          <nav className="tool-strip" aria-label="Ways to use WearIt">
-            {tools.map(({ Icon, title, detail, href }) => (
-              <Link href={href} key={href}>
-                <span className="tool-icon">
-                  <Icon size={23} strokeWidth={1.5} />
-                </span>
-                <span>
-                  <strong>{title}</strong>
-                  <small>{detail}</small>
-                </span>
-              </Link>
-            ))}
-          </nav>
-          <nav
-            className={styles.personalTools}
-            aria-label="Personal wardrobe and account"
-          >
-            <Link href="/discover" prefetch={false}>
-              Discover looks
-            </Link>
-            <Link href="/closet" prefetch={false}>
-              My closet
-            </Link>
-            <Link href="/stylist" prefetch={false}>
-              AI stylist
-            </Link>
-            <Link href="/saved" prefetch={false}>
-              Saved looks
-            </Link>
-            <Link href="/account" prefetch={false}>
-              My account
-            </Link>
-          </nav>
+          <PersonalTools />
           <details className={styles.resources}>
             <summary>
               Occasion calendar &amp; invitation outfits{" "}

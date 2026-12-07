@@ -1,11 +1,7 @@
 .brand-site {
-  --b-ink: #17251e;
-  --b-green: #183d2c;
-  --b-cream: #f5f2e9;
-  --b-line: #d7d9cf;
   --b-serif: var(--wearit-serif), Georgia, serif;
-  background: #faf9f5;
-  color: var(--b-ink);
+  background: var(--mono-0);
+  color: var(--ink);
   font-family: var(--wearit-sans), Arial, sans-serif;
   line-height: 1.55;
 }
@@ -24,14 +20,14 @@
 .brand-showcase figcaption,
 .brand-radar-peek small {
   font-size: 0.8rem;
-  color: #48594c;
+  color: var(--mono-600);
 }
 .brand-showcase p,
 .brand-radar-peek p {
   margin: 0.85rem 0;
 }
 .brand-radar-peek {
-  background: #eeeae0;
+  background: var(--mono-100);
   padding: clamp(1rem, 4vw, 3rem);
   grid-template-columns: 1fr 1fr;
 }
@@ -91,7 +87,7 @@
 .brand-site a:focus-visible,
 .brand-site button:focus-visible,
 .brand-site summary:focus-visible {
-  outline: 3px solid #bb6838;
+  outline: 3px solid var(--mono-500);
   outline-offset: 4px;
 }
 .brand-site .brand-kicker {
@@ -116,7 +112,7 @@
   grid-template-columns: 1fr 1fr;
   max-width: 1660px;
   margin: auto;
-  background: #e9e9df;
+  background: var(--mono-100);
 }
 .brand-hero-text {
   align-self: center;
@@ -129,18 +125,18 @@
   line-height: 0.94;
 }
 .brand-hero-text h1 em {
-  color: #425b45;
+  color: var(--mono-600);
   font-weight: 400;
 }
 .brand-hero-text > p:not(.brand-kicker) {
   max-width: 36em;
-  color: #455047;
+  color: var(--mono-700);
 }
 .brand-hero-art {
   position: relative;
   min-height: clamp(440px, 46vw, 720px);
   isolation: isolate;
-  background: #57584e;
+  background: var(--mono-600);
 }
 .brand-demo-link {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;font-size:.86rem}
 .brand-hero-art > img {
@@ -152,7 +148,7 @@
   content: "";
   position: absolute;
   inset: 40% 0 0;
-  background: linear-gradient(transparent, #121a12b8);
+  background: linear-gradient(transparent, #181818b8);
   z-index: -1;
 }
 .brand-cover {
@@ -205,13 +201,13 @@
     sans-serif;
   border-radius: 3px;
   padding: 0.78rem 1rem;
-  color: var(--b-ink);
-  border: 1px solid var(--b-line);
+  color: var(--ink);
+  border: 1px solid var(--line);
   background: transparent;
 }
 .brand-site .brand-primary {
-  background: var(--b-green);
-  border-color: var(--b-green);
+  background: var(--accent);
+  border-color: var(--accent);
   color: white;
 }
 .brand-site .brand-plain {
@@ -225,7 +221,7 @@
   cursor: not-allowed;
 }
 .brand-site [aria-pressed="true"] {
-  outline: 2px solid var(--b-green);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 .brand-section-head {
@@ -252,19 +248,19 @@
   width: 100%;
   aspect-ratio: 4/5;
   object-fit: cover;
-  background: #deddd3;
+  background: var(--mono-200);
   display: block;
 }
 .brand-gallery figcaption {
   padding: 0.75rem 0;
-  color: #515d52;
+  color: var(--mono-600);
   font-size: 0.84rem;
 }
 .brand-sample {
   display: grid;
   grid-template-rows: 64% 36%;
-  background: #263b31;
-  color: #fff0dc;
+  background: var(--mono-800);
+  color: var(--mono-50);
   overflow: hidden;
 }
 .brand-sample img {
@@ -288,7 +284,7 @@
   font-size: 0.75rem;
 }
 .brand-process {
-  background: #e9ece2;
+  background: var(--mono-100);
 }
 .brand-steps,
 .brand-prices,
@@ -297,7 +293,7 @@
 }
 .brand-steps article,
 .brand-prices article {
-  border-top: 1px solid #879886;
+  border-top: 1px solid var(--mono-400);
   padding: 1.3rem 0;
 }
 .brand-steps p,
@@ -313,7 +309,7 @@
   gap: 0.4rem;
 }
 .brand-prices article {
-  background: #f0f0e8;
+  background: var(--mono-50);
   padding: 1.5rem;
 }
 .brand-site .brand-price {
@@ -331,7 +327,7 @@
 }
 .brand-links a {
   padding: 0.85rem 0;
-  border-bottom: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--line);
   justify-content: space-between;
 }
 .brand-faq {
@@ -343,7 +339,7 @@
 .brand-faq details,
 .brand-form > summary,
 .be-controls details {
-  border-top: 1px solid var(--b-line);
+  border-top: 1px solid var(--line);
   padding: 1rem 0;
 }
 .brand-site summary {
@@ -373,7 +369,7 @@
 }
 .brand-ws aside {
   align-self: start;
-  border-right: 1px solid var(--b-line);
+  border-right: 1px solid var(--line);
   padding-right: 1rem;
 }
 .brand-signature {
@@ -381,7 +377,7 @@
   text-decoration: none;
 }
 .brand-ws aside > p {
-  color: #5c655d;
+  color: var(--mono-600);
   margin: 0.65rem 0;
 }
 .brand-ws nav {
@@ -396,8 +392,8 @@
   font-size: 0.91rem;
 }
 .brand-ws nav [aria-current="page"] {
-  background: #e1e7dd;
-  color: #173922;
+  background: var(--mono-100);
+  color: var(--mono-800);
   font-weight: 700;
 }
 .brand-work {
@@ -417,7 +413,7 @@
 .brand-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-block: 1px solid var(--b-line);
+  border-block: 1px solid var(--line);
   margin-top: 1.5rem;
 }
 .brand-stats > div {
@@ -432,7 +428,7 @@
 }
 .brand-stats span,
 .be-preview small {
-  color: #48594c;
+  color: var(--mono-600);
   font-size: 0.82rem;
 }
 .brand-lines {
@@ -442,13 +438,13 @@
 .brand-lines li {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--line);
   padding: 0.6rem 0;
 }
 .brand-form,
 .brand-tile {
-  background: #fffefa;
-  border: 1px solid var(--b-line);
+  background: var(--mono-0);
+  border: 1px solid var(--line);
   padding: clamp(1rem, 2.2vw, 2rem);
   margin: 1rem 0;
   min-width: 0;
@@ -476,12 +472,12 @@
     textarea
   ) {
   background: white;
-  border: 1px solid #aab4a8;
+  border: 1px solid var(--mono-500);
   border-radius: 3px;
   padding: 0.55rem 0.6rem;
   min-width: 0;
   width: 100%;
-  color: #19291d;
+  color: var(--mono-900);
   font: inherit;
 }
 .brand-site input[type="color"] {
@@ -499,7 +495,7 @@
 }
 .brand-site input[type="checkbox"] {
   margin-top: 0.25rem;
-  accent-color: #254e33;
+  accent-color: var(--mono-950);
 }
 .brand-site fieldset {
   min-width: 0;
@@ -524,7 +520,7 @@
   width: 100%;
   max-height: 270px;
   object-fit: contain;
-  background: #ecefe8;
+  background: var(--mono-100);
 }
 .brand-tile h3 {
   margin-top: 0.7rem;
@@ -540,7 +536,7 @@
 }
 .be-preview {
   padding: clamp(0.7rem, 2vw, 2rem);
-  background: #e0e4da;
+  background: var(--mono-100);
   text-align: center;
 }
 .be-frame {
@@ -548,7 +544,7 @@
   margin: auto;
   max-width: 100%;
   width: min(100%, 520px);
-  background: #fff;
+  background: var(--mono-0);
 }
 .be-frame.small {
   width: min(100%, 240px);
@@ -561,7 +557,7 @@
 .be-guides {
   inset: 8%;
   border: 1px dashed white;
-  outline: 1px dashed #192a20;
+  outline: 1px dashed var(--mono-900);
   pointer-events: none;
 }
 .brand-konva,
@@ -575,8 +571,8 @@
   margin-top: 0.7rem;
 }
 .be-controls {
-  background: #fffefa;
-  border: 1px solid var(--b-line) !important;
+  background: var(--mono-0);
+  border: 1px solid var(--line) !important;
   padding: 1rem !important;
   margin: 0 !important;
 }
@@ -584,7 +580,7 @@
   margin-top: 1rem;
 }
 .be-controls legend {
-  background: #fffefa;
+  background: var(--mono-0);
   padding: 0 0.4rem;
 }
 .brand-site [hidden] {
@@ -605,7 +601,7 @@
   }
   .brand-ws aside {
     border-right: 0;
-    border-bottom: 1px solid var(--b-line);
+    border-bottom: 1px solid var(--line);
     padding-bottom: 1rem;
   }
   .brand-ws nav {

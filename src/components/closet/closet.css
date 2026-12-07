@@ -43,7 +43,7 @@
   gap: 1rem;
 }
 .closet-tile {
-  border: 1px solid #d9d2c6;
+  border: 1px solid var(--mono-200);
   padding: 0.8rem;
   display: grid;
   align-content: start;
@@ -56,8 +56,8 @@
   aspect-ratio: 4/3;
   display: grid;
   place-items: center;
-  background: #ece8df;
-  color: #62594e;
+  background: var(--mono-100);
+  color: var(--mono-600);
 }
 .closet-swatch img {
   width: 100%;

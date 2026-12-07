@@ -1,7 +1,7 @@
 .acquisition-widget {
   min-width: 0;
-  --acq-border: #d7d1c9;
-  --acq-accent: #753345;
+  --acq-border: var(--mono-200);
+  --acq-accent: var(--mono-950);
 }
 .acquisition-widget .acquisition-embed {
   max-width: none;
@@ -82,7 +82,7 @@
   border: 1px solid var(--acq-border);
   padding: clamp(1rem, 3vw, 2rem);
   margin: 1rem 0;
-  background: #fffdf8;
+  background: var(--mono-0);
 }
 .acquisition-widget .acquisition-result > :first-child,
 .acquisition-widget .acquisition-next > :first-child {
@@ -128,11 +128,11 @@
   width: min(100%, 22rem);
   height: 15rem;
   object-fit: contain;
-  background: #ece8e1;
+  background: var(--mono-100);
 }
 .acquisition-widget .acquisition-image-input figcaption {
   font-size: 0.85rem;
-  color: #635c55;
+  color: var(--mono-600);
   margin-top: 0.35rem;
 }
 .acquisition-widget .acquisition-sr {

@@ -1,5 +1,7 @@
 # AdRadar
 
+The homepage and `/adradar` let visitors enter a keyword and market and open that search in the official Meta or TikTok ad library. The source displays its current ads. The public page also keeps manually saved ad links and creative notes in the visitor’s browser. Public search and the local notebook require no account, API credentials or research credits. The workspace link carries the keyword and market into the merchant search form for review.
+
 The ad library reads public source metadata through a server-only ScrapeCreators integration. Opening a workspace, revisiting research, saving notes and opening the worksheet use the workspace database. Only a submitted search, continuation, detail retrieval, watchlist refresh or optional AI analysis can reserve a research credit.
 
 ## Provider setup

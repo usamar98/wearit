@@ -75,25 +75,11 @@ async function checkHomepageControls(page, profile) {
     await menu.click();
     const nav = page.getByRole("navigation", { name: "More navigation" });
     result.mobileMenuOpens = await nav.isVisible();
-    await nav.getByRole("link", { name: "The studio" }).click();
-    await page
-      .waitForURL((u) => u.hash === "#studio", { timeout: 4000 })
-      .catch(() => {});
-    await page
-      .waitForFunction(
-        () =>
-          Math.abs(
-            document.getElementById("studio").getBoundingClientRect().top,
-          ) < 130,
-        null,
-        { timeout: 4000 },
-      )
-      .catch(() => {});
-    result.mobileMenuNavigates = new URL(page.url()).hash === "#studio";
-    result.mobileStudioPosition = await page
-      .locator("#studio")
-      .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await nav.getByRole("link", { name: "Personal WearIt" }).click();
+    await page.waitForURL((url) => url.pathname === "/personal");
+    result.mobileMenuNavigates = await page.getByRole("heading", { level: 1 }).isVisible();
     result.mobileMenuCloses = !(await nav.isVisible());
+    await page.goto(new URL("/", page.url()).href, { waitUntil: "domcontentloaded" });
   }
   const internal = await page.locator("a[href]").evaluateAll((links) => [
     ...new Set(

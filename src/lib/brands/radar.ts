@@ -20,6 +20,7 @@ export const radarCountries = {
   ALL: "All supported countries",
   US: "United States",
   GB: "United Kingdom",
+  PK: "Pakistan",
   CA: "Canada",
   AU: "Australia",
   NZ: "New Zealand",

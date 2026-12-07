@@ -24,7 +24,7 @@
   display: grid;
   grid-template-columns: 1.35fr 1fr;
   align-items: stretch;
-  background: #eee9e2;
+  background: var(--mono-100);
 }
 .journal-heading > div {
   align-self: center;
@@ -59,7 +59,7 @@
   bottom: 0.65rem;
   left: 0.7rem;
   color: white;
-  background: #211c1ac9;
+  background: #1d1d1dc9;
   padding: 0.25rem 0.45rem;
   font-size: 0.72rem;
 }
