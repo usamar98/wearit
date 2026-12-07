@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const paidHost =
-  /(^|\.)(dataforseo\.com|serpapi\.com|fashn\.ai|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com)$/i;
+  /(^|\.)(dataforseo\.com|serpapi\.com|fal\.run|fashn\.ai|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com)$/i;
 const paidApi = /^\/api\/(shopping|try-on|styling|uploads)(\/|$)/;
 const standalone =
   process.argv[1] &&

@@ -26,7 +26,7 @@ Authorized uploaded models and approved synthetic-model photographs can be saved
 
 | Variable | Value or meaning |
 | --- | --- |
-| FAL_KEY | Existing server-side fal API key with inference access. |
+| FAL_KEY | Server-side inference key shared with the personal fitting room. [Get a fal key](https://fal.ai/dashboard/keys) |
 | ENABLE_BRAND_GENERATION | Default false. Set true to allow confirmed merchant submissions after budget setup. |
 | ENABLE_VIDEO_GENERATION | Default false. Set true to offer eligible accounts five-second films. |
 | FAL_PRICING_VERIFIED_AT | UTC date in YYYY-MM-DD form, after the operator checks each enabled endpoint against the rate and options in the registry. Update code and quotes if pricing changes. Checks expire after 30 days. |

@@ -15,8 +15,8 @@ export function PolicyPage({ name }: { name: keyof typeof policies }) {
       ))}
       {name === "privacy" && (
         <section className="mt-6 flex flex-wrap gap-4 underline">
-          <a href="https://docs.fashn.ai/api-overview/data-retention-privacy">
-            FASHN retention policy
+          <a href="https://fal.ai/docs/documentation/model-apis/media-expiration">
+            How fal handles fitting data
           </a>
           <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>
         </section>

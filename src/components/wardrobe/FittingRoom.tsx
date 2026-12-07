@@ -314,8 +314,8 @@ export default function FittingRoom({
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              I have permission to use these photos and agree to let WearBrief and
-              FASHN process them for this fitting.
+              I have permission to use these photos and agree to WearBrief sending
+              them to fal, which runs the FASHN model for this fitting.
             </span>
           </label>
           <button className="button" onClick={fit} disabled={busy}>
@@ -342,7 +342,7 @@ export default function FittingRoom({
             </p>
           )}
           <p className="room-note">
-            <LockKeyhole size={15} /> Your photos stay in your private library
+            <LockKeyhole size={15} /> WearBrief saves your photos in your private library
             until you delete them.
           </p>
         </div>

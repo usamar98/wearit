@@ -374,8 +374,8 @@ export default function FittingComparison({
               disabled={busy}
               onChange={(event) => setConsent(event.target.checked)}
             />
-            I have permission for these photos and agree to WearBrief and FASHN
-            processing them for these fittings.
+            I have permission to use these photos and agree to WearBrief sending
+            them to fal, which runs the FASHN model for each fitting.
           </label>
           <button
             className="button"

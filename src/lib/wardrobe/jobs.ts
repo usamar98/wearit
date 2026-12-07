@@ -5,7 +5,8 @@ import { adminDb, PlatformError } from "@/lib/platform/server";
 import { reserveCredit, settleCredit } from "@/lib/platform/credits";
 import { applicationOrigin } from "@/lib/seo/environment";
 import { startSchema } from "./rules";
-import { readFitting, submitFitting } from "./fashn";
+import { readFitting, submitFitting, virtualFittingCostUsd } from "./fal";
+import { readFitting as readLegacyFitting } from "./fashn";
 import { thumbnailData } from "./thumbnail";
 import {
   blobFrom,
@@ -65,11 +66,16 @@ async function finish(
     ).error,
   );
 }
-export function callbackKey(id: string) {
+type FittingProvider = "fal" | "fashn";
+// Direct FASHN jobs already store bare IDs. A prefix routes new jobs without a backfill.
+export function fittingReference(provider: FittingProvider, requestId: string) {
+  return provider === "fal" ? "fal:" + requestId : requestId;
+}
+export function callbackKey(id: string, provider: FittingProvider) {
   const secret = process.env.CRON_SECRET;
   return secret
     ? createHmac("sha256", secret)
-        .update("fashn:" + id)
+        .update(provider + ":" + id)
         .digest("hex")
     : null;
 }
@@ -91,9 +97,8 @@ export async function startJob(userId: string, input: Input) {
   check(existing.error);
   if (existing.data && existing.data.status !== "created")
     return { id: input.id };
-  const apiKey = process.env.FASHN_API_KEY;
-  const cost = Number(process.env.FASHN_TRYON_COST_USD);
-  if (!apiKey || !Number.isFinite(cost) || cost <= 0)
+  const apiKey = process.env.FAL_KEY?.trim();
+  if (!apiKey)
     throw new RoomError(
       "The fitting room is awaiting provider setup. Your credit has been kept.",
       503,
@@ -149,7 +154,7 @@ export async function startJob(userId: string, input: Input) {
       userId,
       key: "tryon:" + job.id,
       kind: "tryon",
-      costUsd: cost,
+      costUsd: virtualFittingCostUsd,
     });
   } catch (error) {
     if (
@@ -187,11 +192,14 @@ export async function startJob(userId: string, input: Input) {
     return { id: job.id };
   }
   job.reservation_id = reservation.id;
-  const secret = callbackKey(job.id);
+  const secret = callbackKey(job.id, "fal");
   const site = applicationOrigin();
   const callback =
     site?.startsWith("https://") && secret
-      ? new URL("/api/try-on/callback/" + job.id + "?key=" + secret, site).href
+      ? new URL(
+          "/api/try-on/callback/" + job.id + "?provider=fal&key=" + secret,
+          site,
+        ).href
       : undefined;
   const outcome = await submitFitting({
     apiKey,
@@ -212,7 +220,7 @@ export async function startJob(userId: string, input: Input) {
         await db
           .from("tryon_jobs")
           .update({
-            prediction_id: outcome.id,
+            prediction_id: fittingReference("fal", outcome.id),
             status: "processing",
             updated_at: new Date().toISOString(),
           })
@@ -276,10 +284,23 @@ export async function refreshJob(userId: string, id: string, force = false) {
     .maybeSingle();
   check(prev.error);
   if (!prev.data) {
-    const outcome = await readFitting(
-      process.env.FASHN_API_KEY ?? "",
-      job.prediction_id,
-    );
+    const isFal = job.prediction_id.startsWith("fal:");
+    const apiKey = (
+      isFal ? process.env.FAL_KEY : process.env.FASHN_API_KEY
+    )?.trim();
+    if (!apiKey) {
+      if (isFal)
+        throw new RoomError("The provider status is delayed. Check again shortly.", 503);
+      await finish(
+        job,
+        "failed",
+        "This fitting used our previous provider. Your credit was returned so you can start a new fitting.",
+      );
+      return jobFor(userId, id);
+    }
+    const outcome = isFal
+      ? await readFitting(apiKey, job.prediction_id.slice(4))
+      : await readLegacyFitting(apiKey, job.prediction_id);
     if (outcome.state === "delayed")
       throw new RoomError(
         "The provider status is delayed. Check again shortly.",

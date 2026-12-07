@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { callbackKey, refreshJob } from "@/lib/wardrobe/jobs";
+import { callbackKey, fittingReference, refreshJob } from "@/lib/wardrobe/jobs";
+import { verifyFalWebhook } from "@/lib/wardrobe/fal-webhook";
 import { uuid } from "@/lib/wardrobe/rules";
 import { adminDb } from "@/lib/platform/server";
 import { check, failure, json, RoomError } from "@/lib/wardrobe/server";
@@ -10,8 +11,12 @@ export async function POST(
 ) {
   try {
     const id = uuid.parse((await params).id);
-    const expected = callbackKey(id);
-    const key = new URL(request.url).searchParams.get("key");
+    const query = new URL(request.url).searchParams;
+    const provider = query.get("provider") ?? "fashn";
+    if (provider !== "fal" && provider !== "fashn")
+      throw new RoomError("Unavailable.", 404);
+    const expected = callbackKey(id, provider);
+    const key = query.get("key");
     if (
       !expected ||
       !key ||
@@ -19,9 +24,14 @@ export async function POST(
       !timingSafeEqual(Buffer.from(key), Buffer.from(expected))
     )
       throw new RoomError("Unavailable.", 404);
-    const { id: prediction } = z
-      .object({ id: z.string().regex(/^[\w-]{1,128}$/) })
-      .parse(await request.json());
+    const body = Buffer.from(await request.arrayBuffer());
+    if (provider === "fal" && !(await verifyFalWebhook(request.headers, body)))
+      throw new RoomError("Unavailable.", 403);
+    // The callback only identifies the request. Read its result from the provider.
+    const receipt = JSON.parse(body.toString("utf8"));
+    const requestId = z.string().regex(/^[\w-]{1,128}$/)
+      .parse(provider === "fal" ? receipt?.request_id : receipt?.id);
+    const prediction = fittingReference(provider, requestId);
     const db = adminDb();
     const data = await db
       .from("tryon_jobs")

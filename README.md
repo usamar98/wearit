@@ -1,6 +1,6 @@
 # WearBrief
 
-WearBrief is a mobile-first fashion shopping app for discovering clothes, comparing merchant offers, building outfits under a total budget and previewing a single garment on a personal photograph. It uses Next.js App Router, TypeScript, Tailwind, Supabase Auth/Postgres/private Storage, Stripe, FASHN and Gemini. Fonts and editorial imagery ship with the source.
+WearBrief is a mobile-first fashion shopping app for discovering clothes, comparing merchant offers, building outfits under a total budget and previewing a single garment on a personal photograph. It uses Next.js App Router, TypeScript, Tailwind, Supabase Auth/Postgres/private Storage, Stripe, fal and Gemini. Fonts and editorial imagery ship with the source.
 
 ## Run locally
 
@@ -32,7 +32,7 @@ Provider payload mappings, handling for missing links, costs and outfit selectio
 | Service | Setup |
 | --- | --- |
 | Supabase | Create a dedicated test project. Apply the migrations in filename order, configure the Auth redirect URLs and enable email/password sign-in. Set the project URL, publishable key and server secret. Use a second account for privacy tests. [Database and Auth](docs/DATABASE.md) |
-| FASHN | Set a server API key and your verified upper-bound cost for one v1.6 output. Add a long random `CRON_SECRET` for recovery. [Fitting room operations](docs/FITTING-ROOM.md) |
+| fal | Set the server-side `FAL_KEY` for both the personal fitting room and the business studio. The personal fitting room uses FASHN v1.6. Configure the personal spending limits and a long random `CRON_SECRET` for recovery. [Get a fal key](https://fal.ai/dashboard/keys) · [Fitting room operations](docs/FITTING-ROOM.md) |
 | Gemini | Set a paid Gemini API key and an available stable multimodal Flash-class model in `GEMINI_MODEL`. Set `GEMINI_REQUEST_MAX_USD` for that model and request size. Confirm its structured-output and image-input support. [Official model directory](https://ai.google.dev/gemini-api/docs/models) |
 | Stripe | Use test keys, WearBrief-specific Product/Price IDs, a dedicated portal configuration and a signed webhook. `STRIPE_LIVE_ENABLED` defaults to false. Pack sales require both a price ID and a positive configured quantity. [Stripe setup and fulfillment](docs/BILLING.md) |
 | Email | For branded account confirmations and recovery, configure a verified sending domain and Resend SMTP in Supabase Auth. Use the Resend API key as SMTP password and your verified sender as the From address. The SMTP settings belong in Supabase; setting the sample environment entries alone does not enable email. Stripe supplies payment receipts if enabled in its dashboard. [Resend with Supabase](https://resend.com/docs/send-with-supabase-smtp) |
@@ -43,7 +43,7 @@ Start with zero daily spend. After reviewing provider unit costs, set positive `
 
 - **Public journal and acquisition** — Eight shopping tools, nine occasion/style/budget planners and ten guides use the reviewed content registry in `src/lib/seo`. Five hubs and the About, Contact and Methodology pages link them to the shopping workflows. The admin dashboard selects a campaign and provides the consented organic growth report.
 - **Shopping and styling** — Server routes normalize prices into integer minor units, preserve currency and timestamps, cache eligible searches and keep provider task IDs. Gemini extracts structured shopping queries. Deterministic code selects priced, linked offers that fit the complete budget. A provider search occurs only after a user action.
-- **Fitting room** — The backend validates, strips image metadata, stores private objects, reserves credit, submits a single FASHN job, and persists its result. Browser status checks, a callback and scheduled reconciliation can complete a job. Ambiguous provider submissions are retained for review to prevent a duplicate charge.
+- **Fitting room** — The backend validates the photos, strips image metadata, stores private objects, reserves one credit, and submits a single fitting to fal. It copies the result into the customer’s private library. Browser status checks, a verified callback and scheduled reconciliation can complete a job. Ambiguous provider submissions are retained for review to prevent a duplicate charge.
 - **Payments and credits** — PostgreSQL performs reservation, settlement, refund and entitlement operations. The Stripe webhook verifies signed raw bodies and checks the customer, product and price. Monthly allowances for annual plans are issued by entitlement period. The browser cannot grant credit.
 - **Sharing and accountability** — A shared page exposes an explicitly selected snapshot through a revocable token. A vote checks the poll and limits duplicate votes. Private source photos and tokenized content are excluded from the sitemap. Referral identifiers follow signup into the admin metrics.
 - **Runtime** — Next.js handles server rendering, Node-based route handlers and image processing. No background worker service is required. Vercel Cron calls the fitting and search reconciliation routes. A temporarily unreachable provider can leave a job pending for a later attempt or manual reconciliation.
@@ -98,7 +98,7 @@ Open **My closet** at `/closet` to add an owned garment, optionally with a priva
 
 A saved outfit can have a target-price watch. It uses recent matching retailer prices from the member’s searches and delivers alerts in Saved Looks. The shopper can request another price check at the displayed search-credit cost. Screenshot searches also have a local garment selector. In the fitting room, **Compare two fittings** previews two options on one portrait or opens two completed fittings side by side.
 
-Apply `20261206165306_personal_closet.sql` and `20261206165523_outfit_watches.sql` after the earlier Supabase migrations. These features reuse the existing Supabase, shopping and FASHN settings.
+Apply `20261206165306_personal_closet.sql` and `20261206165523_outfit_watches.sql` after the earlier Supabase migrations. The closet and watches reuse the existing Supabase and shopping settings. Opening a personal fitting from an outfit uses the same `FAL_KEY`.
 
 ## Scope
 

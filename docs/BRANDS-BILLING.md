@@ -78,7 +78,7 @@ node --test tests/platform-concurrency.test.mjs
 | `BRAND_MAX_CONCURRENT_JOBS` | Per-user concurrent queued, processing and unresolved reservations. Default is 2. |
 | `ENABLE_LIVE_GENERATION_TESTS`, `FAL_LIVE_TEST_BUDGET_USD` | Leave disabled and zero until separately authorized. When enabled, the test ceiling is also bounded by the application ceiling and $3. |
 
-The reported $33 starting balance is never used as a verified reading. Check the real remaining balance before enabling paid generation. Pending jobs, actual costs where available and conservative estimates count toward limits. The consumer fitting room uses FASHN. If another service uses the same fal account, account for its outstanding commitments when setting the verified available balance and refresh the snapshot after external spend. Provider capabilities, price verification and feature switches are described in the [fal guide](BRANDS-FAL.md) and [AdRadar guide](BRANDS-ADRADAR.md).
+The reported $33 starting balance is never used as a verified reading. Check the real remaining balance before enabling paid generation. Personal fittings share the fal balance and use separate personal spending limits. Allow for outstanding personal fittings and other account commitments when setting the business allocation, and refresh the verified balance after spending from either workflow. [fal guide](BRANDS-FAL.md) · [Personal fitting room](FITTING-ROOM.md) · [AdRadar guide](BRANDS-ADRADAR.md)
 
 ## Read-only operator checks
 

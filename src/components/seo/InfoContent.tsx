@@ -87,9 +87,9 @@ export function InfoContent({ path }: { path: string }) {
       </p>
       <h2>Can virtual try-on tell me my size?</h2>
       <p>
-        A single-garment preview simulates appearance using FASHN. It does not
-        measure fabric stretch, comfort or physical fit. Compare your
-        measurements with the retailer’s size guide. WearBrief keeps a personal
+        WearBrief uses the FASHN model on fal to show how one garment might
+        look on you. For sizing, compare your measurements with the retailer’s
+        size guide and check the fabric details for stretch. WearBrief keeps a personal
         fitting private unless you deliberately share it.
       </p>
       <p>

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { readFitting, submitFitting } from "../src/lib/wardrobe/fashn";
+import sharp from "sharp";
+import { readFitting, submitFitting } from "../src/lib/wardrobe/fal";
+import { readFitting as readLegacyFitting } from "../src/lib/wardrobe/fashn";
 import {
   supportedThumbnail,
   thumbnailData,
@@ -92,23 +94,49 @@ test("only trusted shopping image hosts can be imported and redirects cannot be 
   );
   assert.equal(image, null);
 });
-test("FASHN submission uses the documented endpoint, moderation, one sample, and private output", async () => {
+test("fal receives one private, moderated FASHN try-on and a per-job callback", async () => {
   let calls = 0;
+  const callback =
+    "https://www.wearbrief.com/api/try-on/callback/test?key=callback-token";
   const outcome = await submitFitting({
     apiKey: "unit-test",
     portrait: "portrait",
     garment: "garment",
     garmentCategory: "one-pieces",
+    callback,
     fetcher: async (url, init) => {
       calls++;
-      assert.equal(String(url), "https://api.fashn.ai/v1/run");
-      const body = JSON.parse(String(init?.body));
-      assert.equal(body.model_name, "tryon-v1.6");
-      assert.equal(body.inputs.moderation_level, "conservative");
-      assert.equal(body.inputs.category, "one-pieces");
-      assert.equal(body.inputs.num_samples, 1);
-      assert.equal(body.inputs.return_base64, true);
-      return Response.json({ id: "prediction-1", error: null });
+      const endpoint = new URL(String(url));
+      assert.equal(
+        endpoint.origin + endpoint.pathname,
+        "https://queue.fal.run/fal-ai/fashn/tryon/v1.6",
+      );
+      assert.equal(endpoint.searchParams.get("fal_webhook"), callback);
+      assert.equal(init?.method, "POST");
+      assert.equal(init?.redirect, "error");
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.get("Authorization"), "Key unit-test");
+      assert.equal(headers.get("X-Fal-Store-IO"), "0");
+      assert.deepEqual(
+        JSON.parse(headers.get("X-Fal-Object-Lifecycle-Preference")!),
+        {
+          expiration_duration_seconds: 3600,
+          initial_acl: { default: "hide", rules: [] },
+        },
+      );
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        model_image: "portrait",
+        garment_image: "garment",
+        category: "one-pieces",
+        mode: "balanced",
+        garment_photo_type: "auto",
+        moderation_level: "conservative",
+        enable_safety_checker: true,
+        num_samples: 1,
+        output_format: "jpeg",
+        sync_mode: true,
+      });
+      return Response.json({ request_id: "prediction-1" });
     },
   });
   assert.deepEqual(outcome, { state: "accepted", id: "prediction-1" });
@@ -148,9 +176,82 @@ test("an interrupted submit stays unconfirmed without a second paid request; a r
     { state: "unconfirmed" },
   );
 });
-test("polling separates provider failure, delayed lookup, expired output, and successful image", async () => {
+test("fal polling reads only the fixed queue URLs and imports an inline JPEG", async () => {
+  const image = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: "red" },
+  }).jpeg().toBuffer();
+  const url = "data:image/jpeg;base64," + image.toString("base64");
+  const calls: string[] = [];
+  const outcome = await readFitting(
+    "test",
+    "prediction",
+    async (target, init) => {
+      calls.push(String(target));
+      assert.equal(new Headers(init?.headers).get("Authorization"), "Key test");
+      assert.equal(init?.redirect, "error");
+      return Response.json(
+        calls.length === 1
+          ? {
+              status: "COMPLETED",
+              request_id: "prediction",
+              response_url: "https://example.com/untrusted",
+            }
+          : { images: [{ url }] },
+      );
+    },
+  );
+  assert.deepEqual(calls, [
+    "https://queue.fal.run/fal-ai/fashn/requests/prediction/status",
+    "https://queue.fal.run/fal-ai/fashn/requests/prediction",
+  ]);
+  assert.equal(outcome.state, "ready");
+  if (outcome.state === "ready")
+    assert.equal((await sharp(outcome.image).metadata()).format, "jpeg");
+});
+test("pending fal fits and transient errors stay open; terminal failures can release their reservation", async () => {
+  const statusState = async (status: object) =>
+    (await readFitting("test", "prediction", async () =>
+      Response.json({ request_id: "prediction", ...status }),
+    )).state;
+  assert.equal(await statusState({ status: "IN_QUEUE" }), "waiting");
+  assert.equal(await statusState({ status: "IN_PROGRESS" }), "waiting");
+  assert.equal(
+    await statusState({ status: "COMPLETED", error_type: "content_policy_violation" }),
+    "failed",
+  );
+  assert.equal(
+    await statusState({ status: "COMPLETED", request_id: "different" }),
+    "delayed",
+  );
+  const resultState = async (result: Response) => {
+    const calls: string[] = [];
+    const outcome = await readFitting("test", "prediction", async (url) => {
+      calls.push(String(url));
+      if (calls.length === 1)
+        return Response.json({ status: "COMPLETED", request_id: "prediction" });
+      return result;
+    });
+    assert.equal(calls.length, 2);
+    return outcome.state;
+  };
+  for (const status of [401, 429, 503])
+    assert.equal(await resultState(new Response(null, { status })), "delayed");
+  for (const status of [404, 410])
+    assert.equal(await resultState(new Response(null, { status })), "expired");
+  assert.equal(await resultState(new Response(null, { status: 422 })), "failed");
+  assert.equal(await resultState(new Response(null, { status: 202 })), "waiting");
+  for (const url of [
+    "https://untrusted.example/portrait.jpg",
+    "data:image/jpeg;base64,/9j/2Q==",
+  ])
+    assert.equal(
+      await resultState(Response.json({ images: [{ url }] })),
+      "failed",
+    );
+});
+test("legacy polling can still finish in-flight direct FASHN requests", async () => {
   const read = (body: object) =>
-    readFitting("test", "prediction", async (url) => {
+    readLegacyFitting("test", "prediction", async (url) => {
       assert.equal(url, "https://api.fashn.ai/v1/status/prediction");
       return Response.json(body);
     });
@@ -171,7 +272,7 @@ test("polling separates provider failure, delayed lookup, expired output, and su
   );
   assert.equal(
     (
-      await readFitting(
+      await readLegacyFitting(
         "test",
         "prediction",
         async () => new Response(null, { status: 503 }),

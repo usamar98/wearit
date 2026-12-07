@@ -164,7 +164,7 @@ export default async function Admin({
                 (process.env.DATAFORSEO_LOGIN &&
                   process.env.DATAFORSEO_PASSWORD),
             ],
-            ["FASHN", process.env.FASHN_API_KEY],
+            ["fal (personal try-on)", process.env.FAL_KEY],
             ["Gemini", process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL],
             ["Stripe webhook", process.env.STRIPE_WEBHOOK_SECRET],
           ].map(([name, value]) => (

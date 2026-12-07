@@ -13,7 +13,7 @@ export const policies = {
       ],
       [
         "Photos and fitting results",
-        "A fitting requires your permission to process the selected photos. WearBrief sends them to FASHN for the requested garment preview and keeps inputs and completed results in private storage. You can delete uploaded photos in the fitting room and manage your account from Settings.",
+        "When you agree to a fitting, WearBrief sends the selected portrait and garment photo to fal to generate a preview with the FASHN model. WearBrief keeps your photos and finished previews in private storage. You can delete uploaded photos in the fitting room and remove previews from Saved Looks.",
       ],
       [
         "Personal closet",
@@ -21,7 +21,7 @@ export const policies = {
       ],
       [
         "Provider retention",
-        "WearBrief requests base64 results. FASHN makes these available for 60 minutes after completion and retains request metadata separately. Its policy describes processing copies, request history and deletion requests. Provider retention differs from deletion within WearBrief.",
+        "WearBrief asks fal to return the preview directly to our server and to exclude the photos and preview from its request history. fal may retain request metadata, and the model operator manages its own logs. Deleting a photo or preview in WearBrief removes the copy in your library.",
       ],
       [
         "Visual search and styling",

@@ -49,7 +49,7 @@ Start with the committed `.env.example`. These are **server variables** unless p
 | `SUPABASE_SECRET_KEY` | The same project's secret server key with service-role access. |
 | `CRON_SECRET` | An independently generated random secret of at least 32 bytes, used to authenticate the existing scheduled endpoints. |
 | `BRAND_PROVIDER_PAUSED` | Start with `true`. Set to `false` in the specific environment only when ready to allow metered operations. |
-| `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` | Existing fal account key and two independent enable flags. Both flags default to `false`. A separate FASHN account is unnecessary for business generation. |
+| `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` | The studio and personal fitting room share one server-side fal key. The two enable flags control business generation and video. Both default to `false`. |
 | `FAL_PRICING_VERIFIED_AT` | UTC date in `YYYY-MM-DD` when an operator checked current fal schemas, rates and commercial permissions. Pricing expires after 30 days. |
 | `FAL_VERIFIED_BALANCE_USD`, `FAL_BALANCE_VERIFIED_AT` | Actual available balance from the fal dashboard and matching UTC ISO timestamp. Refresh within 24 hours. The reported $33 is an estimate. |
 | `FAL_APPLICATION_BUDGET_USD`, `FAL_MINIMUM_RESERVE_USD` | Start with `0` and `8`. The proposed **total** business ceiling is $25 once authorized. Reduce the ceiling for usage from other apps sharing the account. |
