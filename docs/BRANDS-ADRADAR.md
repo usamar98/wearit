@@ -1,6 +1,14 @@
 # AdRadar
 
-The homepage and `/adradar` let visitors enter a keyword and market and open that search in the official Meta or TikTok ad library. The source displays its current ads. The public page also keeps manually saved ad links and creative notes in the visitor’s browser. Public search and the local notebook require no account, API credentials or research credits. The workspace link carries the keyword and market into the merchant search form for review.
+The homepage and `/adradar` display matching ads inside WearIt. Submit a keyword and market to see the advertiser, available creative and a source reference. The result label distinguishes a live source search from a record in the indexed campaign archive. Images and video are served by their publishers and can expire. The public page also keeps manually saved ad links and notes in the visitor’s browser.
+
+## Public media search
+
+The public search endpoint accepts a keyword and country by POST. Page loads, search-engine crawls and notebook edits do not spend paid provider credits. Visitors can search without a WearIt account. Results from available sources are retained if another source is unavailable. Empty results apply to the sources and markets searched.
+
+Microsoft’s public Ad Library supplies keyword matches for the supported European delivery markets and the all-markets view. The public endpoint needs no Microsoft credential. Ads with available image or video assets render those assets alongside the advertiser and source text. [Microsoft Ad Library API](https://learn.microsoft.com/en-us/advertising/guides/ad-library-api)
+
+To include live Meta and TikTok results in public search, set `ADRADAR_PUBLIC_SCRAPECREATORS_KEY` to a server-only key from a separate ScrapeCreators account with an approved prepaid balance and automatic recharge disabled. Redeploy after setting the key. The prepaid balance is the shared spending ceiling across all server instances. A unique paid search calls Meta once and TikTok once in supported markets. Each endpoint currently lists one provider credit per request. WearIt reuses identical public searches for five minutes per warm instance and limits new paid calls to twelve per minute per instance. Removing the public key disables these calls. The merchant workspace uses its own key, ledger and feature switches. [Provider credit terms](https://scrapecreators.com/terms) · [Meta search](https://docs.scrapecreators.com/v1/facebook/adlibrary/search/ads/) · [TikTok search](https://docs.scrapecreators.com/v1/tiktok/ad-library/search/)
 
 The ad library reads public source metadata through a server-only ScrapeCreators integration. Opening a workspace, revisiting research, saving notes and opening the worksheet use the workspace database. Only a submitted search, continuation, detail retrieval, watchlist refresh or optional AI analysis can reserve a research credit.
 
@@ -31,7 +39,7 @@ Equivalent searches share normalized workspace results for six hours. Page conti
 
 ## Research and campaign creation
 
-Open the original library link to inspect the creative. WearIt keeps capped text excerpts, permitted metadata, user notes and high-level patterns. Third-party image, video and transcript files stay with their source. A saved board can group multiple references and compare two strategies side by side.
+Public results preview source-hosted media inline. The merchant workspace stores capped text excerpts, metadata, notes and high-level patterns. Third-party image, video and transcript files stay with their source. A saved board can group multiple references and compare two strategies side by side.
 
 The worksheet separates available facts from new campaign experiments. Optional Gemini classification submits only a short source excerpt, format and CTA. The server validates a closed set of output labels. Audience and pain-point fields are hypotheses. Visual composition and photography style remain unavailable without authorized visual evidence. Campaign creation takes an original, editable direction from a fixed set of strategies and uses the merchant's own product, prices and assets.
 

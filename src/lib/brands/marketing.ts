@@ -389,7 +389,7 @@ const core = [
     path: "/adradar",
     title: "AdRadar fashion ad research",
     description:
-      "Find fashion ads in Meta and TikTok’s public libraries by keyword and market. Keep source links and creative notes in your ad notebook.",
+      "Search fashion advertisements by brand, keyword and market. View ad images, play campaign videos and keep creative notes inside WearIt.",
     image: "/editorial/off-duty.webp",
   },
   {

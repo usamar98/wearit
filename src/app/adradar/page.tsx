@@ -5,6 +5,7 @@ import { PublicRadarNotebook } from "@/components/brands/PublicRadarNotebook";
 import css from "@/components/brands/PublicRadar.module.css";
 import { brandMetadata } from "@/lib/brands/marketing";
 import { publicMarket } from "@/lib/brands/public-radar";
+import { featuredPublicAds, searchPublicAdIndex } from "@/lib/brands/public-ad-index";
 
 export const generateMetadata = () => brandMetadata("/adradar");
 
@@ -19,12 +20,14 @@ export default async function AdRadarPage({ searchParams }: {
       <section className={css.intro} aria-labelledby="adradar-title">
         <div>
           <h1 id="adradar-title">AdRadar</h1>
-          <p>Find fashion ads by brand, product and market. Browse the originals in Meta and TikTok’s ad libraries and collect the ideas you want to revisit.</p>
+          <p>Find campaign images and videos by brand, product and market. Watch the ads here and keep the references you want to revisit.</p>
           <Link href="/brands/intelligence/ads" prefetch={false} className={css.textLink}>
             Open my research workspace <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
-        <PublicRadarSearch key={JSON.stringify([keyword, market])} initialQuery={keyword} initialMarket={market} />
+        <PublicRadarSearch key={JSON.stringify([keyword, market])}
+          initialQuery={keyword} initialMarket={market} featured={featuredPublicAds()}
+          initialResult={keyword ? { coverage: "archive", ads: searchPublicAdIndex(keyword, market), unavailableSources: [] } : undefined} />
       </section>
       <PublicRadarNotebook />
     </div>

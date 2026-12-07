@@ -193,7 +193,7 @@
 }
 
 .radarLayout {
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.95fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
 }
 
 .radar .label {
@@ -429,10 +429,6 @@
   .showcaseHeader .description {
     max-width: 48ch;
     margin-top: 0.9rem;
-  }
-
-  .radarFigure {
-    order: 1;
   }
 
   .showcaseHeader {

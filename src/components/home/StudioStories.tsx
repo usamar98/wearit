@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PublicRadarSearch } from "@/components/brands/PublicRadarSearch";
+import { featuredPublicAds } from "@/lib/brands/public-ad-index";
 import styles from "./studio-stories.module.css";
 
 const comparisons = [
@@ -188,23 +189,20 @@ export default function StudioStories() {
         aria-labelledby="home-radar-title"
       >
         <div className={`${styles.wrap} ${styles.radarLayout}`}>
-          <div className={styles.radarFigure}>
-            <PublicRadarSearch inline />
-          </div>
           <div className={styles.copy}>
             <p className={styles.label}>AdRadar</p>
             <h2 id="home-radar-title" className={styles.title}>
-              Read the ads behind the <i>campaign.</i>
+              Find your next <i>ad reference.</i>
             </h2>
             <p className={styles.description}>
-              Enter a brand or garment and choose a market. Open the matching
-              search in Meta or TikTok’s public ad library to see the creative,
-              advertiser and offer.
+              Search by brand, garment and market to see campaign images and
+              watch the ads here.
             </p>
             <StoryLink href="/adradar">
               Open AdRadar and your notebook
             </StoryLink>
           </div>
+          <PublicRadarSearch inline featured={featuredPublicAds()} />
         </div>
       </section>
 

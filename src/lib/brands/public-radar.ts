@@ -1,4 +1,5 @@
-import { externalId, radarCountries, tiktokCountries } from "./radar";
+import { externalId, radarCountries } from "./radar";
+import socialCampaigns from "./public-social-ad-records.json";
 
 export const publicMarkets = radarCountries;
 export type PublicMarket = keyof typeof publicMarkets;
@@ -9,28 +10,19 @@ export function publicMarket(value: unknown): PublicMarket {
     : "ALL";
 }
 
-export function librarySearch(query: string, market: PublicMarket) {
-  const meta = new URL("https://www.facebook.com/ads/library/");
-  meta.search = new URLSearchParams({
-    active_status: "active", ad_type: "all", country: market,
-    search_type: "keyword_unordered", q: query,
-  }).toString();
-  const tiktok = new URL("https://library.tiktok.com/ads");
-  tiktok.search = new URLSearchParams({
-    region: market === "ALL" ? "all" : market, query_type: "1", adv_name: query,
-  }).toString();
-  return {
-    meta: meta.href,
-    tiktok: market === "GB" || tiktokCountries.includes(market) ? tiktok.href : null,
-    workspace: "/brands/intelligence/ads?" + new URLSearchParams({ q: query, country: market }),
-  };
-}
-
 export function publicAdRecord(input: string) {
   let url: URL;
   try { url = new URL(input); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   const path = url.pathname.replace(/\/$/, "");
+  if (url.hostname === "adlibrary.api.bingads.microsoft.com") {
+    const id = path.match(/^\/api\/v1\/Ads\/(\d{1,32})$/)?.[1];
+    if (id) return { label: "Microsoft ad " + id, href: "https://adlibrary.api.bingads.microsoft.com/api/v1/Ads/" + id };
+  }
+  if (["www.youtube.com", "youtube.com"].includes(url.hostname) && path === "/watch") {
+    const id = url.searchParams.get("v");
+    if (id && /^[\w-]{11}$/.test(id)) return { label: "YouTube video " + id, href: "https://www.youtube.com/watch?v=" + id };
+  }
   if (["www.facebook.com", "facebook.com", "m.facebook.com"].includes(url.hostname) && path === "/ads/library") {
     const id = externalId(url.searchParams.get("id"));
     if (id) return { label: "Meta ad " + id, href: "https://www.facebook.com/ads/library/?id=" + id };
@@ -38,6 +30,10 @@ export function publicAdRecord(input: string) {
   if (url.hostname === "library.tiktok.com" && path === "/ads/detail") {
     const id = externalId(url.searchParams.get("ad_id"));
     if (id) return { label: "TikTok ad " + id, href: "https://library.tiktok.com/ads/detail/?ad_id=" + id };
+  }
+  if (url.hostname === "ads.tiktok.com") {
+    const campaign = socialCampaigns.find(record => new URL(record.source).pathname === path);
+    if (campaign) return { label: campaign.advertiser + " TikTok campaign", href: campaign.source };
   }
   return null;
 }

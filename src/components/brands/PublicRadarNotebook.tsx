@@ -52,7 +52,7 @@ export function PublicRadarNotebook() {
     const data = new FormData(form);
     const ad = publicAdRecord(String(data.get("url") || "").trim());
     if (!ad) {
-      setNotice("Paste a link to an individual Meta or TikTok library ad with its ad ID.");
+      setNotice("Paste a link to an individual ad or campaign video. You can copy the original source link from any result.");
       return;
     }
     const previous = readNotes(snapshot());

@@ -215,7 +215,7 @@ export default function Brands() {
               />
             </label>
             <button className="brand-primary">Explore the ad library</button>
-            <small>Explore public ad libraries, or sign in to save research.</small>
+            <small>View campaign images and videos in WearIt.</small>
           </form>
         </div>
       </section>

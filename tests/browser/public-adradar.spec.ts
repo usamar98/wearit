@@ -1,28 +1,97 @@
 import { expect, test } from "@playwright/test";
 
-test("homepage ad research opens market-specific source searches and carries intent to the workspace", async ({ page }) => {
-  const providerRequests: string[] = [];
-  page.on("request", (request) => {
-    if (/\/api\/brands\/radar|scrapecreators\.com|www\.facebook\.com|library\.tiktok\.com/.test(request.url())) {
-      providerRequests.push(request.url());
-    }
+test("keyword and market load image and playable video ads inline on the homepage", async ({ page }) => {
+  const searches: unknown[] = [];
+  await page.route("**/api/adradar/search", async (route) => {
+    searches.push(route.request().postDataJSON());
+    expect(route.request().method()).toBe("POST");
+    const shared = { platform: "Meta Ad Library", copy: "Creative playback fixture.", provenance: "live" };
+    await route.fulfill({ json: { coverage: "live", unavailableSources: [], ads: [
+      { ...shared, id: "11", advertiser: "Image advertiser", source: "https://www.facebook.com/ads/library/?id=11", media: { kind: "image", url: "/editorial/off-duty.webp" } },
+      { ...shared, id: "12", advertiser: "Video advertiser", source: "https://www.facebook.com/ads/library/?id=12", media: { kind: "video", url: "/brands-examples/motion.webm", poster: "/home-studio/motion-poster.webp" } },
+      { ...shared, id: "13", advertiser: "Text advertiser", source: "https://www.facebook.com/ads/library/?id=13", media: null },
+    ] } });
   });
   await page.goto("/");
   const section = page.locator("#adradar");
+  await expect(section.getByRole("list", { name: "Featured advertisements" }).getByRole("listitem")).toHaveCount(3);
   const form = section.getByRole("form", { name: "Public ad search" });
   await form.getByLabel("Brand or product keyword").fill("silk & satin");
-  await form.getByLabel("Market").selectOption("DE");
-  await form.getByRole("button", { name: "Find ad libraries" }).click();
-  const meta = new URL((await section.getByRole("link", { name: /Meta Ad Library/ }).getAttribute("href"))!);
-  expect([meta.hostname, meta.searchParams.get("q"), meta.searchParams.get("country")]).toEqual(["www.facebook.com", "silk & satin", "DE"]);
-  const tiktok = new URL((await section.getByRole("link", { name: /TikTok Ad Library/ }).getAttribute("href"))!);
-  expect([tiktok.hostname, tiktok.searchParams.get("adv_name"), tiktok.searchParams.get("region")]).toEqual(["library.tiktok.com", "silk & satin", "DE"]);
-  await expect(section.getByRole("link", { name: /in my workspace/ })).toHaveAttribute("href", "/brands/intelligence/ads?q=silk+%26+satin&country=DE");
-  await form.getByLabel("Market").selectOption("US");
-  await form.getByRole("button", { name: "Find ad libraries" }).click();
-  await expect(section.getByRole("link", { name: /TikTok Ad Library/ })).toHaveCount(0);
-  await expect(section.getByText(/Choose a European market/)).toBeVisible();
-  expect(providerRequests).toEqual([]);
+  await form.getByRole("combobox", { name: "Market", exact: true }).selectOption("DE");
+  expect(searches).toEqual([]);
+  await form.getByRole("button", { name: "Search ads" }).click();
+  const results = section.getByRole("list", { name: "Matching advertisements" });
+  await expect(results.getByRole("listitem")).toHaveCount(3);
+  await expect(section.getByRole("status")).toHaveText("3 ads for “silk & satin” in Germany");
+  const textOnly = results.getByRole("listitem").filter({ hasText: "Text advertiser" });
+  await expect(textOnly).toContainText("The source supplied text only.");
+  await expect(textOnly.locator("img, video, iframe")).toHaveCount(0);
+  await expect(section.getByRole("link", { name: "Open this search in AdRadar" })).toHaveCount(0);
+  await expect(section.getByRole("list", { name: "Featured advertisements" })).toHaveCount(0);
+  const image = results.getByRole("img", { name: "Advertisement from Image advertiser" });
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const video = results.locator("video");
+  await expect(video).toHaveAttribute("controls", "");
+  await video.evaluate(async (el: HTMLVideoElement) => { el.muted = true; await el.play(); });
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
+  expect(searches).toEqual([{ query: "silk & satin", country: "DE" }]);
+  expect(new URL(page.url()).pathname).toBe("/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
+test("new searches replace prior requests, and errors and empty results stay on WearIt", async ({ page }) => {
+  let release!: () => void;
+  const slowReply = new Promise<void>(resolve => { release = resolve; });
+  const searched: string[] = [];
+  await page.route("**/api/adradar/search", async route => {
+    const { query } = route.request().postDataJSON();
+    searched.push(query);
+    if (query === "delayed") {
+      await slowReply;
+      await route.fulfill({ json: { ads: [], coverage: "live", unavailableSources: [] } }).catch(() => {});
+    } else if (query === "busy") {
+      await route.fulfill({ status: 429, json: { error: "Search limit reached. Try again shortly." } });
+    } else {
+      await route.fulfill({ json: { ads: [], coverage: "archive", unavailableSources: ["TikTok"] } });
+    }
+  });
+  await page.goto("/adradar");
+  const form = page.getByRole("form", { name: "Public ad search" });
+  const keyword = form.getByLabel("Brand or product keyword");
+  const submit = form.getByRole("button", { name: "Search ads" });
+  await keyword.fill("delayed");
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Searching for “delayed”");
+  await submit.click();
+  await keyword.fill("busy");
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Search limit reached.");
+  release();
+  await keyword.fill("no matches");
+  await submit.click();
+  await expect(page.getByRole("status")).toHaveText("No matching ads for “no matches” in all markets.");
+  await expect(page.getByText(/Live coverage is unavailable for TikTok/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Matching advertisements" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/adradar\?q=no\+matches&country=ALL$/);
+  expect(searched).toEqual(["delayed", "busy", "no matches"]);
+});
+
+test("an archive deep link shows its campaign and opens the embedded player only on request", async ({ page }) => {
+  const embeds: string[] = [];
+  await page.route("https://www.youtube-nocookie.com/embed/**", async route => {
+    embeds.push(route.request().url());
+    await route.fulfill({ body: "<html lang='en'><title>Creative playback fixture</title></html>", contentType: "text/html" });
+  });
+  await page.goto("/adradar?q=denim&country=US");
+  const result = page.getByRole("list", { name: "Matching advertisements" }).getByRole("listitem").filter({ hasText: /Levi/i }).first();
+  const play = result.getByRole("button", { name: /Play advertisement from/i });
+  await expect(play).toBeVisible();
+  expect(embeds).toEqual([]);
+  await play.click();
+  await expect(result.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/);
+  await expect.poll(() => embeds.length).toBe(1);
+  await expect(page).toHaveURL(/\/adradar\?q=denim&country=US$/);
 });
 
 test("a visitor keeps real source links and editable creative notes in a local notebook", async ({ page }) => {
@@ -54,14 +123,13 @@ test("a visitor keeps real source links and editable creative notes in a local n
 
 test.describe("public ad search without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("submitting from the homepage renders both sources on the public page", async ({ page }) => {
+  test("the native form opens matching archived ads inside WearIt", async ({ page }) => {
     await page.goto("/");
     const form = page.getByRole("form", { name: "Public ad search" });
-    await form.getByLabel("Brand or product keyword").fill("occasion wear");
-    await form.getByLabel("Market").selectOption("FR");
-    await form.getByRole("button", { name: "Find ad libraries" }).click();
-    await expect(page).toHaveURL(/\/adradar\?q=occasion\+wear&country=FR/);
-    await expect(page.getByRole("link", { name: /Meta Ad Library/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /TikTok Ad Library/ })).toBeVisible();
+    await form.getByLabel("Brand or product keyword").fill("denim");
+    await form.getByRole("combobox", { name: "Market", exact: true }).selectOption("US");
+    await form.getByRole("button", { name: "Search ads" }).click();
+    await expect(page).toHaveURL(/\/adradar\?q=denim&country=US/);
+    await expect(page.getByRole("list", { name: "Matching advertisements" })).toContainText(/Levi/i);
   });
 });
