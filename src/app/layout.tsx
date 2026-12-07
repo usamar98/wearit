@@ -74,7 +74,7 @@ export default async function RootLayout({
         <script
           defer
           src="https://www.ship-or-die.com/hackathon/verify.js"
-          data-site="bfdec9787f8631124eebba84c2f2260f207e9b16"
+          data-site="270936ca83d6b2c6758f99ab9d87fe64a2dc2b08"
         />
       </head>
       <body>
