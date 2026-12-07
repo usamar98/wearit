@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { approvedPackage } from "@/lib/brands/campaign-package";
-import { readCampaignPackage } from "@/lib/brands/campaign-package-server";
+import { campaignPackageSetupMessage, readCampaignPackage } from "@/lib/brands/campaign-package-server";
 import { readBrandWallet } from "@/lib/brands/credits";
 import { brandError, requireBrandWriter } from "@/lib/brands/server";
 import { PlatformError } from "@/lib/platform/server";
@@ -16,7 +16,9 @@ export async function GET(request: Request) {
     if (wallet.plan !== "pro" && wallet.plan !== "max")
       throw new PlatformError(403, "Campaign ZIP downloads require an active business plan with ZIP exports.");
 
-    const record = approvedPackage(await readCampaignPackage(workspace, campaign));
+    const snapshot = await readCampaignPackage(workspace, campaign);
+    if (!snapshot) throw new PlatformError(503, campaignPackageSetupMessage);
+    const record = approvedPackage(snapshot);
     if (!record.assets.length && !record.designs.length)
       throw new PlatformError(409, "Approve a campaign asset or design before downloading.");
     const tag = '"' + createHash("sha256").update(JSON.stringify(record)).digest("hex") + '"';

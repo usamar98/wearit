@@ -4,7 +4,10 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import sharp from "sharp";
 import { strFromU8, unzipSync } from "fflate";
+import { require as loadTypeScript } from "tsx/cjs/api";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
+import { schema } from "../platform-fixture.mjs";
+const { carouselDesign, defaultBrief, defaultKit, firstDesign } = loadTypeScript("../../src/lib/brands/content.ts", import.meta.url);
 
 async function captureReview(page, locator, name) {
   const destination = process.env.WEARIT_STUDIO_EVIDENCE_DIR;
@@ -81,6 +84,89 @@ async function refreshResult(page) {
     page.getByRole("button", { name: "Approve for publication" }),
   ).toBeVisible();
 }
+test("direct Carousel ads keeps the existing image safe until format storage is available", async ({ page }) => {
+  test.setTimeout(90000);
+  const migration = await readFile("supabase/migrations/20261207230330_brand_campaign_packages.sql", "utf8");
+  expect(schema).toContain(migration);
+  const fixture = await startMerchantFixture({ schemaSql: schema.replace(migration, "") });
+  try {
+    const workspace = await merchant(page, fixture);
+    const product = (await fixture.db.query("select * from brand_products where workspace_id=$1", [workspace])).rows[0];
+    const direct = fixture.origin + "/brands/studio/carousel-ads";
+    const newCampaign = randomUUID();
+    const created = await page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "campaign", workspace, id: newCampaign, product: product.id, name: "Velvet carousel", brief: defaultBrief },
+    });
+    expect(created.ok()).toBe(true);
+    await page.goto(direct + "?" + new URLSearchParams({ workspace, campaign: newCampaign }));
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
+    const newDraft = (await fixture.db.query("select design from brand_campaigns where id=$1", [newCampaign])).rows[0];
+    expect(newDraft.design.cards).toHaveLength(3);
+    await page.reload();
+    await expect(page.getByText(/Card 1 of 3/)).toBeVisible();
+
+    const campaign = randomUUID();
+    const image = firstDesign(defaultKit, product, defaultBrief);
+    image.cards[0].title = "The original velvet ad";
+    await fixture.db.query(
+      "insert into brand_campaigns(id,workspace_id,product_id,name,brief,design) values ($1,$2,$3,'Evening collection',$4,$5)",
+      [campaign, workspace, product.id, JSON.stringify(defaultBrief), JSON.stringify(image)],
+    );
+    const setAccess = state => fixture.db.query(
+      "update brand_entitlements set state=$1 where id in (select id from brand_checkout_orders where workspace_id=$2)",
+      [state, workspace],
+    );
+    await setAccess("on_hold");
+    await page.goto(direct);
+    await expect(page.getByRole("heading", { name: "Carousel ads", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View business plans" })).toHaveAttribute("href", "/brands/billing?workspace=" + workspace);
+    await expect(page.getByRole("button", { name: "Save draft" })).toHaveCount(0);
+    await setAccess("active");
+    await page.goto(direct);
+    await expect(page.getByRole("heading", { name: "Carousel ads", exact: true })).toBeVisible();
+    await expect(page.getByText(/already has a saved image ad/i)).toBeVisible();
+    const edit = await page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "design", workspace, id: campaign, revision: 0, approved: false, design: carouselDesign(image, product) },
+    });
+    expect(edit.status()).toBe(409);
+    const existing = (await fixture.db.query("select design,revision from brand_campaigns where id=$1", [campaign])).rows[0];
+    expect(existing).toEqual({ design: image, revision: 0 });
+
+    await page.goto(fixture.origin + "/brands/studio/image-ads");
+    await expect(page.getByRole("img", { name: "Advertisement preview for The original velvet ad" })).toBeVisible();
+    await page.getByRole("button", { name: "Approve design" }).click();
+    await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
+    const exportFormat = (kind, revision) => page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "export", workspace, id: campaign, revision, format: "png", kind },
+    });
+    expect((await exportFormat("image", 1)).status()).toBe(200);
+    expect((await exportFormat("carousel", 1)).status()).toBe(409);
+    expect((await exportFormat("image", 0)).status()).toBe(409);
+
+    const campaignParams = new URLSearchParams({ workspace, campaign }).toString();
+    await page.goto(fixture.origin + "/brands/campaigns?" + campaignParams);
+    await expect(page.getByRole("heading", { name: "Evening collection", exact: true })).toBeVisible();
+    await expect(page.getByText(/Campaign ZIP downloads.*database update/i)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open carousel editor" })).toHaveAttribute("href", "/brands/studio/carousel-ads?" + campaignParams);
+    await expect(page.getByRole("link", { name: "Open image ad editor" })).toHaveAttribute("href", "/brands/studio/image-ads?" + campaignParams);
+    await expect(page.getByRole("button", { name: "Download campaign ZIP" })).toHaveCount(0);
+    expect((await page.request.get(fixture.origin + "/api/brands/campaign-package?" + campaignParams)).status()).toBe(503);
+
+    await fixture.db.exec(migration);
+    await page.goto(direct);
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved.", { exact: true })).toBeVisible();
+    const versions = await fixture.db.query("select kind,design from brand_campaign_designs where campaign_id=$1 order by kind", [campaign]);
+    expect(versions.rows.map(row => row.kind)).toEqual(["carousel", "image"]);
+    expect(versions.rows[0].design.cards).toHaveLength(3);
+    expect(versions.rows[1].design).toEqual(image);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("one approved photograph becomes an image ad, carousel and film in one campaign ZIP", async ({ page }) => {
   test.setTimeout(150000);
   const fixture = await startMerchantFixture({ mockProviders: true });

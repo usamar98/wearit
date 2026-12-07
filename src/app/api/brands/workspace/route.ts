@@ -24,6 +24,7 @@ import {
 } from "@/lib/brands/content";
 import { readBrandWallet } from "@/lib/brands/credits";
 import { brandBillingLive } from "@/lib/brands/billing-mode";
+import { designKind, formatConflictMessage, readDesignSlot, readLegacyDesign } from "@/lib/brands/design-storage";
 
 const command = z.discriminatedUnion("action", [
   z.object({
@@ -253,22 +254,19 @@ export async function POST(req: Request) {
           403,
           "This export requires active studio access with the selected format.",
         );
-      const row = input.kind
-        ? await db.from("brand_campaign_designs").select("approved,revision,design")
-          .eq("workspace_id", workspaceId).eq("campaign_id", input.id).eq("kind", input.kind).maybeSingle()
-        : await db.from("brand_campaigns").select("approved,revision,design")
-          .eq("workspace_id", workspaceId).eq("id", input.id).maybeSingle();
+      const slot = input.kind ? await readDesignSlot(db, workspaceId, input.id, input.kind) : null;
+      const version = slot?.separateFormats ? slot.version : await readLegacyDesign(db, workspaceId, input.id);
       if (
-        row.error ||
-        !row.data?.approved ||
-        row.data.revision !== input.revision
+        !version?.approved || !version.design ||
+        version.revision !== input.revision ||
+        (input.kind && designKind(version.design) !== input.kind)
       )
         throw new PlatformError(
           409,
           "Reload and approve the current campaign before exporting.",
         );
       if (
-        (row.data.design?.cards?.length || 0) > 1 &&
+        version.design.cards.length > 1 &&
         wallet.plan === "starter"
       )
         throw new PlatformError(
@@ -388,6 +386,16 @@ export async function POST(req: Request) {
           400,
           "Choose an approved source photograph for every card.",
         );
+      const kind = designKind(design);
+      const storage = await readDesignSlot(db, workspaceId, input.id, kind);
+      if (!storage.separateFormats) {
+        const previous = await readLegacyDesign(db, workspaceId, input.id);
+        // The save RPC compares this revision again under the database lock.
+        if (previous.revision !== input.revision)
+          throw new PlatformError(409, "Another version was saved. Reload the campaign before making further edits.");
+        if (previous.design && designKind(previous.design) !== kind)
+          throw new PlatformError(409, formatConflictMessage(designKind(previous.design)));
+      }
       const { data, error } = await db.rpc("brand_save_design", {
         p_workspace: input.workspace,
         p_campaign: input.id,

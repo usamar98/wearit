@@ -36,6 +36,7 @@ type Props = {
   complimentary?: boolean;
   sampleKey?: string;
   kind?: "image" | "carousel";
+  packageAvailable?: boolean;
 };
 export default function BrandEditor({
   complimentary = false,
@@ -53,6 +54,7 @@ export default function BrandEditor({
   aiCopy = false,
   sampleKey = "wearit-brand-demo-v1",
   kind,
+  packageAvailable = true,
 }: Props) {
   const [design, setDesign] = useState(initial),
     [past, setPast] = useState<Design[]>([]),
@@ -781,7 +783,7 @@ export default function BrandEditor({
             Choose a package to approve and export
           </a>
         )}
-        {extra && (
+        {extra && packageAvailable && (
           <button
             disabled={busy || !ready || !painted}
             onClick={() => run(archive)}

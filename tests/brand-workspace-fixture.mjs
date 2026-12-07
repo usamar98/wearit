@@ -12,9 +12,9 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,signup=false}={}) {
+export async function startMerchantFixture({mockProviders=false,signup=false,schemaSql=schema}={}) {
   const db = new PGlite();
-  await db.exec(schema + (signup ? "" : seedUsers));
+  await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
   let activeSession = false;
   const accountExit = { failPreflight: false, effects: [] };
@@ -330,6 +330,10 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
         method === "POST" ? 201 : 200,
       );
     } catch (error) {
+      if (error.code === "42P01" && path === "/rest/v1/brand_campaign_designs")
+        return json({ code: "PGRST205", message: "Could not find the table 'public.brand_campaign_designs' in the schema cache" }, 404);
+      if (error.code === "42883" && path === "/rest/v1/rpc/brand_campaign_package")
+        return json({ code: "PGRST202", message: "Could not find the function public.brand_campaign_package in the schema cache" }, 404);
       errors.push(path + " " + error.message);
       return json({ message: error.message }, 400);
     }

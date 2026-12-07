@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { assetUrl, isCampaignPhoto, type Campaign, type Product } from "@/lib/brands/content";
-import { readCampaignPackage } from "@/lib/brands/campaign-package-server";
+import { campaignPackageSetupMessage, readCampaignPackage } from "@/lib/brands/campaign-package-server";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import CampaignPackageButton from "./CampaignPackageButton";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
@@ -11,13 +11,31 @@ type Props = { workspace: string; campaign: Campaign; product: Product; canEdit:
 
 export default async function CampaignOverview({ workspace, campaign, product, canEdit, canExport }: Props) {
   const record = await readCampaignPackage(workspace, campaign.id);
+  const studio = (path: string) => workspaceHref("studio/" + path, workspace, { campaign: campaign.id });
+  if (!record) {
+    return (
+      <section className={styles.overview} aria-label="Campaign Builder">
+        <header className={styles.heading}>
+          <div>
+            <p className={styles.eyebrow}>Campaign Builder</p>
+            <h2>{campaign.name}</h2>
+            <p>{product.name}</p>
+          </div>
+        </header>
+        <p>{campaignPackageSetupMessage}</p>
+        {canEdit && <div className="brand-toolbar">
+          <Link className="brand-plain" href={studio("image-ads")}>Open image ad editor</Link>
+          <Link className="brand-plain" href={studio("carousel-ads")}>Open carousel editor</Link>
+        </div>}
+      </section>
+    );
+  }
   const photo = record.assets.find((asset) => asset.id === product.asset_id);
   const photos = record.assets.filter((asset) => asset.kind === "image" || asset.kind === "design");
   const approvedVideos = record.assets.filter((asset) => asset.kind === "video" && asset.approved);
   const image = record.designs.find((design) => design.kind === "image");
   const carousel = record.designs.find((design) => design.kind === "carousel");
   const hasApproved = record.assets.some((asset) => asset.approved) || record.designs.some((design) => design.approved);
-  const studio = (path: string) => workspaceHref("studio/" + path, workspace, { campaign: campaign.id });
   const stages = [
     { label: "Product photography", href: studio("photography"), detail: photos.filter((item) => item.approved).length + " approved" },
     { label: "Image ad", href: studio("image-ads"), detail: image ? (image.approved ? "Approved" : "Draft") : "Create an ad" },

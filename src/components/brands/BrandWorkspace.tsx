@@ -18,6 +18,7 @@ import {
   type Product,
 } from "@/lib/brands/content";
 import { getRadarBrief } from "@/lib/brands/radar-server";
+import { designKind, formatConflictMessage, readDesignSlot } from "@/lib/brands/design-storage";
 import WorkspaceTools from "./WorkspaceTools";
 import BrandQuickStart from "./BrandQuickStart";
 import BrandEditor from "./BrandEditor";
@@ -259,15 +260,13 @@ export default async function BrandWorkspace({
   const extended = wallet.plan === "pro" || wallet.plan === "max";
   const kind = view === "studio/carousel-ads" ? "carousel" : "image";
   const editing = view === "studio/image-ads" || view === "studio/carousel-ads";
-  const slot = editing && campaign ? await db.from("brand_campaign_designs")
-    .select("design,revision,approved").eq("workspace_id", id).eq("campaign_id", campaign.id)
-    .eq("kind", kind).maybeSingle() : null;
-  if (slot?.error) throw new Error("The campaign design could not be loaded. Check the Campaign Builder migration.");
+  const canOpenEditor = editing && (kind === "image" || extended);
+  const slot = canOpenEditor && product && campaign ? await readDesignSlot(db, id, campaign.id, kind) : null;
   const legacy = campaign?.design;
-  const existingDesign = slot?.data?.design ?? (
-    legacy && (kind === "carousel" ? legacy.cards.length > 1 : legacy.cards.length === 1) ? legacy : null
-  );
-  const baseDesign = editing && product && campaign
+  const legacyKind = slot && legacy ? designKind(legacy) : null;
+  const conflict = slot && !slot.separateFormats && legacyKind !== kind ? legacyKind : null;
+  const existingDesign = slot?.version?.design ?? (legacyKind === kind ? legacy : null);
+  const baseDesign = slot && product && campaign && !conflict
     ? existingDesign ?? (kind === "carousel" && legacy?.cards.length === 1
         ? legacy : firstDesign(kit, product, campaign.brief))
     : null;
@@ -554,6 +553,16 @@ export default async function BrandWorkspace({
                 </p>
                 <Link href={href("billing")}>View business plans</Link>
               </div>
+            ) : conflict && campaign ? (
+              <div className="brand-form">
+                <h2>{campaign.name}</h2>
+                <p>{formatConflictMessage(conflict)}</p>
+                <p>You can keep both formats in this campaign after the Campaign Builder database update.</p>
+                <Link href={href(conflict === "image" ? "studio/image-ads" : "studio/carousel-ads", { campaign: campaign.id })}>
+                  Open saved {conflict === "image" ? "image ad" : "carousel"}
+                </Link>{" · "}
+                <Link href={href("campaigns")}>Create another campaign</Link>
+              </div>
             ) : campaign && product ? (
               <>
                 <div className="brand-toolbar">
@@ -565,6 +574,9 @@ export default async function BrandWorkspace({
                   </Link>
                 </div>
                 <h2>{campaign.name}</h2>
+                {slot && !slot.separateFormats && (
+                  <p>Until the Campaign Builder database update, this campaign can save one ad format. Create another campaign to save a second format.</p>
+                )}
                 <BrandEditor
                   kind={kind}
                   complimentary={wallet.complimentary}
@@ -576,8 +588,9 @@ export default async function BrandWorkspace({
                   brief={campaign.brief}
                   assets={assets}
                   revision={campaign.revision}
-                  approvedRevision={slot?.data?.revision ?? campaign.revision}
-                  approved={Boolean((slot?.data?.approved ?? campaign.approved) && openingDesign === existingDesign)}
+                  approvedRevision={slot?.version?.revision ?? campaign.revision}
+                  approved={Boolean((slot?.version?.approved ?? campaign.approved) && openingDesign === existingDesign)}
+                  packageAvailable={slot?.separateFormats}
                   canExport={Boolean(wallet.plan)}
                   extended={extended}
                   aiCopy={
