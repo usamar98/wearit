@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Pause, Play, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { ArrowRight, ArrowUpRight, Film, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import styles from "./campaign-hero.module.css";
 
 type Frame = {
@@ -15,7 +15,6 @@ type Frame = {
   artwork?: boolean;
 };
 type Example = {
-  label: string;
   title: string;
   source: Frame;
   result: Frame;
@@ -33,7 +32,6 @@ const eveningPortrait: Frame = {
 };
 const examples: Example[] = [
   {
-    label: "Outerwear ad",
     title: "The winter edition",
     source: {
       src: "/editorial/winter-edit.webp",
@@ -53,21 +51,6 @@ const examples: Example[] = [
     action: "Edit the winter campaign",
   },
   {
-    label: "Eveningwear ad",
-    title: "The evening edit",
-    source: eveningPortrait,
-    result: {
-      src: "/home-studio/evening-campaign.webp",
-      alt: "The burgundy dress in a finished Evening Edit ad with a deep green headline panel",
-      caption: "Evening campaign ad",
-      artwork: true,
-    },
-    description: "A velvet dress sets the palette for this eveningwear ad. Try the layout in the editor with a different crop or your own collection headline.",
-    href: "/brands/demo?example=evening",
-    action: "Edit the evening campaign",
-  },
-  {
-    label: "Virtual try-on",
     title: "The cardigan fitting",
     source: {
       src: "/editorial/fitting-before.webp",
@@ -84,7 +67,37 @@ const examples: Example[] = [
     action: "Open the fitting room",
   },
   {
-    label: "Motion clip",
+    title: "The off-duty edit",
+    source: {
+      src: "/editorial/off-duty.webp",
+      alt: "A model in a dark overcoat, cream knit and tan trousers on a city street",
+      caption: "Street-style portrait",
+      position: "50% 22%",
+    },
+    result: {
+      src: "/home-studio/street-campaign.webp",
+      alt: "A streetwear ad pairing the overcoat photograph with a green panel headed The off-duty edit",
+      caption: "Menswear campaign ad",
+      artwork: true,
+    },
+    description: "The layered street look becomes a collection ad. Open the sample to change the crop, headline and campaign layout.",
+    href: "/brands/demo?example=street",
+    action: "Edit the menswear campaign",
+  },
+  {
+    title: "The evening edit",
+    source: eveningPortrait,
+    result: {
+      src: "/home-studio/evening-campaign.webp",
+      alt: "The burgundy dress in a finished Evening Edit ad with a deep green headline panel",
+      caption: "Evening campaign ad",
+      artwork: true,
+    },
+    description: "A velvet dress sets the palette for this eveningwear ad. Try the layout in the editor with a different crop or your own collection headline.",
+    href: "/brands/demo?example=evening",
+    action: "Edit the evening campaign",
+  },
+  {
     title: "The evening film",
     source: eveningPortrait,
     result: {
@@ -100,14 +113,10 @@ const examples: Example[] = [
   },
 ];
 
-const motionPreference = "(prefers-reduced-motion: reduce)";
-function watchMotionPreference(notify: () => void) {
-  const preference = window.matchMedia(motionPreference);
-  preference.addEventListener("change", notify);
-  return () => preference.removeEventListener("change", notify);
-}
-const prefersLessMotion = () => window.matchMedia(motionPreference).matches;
-const startStill = () => true;
+// The evening ad and film use the same portrait. Show it once on the source wall.
+const sourceExamples = examples.filter((item, index) =>
+  examples.findIndex((study) => study.source.src === item.source.src) === index,
+);
 
 function FramePhoto({ frame, large = false, featured = false }: {
   frame: Frame;
@@ -116,8 +125,8 @@ function FramePhoto({ frame, large = false, featured = false }: {
 }) {
   // A landscape photograph covers a taller card by its height.
   const sizes = frame.landscape
-    ? "(max-width: 850px) min(78vw, 490px), (max-width: 1650px) 44vw, 725px"
-    : "(max-width: 850px) min(45vw, 280px), (max-width: 1650px) 25vw, 400px";
+    ? "(max-width: 850px) min(78vw, 490px), (max-width: 1650px) 22vw, 365px"
+    : "(max-width: 850px) min(45vw, 280px), (max-width: 1650px) 13vw, 205px";
   return (
     <Image
       src={frame.src}
@@ -136,69 +145,113 @@ function plainClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
 
-export default function CampaignHero() {
-  const [active, setActive] = useState(0);
-  const [playback, setPlayback] = useState<"auto" | "playing" | "paused">("auto");
-  const [viewing, setViewing] = useState(false);
-  const reducedMotion = useSyncExternalStore(watchMotionPreference, prefersLessMotion, startStill);
-  const playing = playback === "playing" || (playback === "auto" && !reducedMotion);
-  const hero = useRef<HTMLElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLAnchorElement>(null);
-  const example = examples[active];
-
+function FilmPreview({ src, covered }: { src: string; covered: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    const section = hero.current;
-    if (!playing || viewing || !section) return;
-    let inView = true;
-    const observer = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; });
-    observer.observe(section);
-    const timer = window.setInterval(() => {
-      if (inView && !document.hidden) setActive((previous) => (previous + 1) % examples.length);
-    }, 8000);
+    const clip = video.current;
+    if (!clip || covered) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    function syncPlayback() {
+      if (!clip) return;
+      if (visible && !document.hidden && !reducedMotion.matches) {
+        if (!clip.hasAttribute("src")) clip.src = src;
+        void clip.play().catch(() => { /* Keep the photograph if autoplay is unavailable. */ });
+      } else {
+        clip.pause();
+        delete clip.dataset.playing;
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.15;
+      syncPlayback();
+    }, { threshold: 0.15 });
+    observer.observe(clip);
+    reducedMotion.addEventListener("change", syncPlayback);
+    document.addEventListener("visibilitychange", syncPlayback);
     return () => {
       observer.disconnect();
-      window.clearInterval(timer);
+      reducedMotion.removeEventListener("change", syncPlayback);
+      document.removeEventListener("visibilitychange", syncPlayback);
+      clip.pause();
+      delete clip.dataset.playing;
     };
-  }, [playing, viewing]);
+  }, [src, covered]);
+  return (
+    <video ref={video} className={styles.filmPreview} muted playsInline loop preload="none"
+      aria-hidden="true" onPlaying={(event) => { event.currentTarget.dataset.playing = ""; }} />
+  );
+}
+
+export default function CampaignHero() {
+  const [example, setExample] = useState<Example | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLAnchorElement>(null);
 
   useLayoutEffect(() => {
-    if (viewing && !dialog.current?.open) dialog.current?.showModal();
-  }, [viewing]);
+    if (example && !dialog.current?.open) dialog.current?.showModal();
+  }, [example]);
 
-  function openExample(event: MouseEvent<HTMLAnchorElement>) {
+  function openExample(event: MouseEvent<HTMLAnchorElement>, selected: Example, originalId: string) {
     if (!plainClick(event) || !dialog.current?.showModal) return;
     event.preventDefault();
-    opener.current = event.currentTarget;
-    setPlayback("paused");
-    setViewing(true);
+    // A pointer can select either repetition. Restore keyboard focus to the accessible original.
+    opener.current = document.getElementById(originalId) as HTMLAnchorElement | null;
+    setExample(selected);
   }
 
-  function study(side: "source" | "result") {
+  function wall(side: "source" | "result") {
     const isSource = side === "source";
-    const frame = example[side];
-    const title = isSource ? "Source photo" : "Studio result";
+    const items = isSource ? sourceExamples : examples;
+    const headingId = `hero-${side}-heading`;
     return (
-      <figure className={`${styles.study} ${isSource ? styles.source : styles.result}`}>
-        <figcaption className={styles.railLabel}>{title}</figcaption>
-        <Link className={styles.card} href={example.href} prefetch={false} onClick={openExample}
-          onFocus={() => setPlayback("paused")} aria-label={`View ${title.toLowerCase()}`}
-          aria-describedby={`hero-${side}-caption`} aria-haspopup="dialog" aria-controls="campaign-study-viewer">
-          <span className={styles.imageFrame}>
-            <FramePhoto frame={frame} featured={active === 0} />
-            {!isSource && example.video && <span className={styles.playIcon}><Play size={22} fill="currentColor" aria-hidden="true" /></span>}
-          </span>
-          <span className={styles.cardFoot}>
-            <span id={`hero-${side}-caption`} className={styles.caption}>{frame.caption}</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </span>
-        </Link>
-      </figure>
+      <section className={`${styles.study} ${isSource ? styles.source : styles.result}`} aria-labelledby={headingId}>
+        <h2 id={headingId} className={styles.railLabel}>{isSource ? "Source photos" : "Studio results"}</h2>
+        <div className={styles.wallViewport}>
+          <div className={styles.wallTrack}>
+            {[false, true].map((duplicate) => (
+              <div key={duplicate ? "repeat" : "original"} className={styles.wallSet} aria-hidden={duplicate || undefined}>
+                {items.map((item, index) => {
+                  const frame = item[side];
+                  const film = !isSource && item.video;
+                  const id = `hero-${side}-card-${index}`;
+                  return (
+                    <Link
+                      key={item.title}
+                      id={duplicate ? undefined : id}
+                      href={item.href}
+                      className={styles.card}
+                      prefetch={false}
+                      tabIndex={duplicate ? -1 : undefined}
+                      aria-label={frame.caption}
+                      aria-haspopup="dialog"
+                      aria-controls="campaign-study-viewer"
+                      onClick={(event) => openExample(event, item, id)}
+                    >
+                      <span className={styles.imageFrame}>
+                        <FramePhoto frame={frame} featured={!duplicate && index === 0} />
+                        {film && <>
+                          <FilmPreview src={film} covered={example !== null} />
+                          <span className={styles.playIcon} aria-hidden="true"><Film size={16} /></span>
+                        </>}
+                      </span>
+                      <span className={styles.cardFoot}>
+                        <span className={styles.caption}>{frame.caption}</span>
+                        <ArrowUpRight size={13} aria-hidden="true" />
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
     );
   }
 
   return (
-    <section ref={hero} className={styles.hero} aria-labelledby="studio-home-title">
+    <section className={styles.hero} aria-labelledby="studio-home-title">
       <div className={styles.stage}>
         <div className={styles.copy}>
           <p className={styles.kicker}>WearBrief for fashion brands</p>
@@ -209,37 +262,14 @@ export default function CampaignHero() {
             <Link className={styles.secondary} href="/adradar" prefetch={false}>Explore AdRadar <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
-        {study("source")}
-        {study("result")}
-        <div className={styles.navigator}>
-          <div className={styles.choices} role="group" aria-label="Studio examples">
-            {examples.map((item, index) => (
-              <Link key={item.label} href={item.href} prefetch={false} className={styles.choice}
-                aria-current={index === active ? "true" : undefined}
-                onClick={(event) => {
-                  if (!plainClick(event)) return;
-                  event.preventDefault();
-                  setPlayback("paused");
-                  setActive(index);
-                }}>
-                {item.label}
-              </Link>
-            ))}
-          </div>
-          <button type="button" className={styles.motionToggle}
-            aria-label={playing ? "Pause examples" : "Play examples"}
-            title={playing ? "Pause examples" : "Play examples"}
-            onClick={() => setPlayback(playing ? "paused" : "playing")}>
-            {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-            <span>{playing ? "Pause" : "Play"}</span>
-          </button>
-        </div>
+        {wall("source")}
+        {wall("result")}
       </div>
       <dialog id="campaign-study-viewer" className={styles.viewer} ref={dialog}
         aria-labelledby="campaign-study-title"
-        onClose={() => { setViewing(false); opener.current?.focus({ preventScroll: true }); }}
+        onClose={() => { setExample(null); opener.current?.focus({ preventScroll: true }); }}
         onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-        {viewing && (
+        {example && (
           <div className={styles.viewerInner}>
             <button type="button" className={styles.closeViewer} aria-label="Close sample" onClick={() => dialog.current?.close()}><X size={20} /></button>
             <div className={styles.viewerImages}>

@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 const heroName = "A fashion campaign from one photo.";
-const galleryName = "Studio examples";
 const samples = [
-  ["Outerwear ad", "/brands/demo?example=winter"],
-  ["Eveningwear ad", "/brands/demo?example=evening"],
-  ["Virtual try-on", "/try-on"],
-  ["Motion clip", "/brands/fashion-video-generator"],
+  ["Winter campaign ad", "/brands/demo?example=winter"],
+  ["Evening campaign ad", "/brands/demo?example=evening"],
+  ["Cardigan try-on", "/try-on"],
+  ["Five-second fashion film", "/brands/fashion-video-generator"],
+  ["Menswear campaign ad", "/brands/demo?example=street"],
 ] as const;
 
 test("the commercial hero opens both merchant workflows without requesting paid services on load", async ({ page }) => {
@@ -30,11 +30,9 @@ test("the commercial hero opens both merchant workflows without requesting paid 
     const action = hero.getByRole("link", { name: label, exact: true });
     await expect(action).toBeInViewport();
     await expect(action).toHaveAttribute("href", path);
-    const links = hero.getByRole("group", { name: galleryName }).getByRole("link");
-    await expect(links).toHaveCount(samples.length);
-    for (const [index, [sampleName, href]] of samples.entries()) {
-      await expect(links.nth(index)).toHaveAccessibleName(sampleName);
-      await expect(links.nth(index)).toHaveAttribute("href", href);
+    const results = hero.getByRole("region", { name: "Studio results" });
+    for (const [sampleName, href] of samples) {
+      await expect(results.getByRole("link", { name: sampleName, exact: true }).first()).toHaveAttribute("href", href);
     }
     expect(paidRequests).toEqual([]);
     await action.click();
@@ -44,20 +42,38 @@ test("the commercial hero opens both merchant workflows without requesting paid 
   }
 });
 
-test("source and finished examples flank the headline or sit together on mobile, and change with the selected sample", async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("both walls show multiple examples around the copy and move in opposite directions", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const hero = page.getByRole("region", { name: heroName });
-  const source = hero.getByLabel("View source photo", { exact: true });
-  const result = hero.getByLabel("View studio result", { exact: true });
-  const gallery = hero.getByRole("group", { name: galleryName });
-
-  await expect(gallery.getByRole("link", { name: "Outerwear ad" })).toHaveAttribute("aria-current", "true");
-  await expect(hero.getByRole("button", { name: "Play examples" })).toBeVisible();
-  for (const frame of [source, result]) {
-    await expect(frame).toBeVisible();
-    await expect.poll(() => frame.locator("img").first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const source = hero.getByRole("region", { name: "Source photos" });
+  const result = hero.getByRole("region", { name: "Studio results" });
+  await expect(hero.getByRole("button")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  await result.scrollIntoViewIfNeeded();
+  const readWalls = () => Promise.all([source, result].map((rail) =>
+    rail.evaluate((el) => {
+      const bounds = el.getBoundingClientRect();
+      const links = Array.from(el.querySelectorAll("a"), a => a.getBoundingClientRect())
+        .filter(box => box.width > 0 && box.height > 0);
+      const visible = links.filter(box => box.bottom > bounds.top + 18 && box.top < bounds.bottom - 18 &&
+        box.right > bounds.left && box.left < bounds.right);
+      return {
+        columns: new Set(visible.map(box => Math.round(box.left))).size,
+        count: visible.length,
+        top: links[0].top - bounds.top,
+      };
+    }),
+  ));
+  const before = await readWalls();
+  for (const rail of before) {
+    expect(rail.columns).toBe(info.project.name === "mobile" ? 1 : 2);
+    expect(rail.count).toBeGreaterThan(1);
   }
+  await expect.poll(async () => {
+    const [left, right] = await readWalls();
+    return left.top < before[0].top - 2 && right.top > before[1].top + 2;
+  }).toBe(true);
   const [original, output, heading] = await Promise.all([
     source.boundingBox(), result.boundingBox(), hero.getByRole("heading", { level: 1 }).boundingBox(),
   ]);
@@ -76,30 +92,27 @@ test("source and finished examples flank the headline or sit together on mobile,
     expect(original!.x + original!.width / 2).toBeLessThan(headingCenter);
     expect(output!.x + output!.width / 2).toBeGreaterThan(headingCenter);
   }
-  const originalSource = await source.locator("img").first().getAttribute("src");
-  const originalResult = await result.locator("img").first().getAttribute("src");
-  for (const [name, title] of [
-    ["Eveningwear ad", "The evening edit"], ["Virtual try-on", "The cardigan fitting"],
-  ]) {
-    const sample = gallery.getByRole("link", { name, exact: true });
-    await sample.click();
-    await expect(sample).toHaveAttribute("aria-current", "true");
-    await expect(source.locator("img").first()).not.toHaveAttribute("src", originalSource!);
-    await expect(result.locator("img").first()).not.toHaveAttribute("src", originalResult!);
-    await source.click();
-    const dialog = page.getByRole("dialog", { name: title });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(source).toBeFocused();
-  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  const hit = await result.evaluate((wall) => {
+    for (const link of wall.querySelectorAll("a")) {
+      const box = link.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      if (box.width && box.height && document.elementFromPoint(x, y)?.closest("a") === link)
+        return { x, y, href: link.getAttribute("href")! };
+    }
+    throw new Error("No result card could be clicked in the visible wall");
+  });
+  await page.mouse.click(hit.x, hit.y);
+  const preview = page.getByRole("dialog");
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("link")).toHaveAttribute("href", hit.href);
 });
 
 test("the keyboard opens a studio result, navigates its dialog and returns to the original frame", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const frame = page.getByLabel("View studio result", { exact: true });
+  const frame = page.getByRole("region", { name: "Studio results" }).getByRole("link", { name: "Winter campaign ad", exact: true }).first();
   await frame.focus();
   await frame.press("Enter");
   const dialog = page.getByRole("dialog", { name: "The winter edition" });
@@ -119,16 +132,14 @@ test("the keyboard opens a studio result, navigates its dialog and returns to th
   await expect(page.getByLabel("Headline", { exact: true })).toHaveValue("The winter edition");
 });
 
-test("the motion study loads its five-second clip only on playback", async ({ page }) => {
+test("with reduced motion the five-second clip loads only on playback in the dialog", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const downloads: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/brands-examples/motion.webm") downloads.push(request.method());
   });
   await page.goto("/");
-  const gallery = page.getByRole("group", { name: galleryName });
-  await gallery.getByRole("link", { name: "Motion clip" }).click();
-  const frame = page.getByLabel("View studio result", { exact: true });
+  const frame = page.getByRole("region", { name: "Studio results" }).getByRole("link", { name: "Five-second fashion film", exact: true }).first();
   await frame.click();
   const dialog = page.getByRole("dialog", { name: "The evening film" });
   const clip = dialog.locator("video");
@@ -145,27 +156,46 @@ test("the motion study loads its five-second clip only on playback", async ({ pa
   await expect(frame).toBeFocused();
 });
 
-test("the hero can pause, resume, and stop rotating after a manual choice", async ({ page }) => {
+test("a visible film plays silently inside the moving results wall", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.clock.install();
   await page.goto("/");
-  const gallery = page.getByRole("group", { name: galleryName });
-  const first = gallery.getByRole("link", { name: "Outerwear ad" });
-  const second = gallery.getByRole("link", { name: "Eveningwear ad" });
-  await page.getByRole("button", { name: "Pause examples" }).click();
-  await page.clock.fastForward(9_000);
-  await expect(first).toHaveAttribute("aria-current", "true");
-  await page.getByRole("button", { name: "Play examples" }).click();
-  await page.clock.fastForward(8_100);
-  await expect(second).toHaveAttribute("aria-current", "true");
-  await first.click();
-  await page.clock.fastForward(9_000);
-  await expect(first).toHaveAttribute("aria-current", "true");
-  await expect(page.getByRole("button", { name: "Play examples" })).toBeVisible();
+  const results = page.getByRole("region", { name: "Studio results" });
+  await results.scrollIntoViewIfNeeded();
+  // Move through a full gallery cycle quickly enough to observe the visible film on both layouts.
+  await results.evaluate(wall => wall.getAnimations({ subtree: true }).forEach(a => a.updatePlaybackRate(4)));
+  await expect.poll(() => results.evaluate(wall => {
+    const bounds = wall.getBoundingClientRect();
+    return Array.from(wall.querySelectorAll("video")).some(clip => {
+      const frame = clip.getBoundingClientRect();
+      return frame.bottom > Math.max(0, bounds.top) + 10 && frame.top < Math.min(innerHeight, bounds.bottom) - 10 &&
+        clip.muted && clip.loop && !clip.controls && !clip.paused && clip.currentTime > 0;
+    });
+  }), { timeout: 20_000 }).toBe(true);
+});
+
+test("reduced-motion walls stay still and the source opens its matching preview", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: heroName });
+  await page.evaluate(() => document.fonts.ready);
+  for (const label of ["Source photos", "Studio results"]) {
+    const rail = hero.getByRole("region", { name: label });
+    expect(await rail.evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === "running").length)).toBe(0);
+    const duplicates = rail.locator('[aria-hidden="true"] a, a[aria-hidden="true"]');
+    for (const duplicate of await duplicates.all())
+      await expect(duplicate).toHaveAttribute("tabindex", "-1");
+  }
+  const source = hero.getByRole("region", { name: "Source photos" }).getByRole("link", { name: "Camel coat editorial", exact: true }).first();
+  await source.click();
+  const dialog = page.getByRole("dialog", { name: "The winter edition" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Edit the winter campaign" })).toHaveAttribute("href", "/brands/demo?example=winter");
+  await page.keyboard.press("Escape");
+  await expect(source).toBeFocused();
 });
 
 test.describe("server-rendered studio", () => {
-  test.use({ javaScriptEnabled: false });
+  test.use({ javaScriptEnabled: false, reducedMotion: "reduce" });
   test("native comparison controls change the visible garment pair and gallery links open the named sample", async ({ page }) => {
     await page.goto("/");
     const gallery = page.getByRole("region", { name: "Before & after." });
@@ -182,10 +212,10 @@ test.describe("server-rendered studio", () => {
     await expect(gallery.getByRole("radio", { name: "Eveningwear" })).toBeChecked();
     await expect(gallery.getByRole("img", { name: /finished Evening Edit/ })).toBeVisible();
 
-    const frames = page.getByRole("group", { name: galleryName });
+    const frames = page.getByRole("region", { name: "Studio results" });
     for (const [sampleName, href] of samples)
-      await expect(frames.getByRole("link", { name: sampleName, exact: true })).toHaveAttribute("href", href);
-    const winter = frames.getByRole("link", { name: "Outerwear ad" });
+      await expect(frames.getByRole("link", { name: sampleName, exact: true }).first()).toHaveAttribute("href", href);
+    const winter = frames.getByRole("link", { name: "Winter campaign ad", exact: true }).first();
     await winter.click();
     await expect(page).toHaveURL(/\/brands\/demo\?example=winter$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
