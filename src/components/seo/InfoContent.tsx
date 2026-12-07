@@ -36,10 +36,19 @@ export function InfoContent({ path }: { path: string }) {
   if (path === "/about")
     return (
       <div className="editorial-prose">
-        <h2>From inspiration to the retailer</h2>
+        <h2>What does WearBrief do for clothing brands?</h2>
         <p>
-          WearBrief is a fashion shopping and virtual fitting room application.
-          Start with a screenshot, a garment in mind or a total budget. Product
+          WearBrief turns a garment photo into on-model photography, editable
+          fashion ads and short campaign videos. Inside the{" "}
+          <Link href="/brands/fashion-campaign-generator">Campaign Builder</Link>,
+          a brand can approve a photo once and use that same image across its
+          campaign. The <Link href="/brands/demo">sample editor</Link> lets visitors
+          try layouts with an example garment.
+        </p>
+        <h2>How does Personal WearBrief help shoppers?</h2>
+        <p>
+          In <Link href="/personal">Personal WearBrief</Link>, start with a
+          screenshot, a garment in mind or a total budget. Product
           matches link to the retailers that supply them.
         </p>
         <h2>What you can try</h2>

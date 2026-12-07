@@ -48,6 +48,8 @@ export function presentJob(job: BrandJob): PublicJob {
   const model = jobModel(job);
   return {
     id: job.id,
+    productId: typeof job.payload.productId === "string" ? job.payload.productId : undefined,
+    campaignId: typeof job.payload.campaignId === "string" ? job.payload.campaignId : undefined,
     state: job.state,
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
@@ -61,14 +63,11 @@ export function presentJob(job: BrandJob): PublicJob {
       typeof job.result?.message === "string" ? job.result.message : null,
   };
 }
-export async function studioInfo(context: Context) {
+export async function studioInfo(context: Context, campaignId?: string) {
+  const query = context.db.from("brand_jobs").select("*")
+    .eq("workspace_id", context.workspace.id).eq("provider", "fal").eq("kind", "generation");
   const [history, wallet] = await Promise.all([
-    context.db
-      .from("brand_jobs")
-      .select("*")
-      .eq("workspace_id", context.workspace.id)
-      .eq("provider", "fal")
-      .eq("kind", "generation")
+    (campaignId ? query.contains("payload", { campaignId }) : query)
       .order("created_at", { ascending: false })
       .limit(40),
     readBrandWallet(context.workspace.id, context.user),
@@ -264,12 +263,12 @@ export async function submitGeneration(
   );
   if (
     video &&
-    source.id !== product.data.asset_id &&
-    source.metadata?.productId !== input.productId
+    ((source.id !== product.data.asset_id && source.metadata?.productId !== input.productId) ||
+      (input.campaignId && source.metadata?.campaignId && source.metadata.campaignId !== input.campaignId))
   )
     throw new PlatformError(
       400,
-      "Choose an approved image for the selected product.",
+      "Choose an approved image for this product and campaign.",
     );
   const model = input.modelAssetId
     ? await reference(context, input.modelAssetId, "model")

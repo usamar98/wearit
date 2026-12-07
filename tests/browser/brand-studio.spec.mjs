@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import sharp from "sharp";
+import { strFromU8, unzipSync } from "fflate";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
 
 async function captureReview(page, locator, name) {
@@ -80,6 +81,78 @@ async function refreshResult(page) {
     page.getByRole("button", { name: "Approve for publication" }),
   ).toBeVisible();
 }
+test("one approved photograph becomes an image ad, carousel and film in one campaign ZIP", async ({ page }) => {
+  test.setTimeout(150000);
+  const fixture = await startMerchantFixture({ mockProviders: true });
+  try {
+    const workspace = await merchant(page, fixture);
+    await page.goto(fixture.origin + "/brands/studio/photography?workspace=" + workspace);
+    await page.getByLabel(/I have permission to send/).check();
+    await page.getByRole("button", { name: "Generate photograph" }).click();
+    await refreshResult(page);
+    await page.getByRole("button", { name: "Approve for publication" }).click();
+    await page.getByRole("button", { name: "Create image ad", exact: true }).click();
+    await expect(page).toHaveURL(/\/brands\/studio\/image-ads\?/);
+    const params = new URL(page.url()).searchParams;
+    const campaign = params.get("campaign");
+    const photo = params.get("source");
+    const approved = await fixture.db.query("select id from brand_assets where workspace_id=$1 and kind='image' and approved", [workspace]);
+    expect(approved.rows).toEqual([{ id: photo }]);
+    expect(campaign).toBeTruthy();
+    const overview = fixture.origin + "/brands/campaigns?" + new URLSearchParams({ workspace, campaign });
+
+    async function approveDesign() {
+      await page.getByRole("button", { name: "Approve design" }).click();
+      await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
+    }
+    await approveDesign();
+    await page.goto(overview);
+    const approvedPhoto = page.getByRole("listitem").filter({
+      has: page.getByRole("img", { name: "Velvet evening dress photograph", exact: true }),
+    });
+    await approvedPhoto.getByRole("link", { name: "Build carousel", exact: true }).click();
+    await expect(page).toHaveURL(/\/brands\/studio\/carousel-ads\?/);
+    expect(new URL(page.url()).searchParams.get("source")).toBe(photo);
+    await approveDesign();
+    await page.goto(overview);
+    await approvedPhoto.getByRole("link", { name: "Animate for 5 seconds", exact: true }).click();
+    await expect(page.getByLabel("Approved starting image")).toHaveValue(photo);
+    await page.getByLabel(/I have permission to send/).check();
+    await page.getByRole("checkbox", { name: /Generate one five-second video/ }).check();
+    await page.getByRole("button", { name: "Generate film" }).click();
+    await refreshResult(page);
+    await page.getByRole("button", { name: "Approve for publication" }).click();
+    await expect(page.getByRole("link", { name: "Download MP4" })).toBeVisible();
+    const film = await fixture.db.query("select payload->>'sourceId' as source, payload->>'campaignId' as campaign from brand_jobs where operation='product-video'");
+    expect(film.rows).toEqual([{ source: photo, campaign }]);
+    await page.goto(overview);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download campaign ZIP" }).click();
+    const download = await downloading;
+    const files = unzipSync(await readFile(await download.path()));
+    const manifest = JSON.parse(strFromU8(files["asset-files.json"]));
+    const photoResponse = await page.request.get(fixture.origin + "/api/brands/assets/" + photo + "?workspace=" + workspace + "&download=1");
+    expect(Buffer.from(files[manifest[photo]])).toEqual(await photoResponse.body());
+    for (const format of ["image-ad", "carousel"]) {
+      const { design } = JSON.parse(strFromU8(files[format + "/design.json"]));
+      const cards = design.cards;
+      if (format === "carousel") expect(cards.length).toBeGreaterThan(1);
+      else expect(cards).toHaveLength(1);
+      for (const [index, card] of cards.entries()) {
+        expect(card.photo).toBe(photo);
+        expect((await sharp(files[format + "/card-" + (index + 1) + ".png"]).metadata()).format).toBe("png");
+      }
+    }
+    const video = Object.keys(files).find((path) => path.startsWith("videos/") && path.endsWith(".mp4"));
+    expect(Buffer.from(files[video])).toEqual(await readFile("tests/fixtures/brand-sample.mp4"));
+    expect(strFromU8(files["advertising-copy.txt"])).toContain("Velvet");
+    expect(JSON.parse(strFromU8(files["campaign-brief.json"])).sourceAssetId).toBe(photo);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("photography and video run through persistent queues, fidelity review, approval and private downloads", async ({
   page,
 }) => {

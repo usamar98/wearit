@@ -10,6 +10,8 @@ import {
   defaultKit,
   firstDesign,
   carouselDesign,
+  designFromPhoto,
+  isCampaignPhoto,
   type Asset,
   type Campaign,
   type Kit,
@@ -19,6 +21,7 @@ import { getRadarBrief } from "@/lib/brands/radar-server";
 import WorkspaceTools from "./WorkspaceTools";
 import BrandQuickStart from "./BrandQuickStart";
 import BrandEditor from "./BrandEditor";
+import CampaignOverview from "./CampaignOverview";
 import GenerationStudio from "./GenerationStudio";
 import AdRadar from "./AdRadar";
 const menu = [
@@ -29,7 +32,7 @@ const menu = [
   ["products", "Products"],
   ["brand-kit", "Brand kit"],
   ["assets", "Asset library"],
-  ["campaigns", "Campaign briefs"],
+  ["campaigns", "Campaign Builder"],
   ["studio/photography", "Photography"],
   ["studio/image-ads", "Image ads"],
   ["studio/video-ads", "Video ads"],
@@ -65,6 +68,7 @@ export default async function BrandWorkspace({
     "workspace",
     "plan",
     "campaign",
+    "source",
     "reference",
     "ad",
     "adId",
@@ -143,6 +147,9 @@ export default async function BrandWorkspace({
   const start = (page - 1) * pageSize;
   const inStudio = view.startsWith("studio/");
   const selectedId = get("campaign");
+  const sourceId = get("source");
+  const overview = view === "campaigns" && !!selectedId;
+  if (sourceId && (!selectedId || !inStudio || !z.uuid().safeParse(sourceId).success)) notFound();
   if (selectedId && !z.uuid().safeParse(selectedId).success) notFound();
   const campaignQuery = db
     .from("brand_campaigns")
@@ -180,8 +187,8 @@ export default async function BrandWorkspace({
     (selectedId ? campaignQuery.eq("id", selectedId) : campaignQuery)
       .order("updated_at", { ascending: false })
       .range(
-        view === "campaigns" ? start : 0,
-        view === "campaigns" ? start + pageSize - 1 : 5,
+        view === "campaigns" && !overview ? start : 0,
+        view === "campaigns" && !overview ? start + pageSize - 1 : 5,
       ),
     db
       .from("brand_jobs")
@@ -210,7 +217,7 @@ export default async function BrandWorkspace({
     (!get("campaign") ? campaigns[0] : null);
   if (get("campaign") && !campaign) notFound();
   let product = products.find((p) => p.id === campaign?.product_id);
-  if (inStudio && campaign && !product) {
+  if ((inStudio || overview) && campaign && !product) {
     const row = await db
       .from("brand_products")
       .select("*")
@@ -222,6 +229,17 @@ export default async function BrandWorkspace({
       product = row.data as Product;
       products.push(product);
     }
+  }
+  if (sourceId) {
+    let selected = assets.find(asset => asset.id === sourceId);
+    if (!selected) {
+      const row = await db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
+        .eq("workspace_id", id).eq("id", sourceId).maybeSingle();
+      if (row.error) throw new Error("The approved photograph could not be loaded.");
+      selected = row.data ?? undefined;
+      if (selected) assets.push(selected);
+    }
+    if (!selected || !product || !isCampaignPhoto(selected, product, selectedId)) notFound();
   }
   const listCount =
     view === "products"
@@ -239,14 +257,24 @@ export default async function BrandWorkspace({
       ? await getRadarBrief(id, reference)
       : null;
   const extended = wallet.plan === "pro" || wallet.plan === "max";
-  const savedDesign =
-    product && campaign
-      ? campaign.design || firstDesign(kit, product, campaign.brief)
-      : null;
-  const openingDesign =
-    view === "studio/carousel-ads" && savedDesign && product
-      ? carouselDesign(savedDesign, product)
-      : savedDesign;
+  const kind = view === "studio/carousel-ads" ? "carousel" : "image";
+  const editing = view === "studio/image-ads" || view === "studio/carousel-ads";
+  const slot = editing && campaign ? await db.from("brand_campaign_designs")
+    .select("design,revision,approved").eq("workspace_id", id).eq("campaign_id", campaign.id)
+    .eq("kind", kind).maybeSingle() : null;
+  if (slot?.error) throw new Error("The campaign design could not be loaded. Check the Campaign Builder migration.");
+  const legacy = campaign?.design;
+  const existingDesign = slot?.data?.design ?? (
+    legacy && (kind === "carousel" ? legacy.cards.length > 1 : legacy.cards.length === 1) ? legacy : null
+  );
+  const baseDesign = editing && product && campaign
+    ? existingDesign ?? (kind === "carousel" && legacy?.cards.length === 1
+        ? legacy : firstDesign(kit, product, campaign.brief))
+    : null;
+  const openingDesign = baseDesign && product ? designFromPhoto(
+    kind === "carousel" ? carouselDesign(baseDesign, product) : baseDesign,
+    sourceId,
+  ) : null;
   const title = menu.find(([p]) => p === view)?.[1] || "Advertisement details";
   const tools =
     view === "campaigns" && reference && !extended ? (
@@ -274,7 +302,7 @@ export default async function BrandWorkspace({
     <ul className="brand-lines">
       {campaigns.slice(0, 6).map((c) => (
         <li key={c.id}>
-          <Link href={href("studio/image-ads", { campaign: c.id })}>
+          <Link href={href("campaigns", { campaign: c.id })}>
             {c.name}
           </Link>
           <span>{c.approved ? "Approved" : "Draft"}</span>
@@ -460,7 +488,11 @@ export default async function BrandWorkspace({
             "brand-kit",
             "campaigns",
             "settings",
-          ].includes(view) && tools}
+          ].includes(view) && !overview && tools}
+          {overview && campaign && product && (
+            <CampaignOverview workspace={id} campaign={campaign} product={product}
+              canEdit={canEdit} canExport={extended && canEdit} />
+          )}
           {listCount != null && (listCount > pageSize || page > 1) && (
             <nav aria-label="Library pages" className="brand-toolbar">
               {page > 1 && (
@@ -495,6 +527,7 @@ export default async function BrandWorkspace({
           {!setup &&
             (view === "studio/photography" || view === "studio/video-ads") && (
               <GenerationStudio
+                key={[id, view, selectedId, sourceId].join("/")}
                 workspaceId={id}
                 products={products}
                 assets={assets}
@@ -508,6 +541,7 @@ export default async function BrandWorkspace({
                 initialProductId={
                   get("campaign") ? campaign?.product_id : undefined
                 }
+                initialSourceId={sourceId || undefined}
               />
             )}
           {!setup &&
@@ -523,7 +557,7 @@ export default async function BrandWorkspace({
             ) : campaign && product ? (
               <>
                 <div className="brand-toolbar">
-                  <Link href={href("campaigns")}>Campaign briefs</Link>
+                  <Link href={href("campaigns", { campaign: campaign.id })}>Campaign overview and downloads</Link>
                   <Link
                     href={href("studio/photography", { campaign: campaign.id })}
                   >
@@ -532,8 +566,9 @@ export default async function BrandWorkspace({
                 </div>
                 <h2>{campaign.name}</h2>
                 <BrandEditor
+                  kind={kind}
                   complimentary={wallet.complimentary}
-                  key={campaign.id + view}
+                  key={[campaign.id, view, sourceId].join("/")}
                   workspace={id}
                   campaign={campaign.id}
                   name={campaign.name}
@@ -541,7 +576,8 @@ export default async function BrandWorkspace({
                   brief={campaign.brief}
                   assets={assets}
                   revision={campaign.revision}
-                  approved={campaign.approved && openingDesign === savedDesign}
+                  approvedRevision={slot?.data?.revision ?? campaign.revision}
+                  approved={Boolean((slot?.data?.approved ?? campaign.approved) && openingDesign === existingDesign)}
                   canExport={Boolean(wallet.plan)}
                   extended={extended}
                   aiCopy={

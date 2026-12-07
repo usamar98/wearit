@@ -42,7 +42,7 @@ export const info = {
   "/about": {
     title: "About WearBrief",
     description:
-      "Learn how WearBrief helps shoppers find clothing, explore a fitting and assemble looks at a chosen budget.",
+      "Learn how WearBrief helps clothing brands produce campaigns and how shoppers use its personal closet, budget planner and virtual fitting room.",
     image: "winter-edit",
   },
   "/contact": {
@@ -65,7 +65,7 @@ export const keyPages = {
     image: "off-duty",
   },
   "/": {
-    title: "Fashion Ad Research & AI Campaign Studio",
+    title: "AI Fashion Photography & Campaign Builder",
     description,
     image: "winter-edit",
   },
@@ -78,9 +78,9 @@ export const keyPages = {
 } as const;
 export const dates = {
   "/personal": "2026-12-07",
-  "/": "2026-12-07",
+  "/": "2026-12-08",
   "/pricing": "2026-12-06",
-  "/about": "2026-12-06",
+  "/about": "2026-12-08",
   "/methodology": "2026-12-06",
   "/contact": "2026-12-06",
 } as const;
@@ -148,6 +148,9 @@ export const publicPages = new Map<
 ]);
 export function hubFor(kind: SeoEntry["kind"]) {
   return Object.entries(hubs).find(([, h]) => h.kind === kind)!;
+}
+export function publicImagePath(path: string, image: string) {
+  return path === "/" ? "/home-studio/ivory-blazer-model.webp" : "/editorial/" + image + ".webp";
 }
 export function cardPath(path: string, format: "social" | "pin") {
   return (

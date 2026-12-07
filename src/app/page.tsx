@@ -12,6 +12,7 @@ import { PersonalTools } from "@/components/home/PersonalTools";
 import StudioStories from "@/components/home/StudioStories";
 import CampaignHero from "@/components/home/CampaignHero";
 import PlatformMarquee from "@/components/home/PlatformMarquee";
+import CampaignWorkflow from "@/components/home/CampaignWorkflow";
 import StudioSequence from "@/components/home/StudioSequence";
 import styles from "@/components/home/studio-home.module.css";
 import { EditorialHero } from "@/components/editorial-hero";
@@ -38,6 +39,7 @@ export default async function Home() {
       <Structured path="/" />
       <CampaignHero />
       <PlatformMarquee />
+      <CampaignWorkflow />
       <StudioSequence />
       <StudioStories />
       <section

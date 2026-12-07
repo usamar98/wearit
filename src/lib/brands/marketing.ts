@@ -159,15 +159,16 @@ const workflows: Entry[] = [
   ],
   [
     "fashion-campaign-generator",
-    "Fashion campaign generator and launch workflow",
-    "Build a campaign around a product record, an original brief, approved photography and reusable creative layouts.",
-    "Take one SKU through approval",
+    "Campaign Builder for clothing brands",
+    "Turn a garment photo into an editable image ad, carousel or five-second video. Keep the approved photography, artwork and copy in one downloadable campaign.",
+    "How do I turn one product photo into a fashion campaign?",
     [
-      "Gather the SKU, product URL, current price, usage permissions and source images into the workspace.",
-      "Set the audience, channel, offer and single message. Assign different roles to the hero image, product detail and action frame.",
-      "Approve the source images, save the creative revision and review the final exports together before sending them to a publishing account.",
+      "Upload a photo of the garment and start a campaign with its product name, offer and audience. Apply your saved brand kit or begin with the studio defaults.",
+      "Create an on-model photograph. Compare the result with the original, including the fabric, seams, fastenings and any lettering. Approve the image you want to use.",
+      "Use that approved photo for an image ad, a carousel or a five-second video. In the editor, choose the headline and crop that work for the placement.",
+      "Review the finished assets and download the campaign package. Upload the files to your chosen ads manager to set targeting, budget and launch dates.",
     ],
-    "For a three-piece capsule, work through one hero SKU first. Reuse its approved spacing, typography and framing once the team agrees on the treatment.",
+    "For a jacket launch, use the approved on-model portrait as your feed ad. Crop the same photo to show the lapel on a carousel card, then use the portrait as the opening frame of a five-second clip.",
     "tools/fashion-campaign-checklist",
     "winter-wedding",
   ],
@@ -395,16 +396,16 @@ const core = [
   },
   {
     path: "/brands",
-    title: "Fashion intelligence and AI creative studio",
+    title: "Fashion ad research and campaign production",
     description:
-      `Research fashion ads, plan original campaigns and create product-led fashion photography and editable advertising in a ${brand} brand workspace.`,
+      "Research fashion ads with AdRadar, approve your product photography and make branded image ads, carousels and videos in one campaign workspace.",
     image: "/editorial/winter-edit.webp",
   },
   {
     path: "/brands/pricing",
     title: "Business pricing for the fashion campaign studio",
     description:
-      "Compare the $99 lifetime offer through December 16, 2026 and business subscriptions from December 17 at $99 per month or $990 per year.",
+      "Check current business offers, subscription pricing and which photography, video and campaign export tools are included for clothing brands.",
     image: "/editorial/off-duty.webp",
   },
   {

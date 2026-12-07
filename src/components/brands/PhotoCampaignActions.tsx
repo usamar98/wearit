@@ -1,0 +1,47 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
+
+const outputs = [
+  ["studio/image-ads", "Create image ad"],
+  ["studio/carousel-ads", "Build carousel"],
+  ["studio/video-ads", "Animate for 5 seconds"],
+] as const;
+
+export function PhotoCampaignActions({ workspace, photo, campaign }: {
+  workspace: string; photo: string; campaign?: string;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function open(studio: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const draft = await saveWorkspace({ action: "campaignFromPhoto", workspace, asset: photo });
+      router.push(workspaceHref(studio, workspace, { campaign: draft.id, source: photo }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The campaign could not be opened.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="brand-toolbar" aria-label="Use approved photo">
+        {outputs.map(([studio, label]) => campaign ? (
+          <Link key={studio} prefetch={false} className="brand-plain"
+            href={workspaceHref(studio, workspace, { campaign, source: photo })}>{label}</Link>
+        ) : (
+          <button key={studio} type="button" disabled={busy} onClick={() => open(studio)}>{label}</button>
+        ))}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

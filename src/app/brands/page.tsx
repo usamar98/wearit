@@ -7,6 +7,10 @@ import { brandMetadata, brandResourcePages } from "@/lib/brands/marketing";
 export const generateMetadata = () => brandMetadata("/brands");
 const faqs = [
   [
+    "Can I use the same approved photo in different ads?",
+    "Yes. In Campaign Builder, open the approved photo and choose an image ad, a carousel or a five-second video. Keep the outputs with the same product and campaign so you can review and download them together.",
+  ],
+  [
     "Can I try the studio before opening a workspace?",
     "Yes. Open the sample campaign, choose a template, edit the copy and export an image or carousel. The interactive demo uses preloaded WearBrief imagery.",
   ],
@@ -20,7 +24,7 @@ const faqs = [
   ],
   [
     "What is included in a campaign download?",
-    "The image editor exports PNG and JPEG files. Both business plans also include a ZIP with campaign images, carousel cards, selected approved videos, advertising copy, a video script and the creative brief.",
+    "The campaign ZIP brings together approved photography and the approved ad designs, carousel cards and videos available for that campaign, with the brief and advertising copy. You can also download an individual image from the editor.",
   ],
   [
     "How do generation credits work?",
@@ -40,10 +44,9 @@ export default function Brands() {
             Your product. Your brand. <em>An entire campaign.</em>
           </h1>
           <p>
-            Turn one garment photo into original product photography, editable
-            ads and five-second videos for your clothing store. Research how
-            fashion brands advertise, then create a campaign with your own
-            product and offer.
+            The WearBrief Campaign Builder turns one garment photo into
+            on-model photography, editable ads, carousels and five-second videos.
+            Choose an approved photo and keep its campaign assets together.
           </p>
           <div className="brand-toolbar">
             <Link className="brand-primary" href="/brands/campaigns">
@@ -165,6 +168,9 @@ export default function Brands() {
         <div className="brand-wrap brand-section">
           <p className="brand-kicker">From research to release</p>
           <h2>Build a campaign around your garment.</h2>
+          <Link className="brand-plain" href="/brands/fashion-campaign-generator">
+            How the Campaign Builder works <ArrowUpRight size={16} />
+          </Link>
           <div className="brand-steps">
             {[
               [

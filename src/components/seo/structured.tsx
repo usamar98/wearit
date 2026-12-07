@@ -26,11 +26,25 @@ export function Structured({
     alternateName: new URL(origin).hostname.replace(/^www\./, ""),
     publisher: { "@id": publisher["@id"] },
   };
-  const graph: Record<string, unknown>[] = [];
+  const url = origin + path;
+  const webPageType = path === "/about" ? "AboutPage" : path === "/contact" ? "ContactPage" : "WebPage";
+  const graph: Record<string, unknown>[] = [{
+    "@type": webPageType,
+    "@id": url + "#webpage",
+    url,
+    name: page.title,
+    description: page.description,
+    inLanguage: "en",
+    isPartOf: { "@id": website["@id"] },
+    publisher: { "@id": publisher["@id"] },
+    ...(path === "/about" ? { about: { "@id": publisher["@id"] } } : {}),
+    ...(path === "/" || path === "/personal" ? { mainEntity: { "@id": url + "#app" } } : {}),
+  }];
   if (path === "/" || path === "/about") graph.push(publisher, website);
   if (path === "/" || path === "/personal")
     graph.push({
       "@type": "WebApplication",
+      "@id": url + "#app",
       name: path === "/" ? brand : `Personal ${brand}`,
       applicationCategory: path === "/" ? ["BusinessApplication", "LifestyleApplication"] : "LifestyleApplication",
       operatingSystem: "Web browser",

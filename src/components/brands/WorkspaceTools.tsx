@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import { useRef, useState, type FormEvent } from "react";
 import {
   businessTypes,
@@ -334,6 +335,10 @@ export default function WorkspaceTools({
                   <a href={assetUrl(workspace, a.id) + "&download=1"}>
                     Download
                   </a>
+                )}
+                {a.approved && ["product", "image"].includes(a.kind) && (
+                  <PhotoCampaignActions workspace={workspace} photo={a.id}
+                    campaign={typeof a.metadata?.campaignId === "string" ? a.metadata.campaignId : undefined} />
                 )}
                 {!a.approved && (
                   <button
@@ -740,7 +745,7 @@ export default function WorkspaceTools({
           {campaigns.map((c) => (
             <p key={c.id}>
               <a
-                href={workspaceHref("studio/image-ads", workspace, {
+                href={workspaceHref("campaigns", workspace, {
                   campaign: c.id,
                 })}
               >

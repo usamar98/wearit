@@ -62,6 +62,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
     "brand_jobs",
     "brand_assets",
     "brand_campaigns",
+    "brand_campaign_designs",
     "brand_ad_references",
     "brand_ad_observations",
     "brand_competitors",
@@ -156,7 +157,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
         assets.set(key, bytes);
         return json({ Key: key });
       }
-      const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output"];
+      const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output","brand_campaign_package"];
       const rpc=path.slice("/rest/v1/rpc/".length);
       if(path==="/rest/v1/rpc/wearit_report_share"){
         await db.query("select wearit_report_share($1)",[body().p_hash]);
@@ -229,6 +230,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
           !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)
         ) {
           if(v.startsWith("in.(") && v.endsWith(")")) filters.push(col(k)+" in ("+v.slice(4,-1).split(",").map(params).join(",")+")");
+          else if(v.startsWith("cs.")) filters.push(col(k)+" @> "+params(v.slice(3))+"::jsonb");
           else if(v.startsWith("gt.")) filters.push(col(k)+">"+params(v.slice(3)));
           else if(v.startsWith("eq.")) filters.push(col(k) + "=" + params(v.slice(3)));
           else throw new Error("Unknown fixture filter " + k);

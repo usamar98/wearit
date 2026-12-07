@@ -220,10 +220,15 @@ export function SiteFooter() {
         <div className="footer-upper">
           <div>
             <Wordmark />
-            <p>See it. Wear it. Shop it.</p>
+            <p>{path.startsWith("/brands") || path === "/adradar"
+              ? "Create fashion photography, ads and videos from your garment photos."
+              : "Plan outfits, try on clothes and shop the pieces you need."}</p>
           </div>
           <div>
             <strong>Explore</strong>
+            <Link prefetch={false} href="/brands/fashion-campaign-generator">
+              Campaign Builder for brands
+            </Link>
             <Link prefetch={false} href="/tools">
               Shopping tools
             </Link>

@@ -52,7 +52,7 @@ export const metadata: Metadata = {
       : {},
   },
   title: {
-    default: `${brand} — See it. Wear it. Shop it.`,
+    default: `${brand} | AI Fashion Photography & Campaign Builder`,
     template: `%s | ${brand}`,
   },
   description,

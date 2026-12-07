@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { cardPath, publicPages } from "@/lib/seo/registry";
+import { cardPath, publicImagePath, publicPages } from "@/lib/seo/registry";
 import { brand } from "@/lib/site";
 
 const assets = new Map(
@@ -10,7 +10,7 @@ const assets = new Map(
       (format) =>
         [
           cardPath(path, format).slice("/editorial-cards/".length),
-          { page, format },
+          { page, format, path },
         ] as const,
     ),
   ),
@@ -48,7 +48,7 @@ export async function GET(
     boundary = height - panel;
   const photo = await sharp(
     await readFile(
-      join(process.cwd(), "public", "editorial", spec.page.image + ".webp"),
+      join(process.cwd(), "public", publicImagePath(spec.path, spec.page.image)),
     ),
   )
     .resize(width, boundary, { fit: "cover", position: vertical ? "centre" : "north" })

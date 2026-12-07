@@ -1,0 +1,122 @@
+.workflow {
+  background: #f6f3ec;
+  color: #201f1b;
+  border-bottom: 1px solid #d9d4c8;
+  padding: clamp(2.7rem, 6vw, 5rem) 0;
+}
+
+.inner {
+  width: min(92%, 67rem);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.kicker {
+  font: 700 .72rem/1.3 var(--sans);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: #5c584e;
+}
+
+.intro h2 {
+  margin: .65rem auto 0;
+  font: 400 clamp(2.55rem, 5.6vw, 5.2rem)/1 var(--serif);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.intro em { white-space: nowrap; }
+
+.description {
+  max-width: 57ch;
+  margin: .9rem auto 0;
+  font: 400 clamp(.95rem, 1.2vw, 1.12rem)/1.5 var(--sans);
+  color: #4f4b43;
+  text-wrap: pretty;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.35rem, 1.05vw, .9rem);
+  margin: clamp(1.5rem, 3.4vw, 2.8rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps figure { margin: 0; }
+.frame, .artwork {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: clamp(.5rem, 1.3vw, 1rem);
+  background: #d6cabb;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.artwork {
+  container-type: inline-size;
+  background: #e9e3d2;
+  text-align: left;
+}
+
+.artwork .photo {
+  position: absolute;
+  right: 0;
+  top: 18%;
+  width: 71%;
+  height: 82%;
+  object-position: 50% 10%;
+}
+
+.imprint {
+  position: absolute;
+  top: 4%;
+  left: 7%;
+  font: 400 10cqi/1 var(--serif);
+  letter-spacing: -.055em;
+}
+
+.adHeadline {
+  position: absolute;
+  left: 0;
+  bottom: 8%;
+  padding: 3% 5% 5% 7%;
+  color: #f8f5eb;
+  background: #25281f;
+  font: 400 13.5cqi/.85 var(--serif);
+  letter-spacing: -.045em;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .3rem;
+  padding: .7rem .12rem;
+  font: 700 clamp(.79rem, 1.5vw, 1.07rem)/1.2 var(--sans);
+}
+
+.caption svg { color: #726b5f; }
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  margin-top: clamp(.9rem, 2vw, 1.6rem);
+  min-height: 46px;
+  border-radius: 100px;
+  padding: .65rem 1.25rem;
+  background: #201f1b;
+  color: #fff;
+  font: 700 .9rem/1.25 var(--sans);
+}
+
+.action:hover { background: #423f38; }

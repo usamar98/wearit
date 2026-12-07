@@ -1,5 +1,6 @@
 import { searchSite } from "@/lib/seo/environment";
 import { brand, businessBrand } from "@/lib/site";
+import { brandPublicPages } from "@/lib/brands/marketing";
 const names = {
   "/adradar": "AdRadar",
   "/brands": businessBrand,
@@ -14,11 +15,20 @@ export function BrandPageSchema({
 }) {
   const name = names[page];
   const origin = searchSite.origin;
+  const details = brandPublicPages.find((item) => item.path === page);
   const data: Record<string, unknown>[] = [
     {
       "@type": page.endsWith("pricing") ? "WebPage" : "WebApplication",
       name,
-      ...(origin ? { url: origin + page, isPartOf: { "@id": origin + "/#website" } } : {}),
+      description: details?.description,
+      inLanguage: "en",
+      ...(origin ? {
+        "@id": origin + page + (page.endsWith("pricing") ? "#webpage" : "#app"),
+        url: origin + page,
+        isPartOf: { "@id": origin + "/#website" },
+        publisher: { "@id": origin + "/#organization" },
+        ...(details ? { image: origin + details.image } : {}),
+      } : {}),
       ...(!page.endsWith("pricing")
         ? {
             applicationCategory: "BusinessApplication",

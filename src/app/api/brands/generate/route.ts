@@ -26,11 +26,11 @@ const json = (value: unknown) =>
   Response.json(value, { headers: { "Cache-Control": "private, no-store" } });
 export async function GET(request: Request) {
   try {
-    const context = await requireBrandWorkspace(
-      new URL(request.url).searchParams.get("workspace") ?? "",
-    );
+    const params = new URL(request.url).searchParams;
+    const context = await requireBrandWorkspace(params.get("workspace") ?? "");
+    const campaign = z.uuid().nullable().parse(params.get("campaign"));
     return json({
-      ...(await studioInfo(context)),
+      ...(await studioInfo(context, campaign ?? undefined)),
       testBudget: {
         testing: falBudget().testing,
         ceiling: falBudget().testing ? falBudget().ceiling : 0,

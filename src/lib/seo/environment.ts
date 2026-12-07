@@ -22,8 +22,10 @@ function resolveApplicationOrigin(
 }
 
 export function applicationOrigin() {
+  // Server redirects must use the trusted configuration of the running deployment.
+  // Direct NEXT_PUBLIC_* references are replaced with build-time values by Next.js.
   return resolveApplicationOrigin(
-    process.env.NEXT_PUBLIC_APP_URL,
+    Reflect.get(process.env, "NEXT_PUBLIC_APP_URL"),
     process.env.VERCEL_ENV || process.env.WEARIT_DEPLOYMENT_ENV,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
   );

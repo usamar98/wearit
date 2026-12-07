@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { workspaceHref } from "@/lib/brands/merchant-journey";
 import {
   assetUrl,
   demoPhotos,
@@ -26,12 +28,14 @@ type Props = {
   brief: Brief;
   assets?: Asset[];
   revision?: number;
+  approvedRevision?: number;
   approved?: boolean;
   extended?: boolean;
   canExport?: boolean;
   aiCopy?: boolean;
   complimentary?: boolean;
   sampleKey?: string;
+  kind?: "image" | "carousel";
 };
 export default function BrandEditor({
   complimentary = false,
@@ -42,17 +46,20 @@ export default function BrandEditor({
   brief,
   assets = [],
   revision = 0,
+  approvedRevision = revision,
   approved = false,
   extended = false,
   canExport = !workspace,
   aiCopy = false,
   sampleKey = "wearit-brand-demo-v1",
+  kind,
 }: Props) {
   const [design, setDesign] = useState(initial),
     [past, setPast] = useState<Design[]>([]),
     [future, setFuture] = useState<Design[]>([]);
   const [index, setIndex] = useState(0),
     [rev, setRev] = useState(revision),
+    [exportRevision, setExportRevision] = useState(approvedRevision),
     [ready, setReady] = useState(approved && canExport),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState(""),
@@ -156,6 +163,13 @@ export default function BrandEditor({
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Unable to save.");
       setRev(body.revision);
+      setExportRevision(body.revision);
+      // Reloads should reopen the saved revision, even if the merchant changed a card's photo.
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("source")) {
+        url.searchParams.delete("source");
+        window.history.replaceState(null, "", url);
+      }
     } else {
       try {
         sessionStorage.setItem(sampleKey, JSON.stringify(design));
@@ -212,7 +226,8 @@ export default function BrandEditor({
         action: "export",
         workspace,
         id: campaign,
-        revision: rev,
+        revision: exportRevision,
+        kind: design.cards.length > 1 ? "carousel" : "image",
         format,
       }),
     });
@@ -223,6 +238,13 @@ export default function BrandEditor({
   }
   async function archive() {
     await authorizeExport("zip");
+    if (workspace && campaign) {
+      const { downloadCampaignPackage } = await import("@/lib/brands/download-campaign-package");
+      await downloadCampaignPackage(workspace, campaign);
+      trackGrowth("brand_campaign_exported", campaign + "-" + exportRevision + "-zip");
+      setNote("Campaign ZIP downloaded.");
+      return;
+    }
     const { zipSync, strToU8 } = await import("fflate");
     const folder = brief.platform.toLowerCase() + "/",
       files: Record<string, Uint8Array> = {};
@@ -639,6 +661,11 @@ export default function BrandEditor({
                 ))}
               </div>
               <div className="brand-toolbar">
+                {kind === "image" && campaign ? (
+                  <Link href={workspaceHref("studio/carousel-ads", workspace, { campaign })}>
+                    Open carousel editor
+                  </Link>
+                ) : (
                 <button
                   disabled={design.cards.length >= 10}
                   onClick={() => {
@@ -654,8 +681,9 @@ export default function BrandEditor({
                 >
                   Add {design.cards.length === 1 ? "two cards" : "a card"}
                 </button>
+                )}
                 <button
-                  disabled={design.cards.length <= 1}
+                  disabled={design.cards.length <= (kind === "carousel" ? 3 : 1)}
                   onClick={() => {
                     change({
                       cards:

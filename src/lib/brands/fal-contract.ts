@@ -117,6 +117,8 @@ export type StudioQuote = {
   maxOutputs: number;
 };
 export type PublicJob = {
+  productId?: string;
+  campaignId?: string;
   approved?: boolean;
   review?: GarmentReview | null;
   id: string;

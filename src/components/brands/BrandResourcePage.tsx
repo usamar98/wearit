@@ -40,11 +40,14 @@ export function BrandResourcePage({
           },
           {
             "@type": "WebPage",
+            "@id": origin + r.path + "#webpage",
             url: origin + r.path,
             isPartOf: { "@id": origin + "/#website" },
+            publisher: { "@id": origin + "/#organization" },
+            about: { "@id": origin + "/brands#app" },
             name: r.title,
             description: r.description,
-            primaryImageOfPage: origin + r.image,
+            primaryImageOfPage: { "@type": "ImageObject", url: origin + r.image },
             inLanguage: "en",
           },
         ],
@@ -63,12 +66,17 @@ export function BrandResourcePage({
       <nav aria-label="Breadcrumb" className={styles.crumb}>
         <Link href="/brands">{businessBrand}</Link>
         <span aria-hidden="true">/</span>
-        <span>{r.category}</span>
+        <span aria-current="page">{r.title}</span>
       </nav>
       <header className={styles.hero}>
         <div>
           <h1>{r.title}</h1>
           <p>{r.description}</p>
+          {r.path === "/brands/fashion-campaign-generator" && (
+            <Link className="brand-primary" href="/brands/campaigns" prefetch={false}>
+              Open Campaign Builder
+            </Link>
+          )}
         </div>
         <Image
           src={r.image}

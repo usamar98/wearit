@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   backdrops,
   compositions,
@@ -24,7 +25,9 @@ import {
   type StudioMode,
   type StudioBatch,
 } from "@/lib/brands/fal-contract";
-import { assetUrl, type Asset } from "@/lib/brands/content";
+import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
+import { workspaceHref } from "@/lib/brands/merchant-journey";
+import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import {
   ProductBatch,
   ReferenceLibrary,
@@ -39,6 +42,7 @@ type Props = {
   mode?: StudioMode;
   campaignId?: string;
   initialProductId?: string;
+  initialSourceId?: string;
   initialStyle?: string;
   allowBatch?: boolean;
 };
@@ -87,6 +91,7 @@ export default function GenerationStudio({
   mode = "photography",
   campaignId,
   initialProductId,
+  initialSourceId,
   initialStyle,
   allowBatch = false,
 }: Props) {
@@ -95,7 +100,7 @@ export default function GenerationStudio({
   const [productId, setProduct] = useState(
     initialProductId || products[0]?.id || "",
   );
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(initialSourceId || "");
   const [modelKey, setModel] = useState<ModelKey>(
     video ? "video-standard" : "standard",
   );
@@ -114,18 +119,9 @@ export default function GenerationStudio({
   const product = products.find((item) => item.id === productId);
   const quote = history.quotes.find((item) => item.key === modelKey);
   const needsModel = !!quote?.requiresModel || talent === "My reference model";
-  const stills = assets.filter(
-    (item) =>
-      item.approved &&
-      item.mime.startsWith("image/") &&
-      (item.id === product?.asset_id ||
-        (item.metadata?.productId === productId &&
-          ["image", "design"].includes(item.kind))),
-  );
+  const stills = product ? assets.filter(item => isCampaignPhoto(item, product, campaignId)) : [];
   const sourceId = video
-    ? stills.some((s) => s.id === source)
-      ? source
-      : stills[0]?.id
+    ? source ? stills.find(s => s.id === source)?.id : stills[0]?.id
     : product?.asset_id;
   const models = assets.filter(
     (item) =>
@@ -145,15 +141,18 @@ export default function GenerationStudio({
           batch.productIds.includes(item.id) && !batchDone.includes(item.id),
       )
     : products;
-  const jobs = history.jobs.filter((item) => item.video === video);
+  const jobs = history.jobs.filter(item => item.video === video && (!campaignId || item.campaignId === campaignId));
   const review = jobs.find((item) => item.id === reviewId) ?? jobs[0];
   const output = review?.assetId;
+  const outputCampaign = review?.campaignId || campaignId;
   const isApproved =
     !!output &&
     (review?.approved ?? !!assets.find((item) => item.id === output)?.approved);
   const refUrl = (id: string) => assetUrl(workspaceId, id);
   const listUrl =
-    "/api/brands/generate?workspace=" + encodeURIComponent(workspaceId);
+    "/api/brands/generate?" + new URLSearchParams({
+      workspace: workspaceId, ...(campaignId ? { campaign: campaignId } : {}),
+    });
   async function reload() {
     setHistory(await request<History>(listUrl));
   }
@@ -626,12 +625,20 @@ export default function GenerationStudio({
         {output && (
           <div className={styles.actions}>
             {isApproved ? (
+              <>
               <a
                 className={styles.primary}
                 href={refUrl(output) + "&download=1"}
               >
                 Download {video ? "MP4" : "JPEG"}
               </a>
+              {!video && <PhotoCampaignActions workspace={workspaceId} photo={output} campaign={outputCampaign} />}
+              {outputCampaign && (
+                <Link href={workspaceHref("campaigns", workspaceId, { campaign: outputCampaign })}>
+                  Open campaign package
+                </Link>
+              )}
+              </>
             ) : (
               <>
                 <p>

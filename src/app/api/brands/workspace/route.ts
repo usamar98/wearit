@@ -15,9 +15,12 @@ import {
 } from "@/lib/brands/server";
 import {
   briefSchema,
+  defaultBrief,
+  defaultKit,
   designSchema,
   kitSchema,
   productSchema,
+  type Kit,
 } from "@/lib/brands/content";
 import { readBrandWallet } from "@/lib/brands/credits";
 import { brandBillingLive } from "@/lib/brands/billing-mode";
@@ -29,7 +32,9 @@ const command = z.discriminatedUnion("action", [
     id: z.uuid(),
     revision: z.int().nonnegative(),
     format: z.enum(["png", "jpeg", "zip"]),
+    kind: z.enum(["image", "carousel"]).optional(),
   }),
+  z.object({ action: z.literal("campaignFromPhoto"), workspace: z.uuid(), asset: z.uuid() }),
   z.object({
     action: z.literal("create"),
     name: z.string().trim().min(1).max(100),
@@ -48,7 +53,7 @@ const command = z.discriminatedUnion("action", [
     product: z.uuid(),
     asset: z.uuid(),
     name: z.string().trim().min(1).max(120),
-    brief: briefSchema,
+    brief: briefSchema.omit({ sourceAssetId: true }),
   }),
   z.object({ action: z.literal("kit"), workspace: z.uuid(), data: kitSchema }),
   z.object({
@@ -69,7 +74,7 @@ const command = z.discriminatedUnion("action", [
     id: z.uuid(),
     name: z.string().trim().min(1).max(140),
     product: z.uuid(),
-    brief: briefSchema,
+    brief: briefSchema.omit({ sourceAssetId: true }),
   }),
   z.object({
     action: z.literal("design"),
@@ -154,6 +159,58 @@ export async function POST(req: Request) {
     const { db, user } = await requireBrandWriter(input.workspace);
     const workspaceId = input.workspace;
     await limitBrandWrite(db, input.workspace, user.id);
+    if (input.action === "campaignFromPhoto") {
+      const original = await db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
+        .eq("workspace_id", workspaceId).eq("id", input.asset).maybeSingle();
+      if (original.error) throw original.error;
+      const photo = original.data;
+      if (!photo?.approved || !["product", "image", "design"].includes(photo.kind) || !photo.mime.startsWith("image/"))
+        throw new PlatformError(409, "Choose an approved product photograph.");
+      const linkedProduct = photo.metadata?.productId;
+      if (photo.kind !== "product" && !z.uuid().safeParse(linkedProduct).success)
+        throw new PlatformError(409, "The photograph needs a product before it can start a campaign.");
+      const productQuery = db.from("brand_products").select("id,name,price_cents,currency")
+        .eq("workspace_id", workspaceId);
+      const [productRow, kitRow] = await Promise.all([
+        (photo.kind === "product" ? productQuery.eq("asset_id", photo.id) : productQuery.eq("id", linkedProduct))
+          .order("created_at").order("id").limit(1).maybeSingle(),
+        db.from("brand_kits").select("data").eq("workspace_id", workspaceId).maybeSingle(),
+      ]);
+      if (productRow.error || kitRow.error) throw productRow.error || kitRow.error;
+      const product = productRow.data;
+      if (photo.kind !== "product" && !product) throw new PlatformError(409, "The source product is unavailable.");
+      const sourceCampaign = photo.metadata?.campaignId;
+      if (sourceCampaign) {
+        if (!product) throw new PlatformError(409, "The original product is unavailable.");
+        const row = await db.from("brand_campaigns").select("id").eq("workspace_id", workspaceId)
+          .eq("product_id", product.id).eq("id", sourceCampaign).maybeSingle();
+        if (row.error) throw row.error;
+        if (!row.data) throw new PlatformError(409, "The original campaign is unavailable.");
+        return Response.json({ id: row.data.id });
+      }
+      // Repeated clicks and different output choices for the same standalone photo share one draft.
+      const id = rowId(workspaceId + "/photo/" + photo.id, 0);
+      const kit: Kit = { ...defaultKit, ...kitRow.data?.data };
+      const brief = {
+        ...defaultBrief, sourceAssetId: photo.id, platform: kit.platforms[0] || defaultBrief.platform,
+        style: kit.photography || defaultBrief.style, voice: kit.voice, audience: kit.audience, cta: kit.cta || defaultBrief.cta,
+        price: product?.price_cents != null ? (product.price_cents / 100).toFixed(2) + " " + product.currency : "",
+      };
+      if (!product) {
+        const started = await db.rpc("brand_start_campaign", {
+          p_workspace: workspaceId, p_user: user.id, p_campaign: id, p_product: rowId(id, 1),
+          p_asset: photo.id, p_name: photo.name.slice(0, 120), p_brief: brief,
+        });
+        if (started.error) throw started.error;
+      } else {
+        const saved = await db.from("brand_campaigns").upsert({
+          id, workspace_id: workspaceId, product_id: product.id,
+          name: (product.name + " campaign").slice(0, 140), brief,
+        }, { onConflict: "id", ignoreDuplicates: true });
+        if (saved.error) throw saved.error;
+      }
+      return Response.json({ id });
+    }
     if (input.action === "firstCampaign") {
       const result = await db.rpc("brand_start_campaign", {
         p_workspace: workspaceId,
@@ -196,12 +253,11 @@ export async function POST(req: Request) {
           403,
           "This export requires active studio access with the selected format.",
         );
-      const row = await db
-        .from("brand_campaigns")
-        .select("approved,revision,design")
-        .eq("workspace_id", workspaceId)
-        .eq("id", input.id)
-        .maybeSingle();
+      const row = input.kind
+        ? await db.from("brand_campaign_designs").select("approved,revision,design")
+          .eq("workspace_id", workspaceId).eq("campaign_id", input.id).eq("kind", input.kind).maybeSingle()
+        : await db.from("brand_campaigns").select("approved,revision,design")
+          .eq("workspace_id", workspaceId).eq("id", input.id).maybeSingle();
       if (
         row.error ||
         !row.data?.approved ||

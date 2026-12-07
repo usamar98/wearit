@@ -83,6 +83,7 @@ export const productSchema = z.object({
   asset_id: z.uuid().nullable().default(null),
 });
 export const briefSchema = z.object({
+  sourceAssetId: z.uuid().optional(),
   objective: z.enum(objectives),
   platform: z.enum(platforms),
   audience: paragraph,
@@ -326,6 +327,23 @@ export function carouselDesign(design: Design, product: Product): Design {
     ],
   };
 }
+export function isCampaignPhoto(
+  asset: Asset,
+  product: { id: string; asset_id?: string | null },
+  campaignId?: string,
+) {
+  return asset.approved && asset.mime.startsWith("image/") &&
+    ((asset.kind === "product" && asset.id === product.asset_id) ||
+      (["image", "design"].includes(asset.kind) &&
+        asset.metadata?.productId === product.id &&
+        (!campaignId || !asset.metadata.campaignId || asset.metadata.campaignId === campaignId)));
+}
+
+export function designFromPhoto(design: Design, photo?: string): Design {
+  if (!photo || design.cards.every(card => card.photo === photo)) return design;
+  return { ...design, cards: design.cards.map(card => ({ ...card, photo })) };
+}
+
 export function assetUrl(workspace: string, id: string) {
   return workspace
     ? "/api/brands/assets/" +

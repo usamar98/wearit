@@ -6,6 +6,9 @@ import {
   defaultKit,
   designSchema,
   firstDesign,
+  carouselDesign,
+  designFromPhoto,
+  isCampaignPhoto,
   templates,
   formats,
   assetUrl,
@@ -68,4 +71,27 @@ test("AI campaign copy accepts only closed direction labels and preserves the co
     }).success,
     false,
   );
+});
+
+test("a campaign accepts its original, matching independent photos and its own approved outputs", () => {
+  const item = { ...product, asset_id: "original" };
+  const image = { id: "generated", kind: "image", approved: true, name: "Knit", mime: "image/jpeg", metadata: { productId: product.id } };
+  assert.ok(isCampaignPhoto({ ...image, id: "original", kind: "product" }, item, "campaign"));
+  assert.ok(isCampaignPhoto(image, item, "campaign"));
+  assert.ok(isCampaignPhoto({ ...image, metadata: { ...image.metadata, campaignId: "campaign" } }, item, "campaign"));
+  assert.equal(isCampaignPhoto({ ...image, approved: false }, item, "campaign"), false);
+  assert.equal(isCampaignPhoto({ ...image, metadata: { productId: "other" } }, item, "campaign"), false);
+  assert.equal(isCampaignPhoto({ ...image, metadata: { ...image.metadata, campaignId: "other" } }, item, "campaign"), false);
+});
+
+test("a photo handoff seeds each carousel card and keeps existing editorial choices", () => {
+  const original = carouselDesign(firstDesign(defaultKit, product, defaultBrief), product);
+  const chosen = "5dcba284-924b-48ae-a6a3-6ef0c92aca27";
+  const updated = designFromPhoto(original, chosen);
+  assert.equal(updated.cards.length, 3);
+  assert.deepEqual(updated.cards.map(c => c.photo), [chosen, chosen, chosen]);
+  assert.deepEqual(updated.cards.map(c => c.title), original.cards.map(c => c.title));
+  assert.notEqual(original.cards[0].photo, chosen);
+  assert.equal(designFromPhoto(updated, chosen), updated);
+  assert.equal(designFromPhoto(original), original);
 });
