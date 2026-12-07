@@ -402,9 +402,9 @@ const core = [
   },
   {
     path: "/brands/pricing",
-    title: "Founding packages and business pricing",
+    title: "Business pricing for the fashion campaign studio",
     description:
-      "Compare one-time founding packages, included generation and research credits, workspace limits and one year of software access.",
+      "Compare the $99 lifetime offer through December 16, 2026 and business subscriptions from December 17 at $99 per month or $990 per year.",
     image: "/editorial/off-duty.webp",
   },
   {

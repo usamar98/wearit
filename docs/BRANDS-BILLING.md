@@ -1,6 +1,6 @@
 # Business billing and spend operations
 
-WearIt for Brands defaults to Stripe test mode. Production activation uses a separate Stripe account configuration and entitlement pool. See [the launch checklist](../LAUNCH_CHECKLIST.md) for the required approval and verification gates. The business webhook, orders, customers, one-year entitlements and credit ledger are separate from consumer subscriptions and wallets. A checkout redirect displays the workspace. Only the verified payment webhook can grant a package.
+WearBrief for Brands defaults to Stripe test mode. Production activation uses a separate Stripe account configuration and entitlement pool. See [the launch checklist](../LAUNCH_CHECKLIST.md) for the required approval and verification gates. The business webhook, orders, customers, entitlements and credit ledger are separate from consumer subscriptions and wallets. A checkout redirect displays the workspace. Only the verified payment webhook can grant a package.
 
 ## Configure an isolated environment
 
@@ -12,27 +12,35 @@ Use a local or staging Supabase project for initial validation. Apply the reposi
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | The existing project URL, browser publishable key and server secret for this environment. |
 | `STRIPE_BRANDS_SECRET_KEY` | Stripe sandbox/test API key. A test-mode `STRIPE_SECRET_KEY` can be reused. This setting accepts only test keys. Production uses `STRIPE_BRANDS_LIVE_SECRET_KEY`. |
 | `STRIPE_BRANDS_WEBHOOK_SECRET` | Endpoint signing secret for this business test webhook. Local CLI forwarding has its own signing secret. |
-| `STRIPE_BRAND_STARTER_PRICE_ID`, `STRIPE_BRAND_PRO_PRICE_ID`, `STRIPE_BRAND_MAX_PRICE_ID` | IDs of three active, one-time, per-unit USD prices in the same Stripe test account. |
+| `STRIPE_BRAND_LIFETIME_PRICE_ID`, `STRIPE_BRAND_MONTHLY_PRICE_ID`, `STRIPE_BRAND_YEARLY_PRICE_ID` | Test price IDs for $99 once, $99 per month and $990 per year respectively. |
+| `STRIPE_BRAND_LIVE_LIFETIME_PRICE_ID`, `STRIPE_BRAND_LIVE_MONTHLY_PRICE_ID`, `STRIPE_BRAND_LIVE_YEARLY_PRICE_ID` | Corresponding live price IDs from the production Stripe account. |
 | `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs. Hosted test checkout, including on Vercel Preview and Production, requires an allowlisted workspace owner. An empty value closes hosted checkout. |
 
-Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. Configure genuine Stripe test promotion codes with a positive final payment. A zero-total order does not grant paid credits. The business Checkout flow uses USD. Adaptive local-currency pricing is disabled for these USD offers. Automatic tax defaults off and can be configured with `STRIPE_BRANDS_AUTOMATIC_TAX` after setup in the corresponding Stripe account.
+Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs invoice, invoice payment and subscription reads, price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. The business Checkout flow uses USD. Adaptive local-currency pricing is disabled for these USD offers. Automatic tax defaults off and can be configured with `STRIPE_BRANDS_AUTOMATIC_TAX` after setup in the corresponding Stripe account.
 
-The public pricing page and checkout read the following server defaults. An administrator can override them with `BRAND_{STARTER,PRO,MAX}_{PRICE_CENTS,GENERATION_CREDITS,RESEARCH_CREDITS,WORKSPACES}`. Use positive integers and change the Stripe price ID alongside a price change. Each checkout order stores its offer before redirecting, so a later configuration change cannot alter an already issued order.
+## Create the business prices
 
-| Package | One-time USD | Generation credits | Research credits | Workspaces |
-| --- | ---: | ---: | ---: | ---: |
-| Starter | 199 | 150 | 100 | 1 |
-| Pro | 299 | 350 | 500 | 3 |
-| Max | 499 | 800 | 1,500 | 10 |
+Apply [the business membership migration](../supabase/migrations/20261207192719_brand_membership_offers.sql) after the preceding migrations. Configure the Stripe customer portal to allow subscribers to cancel at the end of their paid term. Leave product switching and quantity changes disabled so the portal cannot bypass the launch schedule.
 
-Each paid package lasts 365 days from confirmed payment. Available credit lots are pooled across the owner’s workspaces and spent in expiry order. An active qualifying plan and a workspace within that plan’s allowance are required for paid jobs. A free account can create one workspace and has zero provider credits.
+With the matching business secret in the environment or `.env.local`, run `npm run stripe:business-prices -- --test` for the sandbox or `npm run stripe:business-prices -- --live` for production. The command creates or reuses the catalog entries and prints the three price ID assignments for Vercel. It requires Stripe product and price write permissions when creating entries. You can also create the three per-unit USD prices in the Stripe Dashboard and paste their IDs into the variables above. Redeploy after changing Vercel settings.
+
+| Offer | Price | When customers can start checkout |
+| --- | --- | --- |
+| Business lifetime access | $99 once | Through December 16, 2026, Pakistan time |
+| Business monthly | $99 every month | From December 17, 2026, 00:00 Pakistan time |
+| Business yearly | $990 every year | From the same instant |
+
+Lifetime access has no scheduled expiry. Subscriptions grant access through each paid invoice period. Both billing intervals refresh the generation and research allowances monthly. Lifetime buyers receive the one-time allocation. Legacy Starter, Pro and Max purchases retain the terms saved with their orders. A checkout already opened in the final half hour of December 16 can finish within its short Stripe session window.
 
 ## Test Stripe fulfillment
 
-Configure a Stripe sandbox webhook destination for `https://YOUR-STAGING-HOST/api/brands/billing/webhook`. Select these five events.
+Configure a Stripe sandbox webhook destination for `https://YOUR-STAGING-HOST/api/brands/billing/webhook`. Enable these events on the business endpoint in each Stripe environment.
 
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
+- `invoice.paid`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
 - `charge.refunded`
 - `charge.dispute.created`
 - `charge.dispute.funds_withdrawn`
@@ -41,7 +49,7 @@ For a local sandbox exercise, use the Stripe CLI in test mode. These commands au
 
 ```powershell
 stripe login
-stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,charge.refunded,charge.dispute.created,charge.dispute.funds_withdrawn --forward-to http://localhost:3000/api/brands/billing/webhook
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,invoice.paid,customer.subscription.updated,customer.subscription.deleted,charge.refunded,charge.dispute.created,charge.dispute.funds_withdrawn --forward-to http://localhost:3000/api/brands/billing/webhook
 ```
 
 Create a workspace with a test user, select a package on the business billing page, then complete the app-created test Checkout Session with Stripe’s published success test card (`4242 4242 4242 4242`). A generic CLI-generated Checkout fixture has no WearIt order ID. It cannot validate package fulfillment. Verify the paid test session against the staged order, its one entitlement and its two grant entries. Retry delivery from the sandbox Events dashboard. Both delivery attempts must resolve to the same entitlement and ledger grants. For a registered sandbox endpoint the CLI can redeliver the same event using the command below. [Stripe testing](https://docs.stripe.com/testing), [Checkout fulfillment](https://docs.stripe.com/payments/checkout/fulfill-orders), [event resend](https://docs.stripe.com/cli/events/resend).

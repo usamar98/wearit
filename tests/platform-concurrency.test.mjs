@@ -141,6 +141,18 @@ test(
       assert.equal(await query(`select generation from brand_entitlements where id='${order}'`),"0");
       assert.equal(await query(`select count(*) from brand_credit_ledger where reason='reserve'`),"3");
       await assertCampaignSaveDeleteRace(query,workspace,alice);
+      const offers = await Promise.all(Array.from({ length: 6 }, () => query(`
+        begin;
+        select brand_open_offer_order('${alice}','${workspace}',gen_random_uuid(),'monthly','price_month',9900,150,100,1,false)->>'id';
+        select pg_sleep(.05);
+        commit;
+      `)));
+      assert.equal(new Set(offers).size, 1, "Concurrent buyers should resume one checkout");
+      const membership = offers[0];
+      const paid = `select brand_confirm_invoice('${membership}','in_once','sub_once','pi_once','cus_once',9900,'2027-01-01Z','2027-02-01Z')`;
+      await Promise.all(Array.from({ length: 4 }, () => query(`begin;${paid};select pg_sleep(.05);commit;`)));
+      assert.equal(await query(`select count(*) from brand_entitlements where order_id='${membership}'`), "1");
+      await assert.rejects(query(`select brand_open_offer_order('${alice}','${workspace}',gen_random_uuid(),'yearly','price_year',99000,150,100,1,false)`), /existing business membership/);
     } finally {
       if (running || existsSync(join(data, "postmaster.pid")))
         await command("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);

@@ -371,3 +371,77 @@ test("reviewing a partial refund restores only prorated unused credits, includin
     await db.exec("reset role");
   }
 });
+
+async function membershipOrder(a, offer, requestKey = randomUUID(), live = false) {
+  const { result } = await one(
+    "select brand_open_offer_order($1,$2,$3,$4,$5,$6,150,100,1,$7) result",
+    [a.user, a.wid, requestKey, offer, "price_" + offer, offer === "yearly" ? 99000 : 9900, live],
+  );
+  return result;
+}
+
+test("new orders resume by owner and offer, preserve lifetime access, and release expired attempts", async () => {
+  const a = await account(), lifetime = await membershipOrder(a, "lifetime");
+  assert.equal((await membershipOrder(a, "lifetime")).id, lifetime.id);
+  await assert.rejects(membershipOrder(a, "monthly"), /already open/);
+  await one("select brand_confirm_payment($1,$2,$3,'cus_life',9900,now())", [lifetime.id,"cs_"+lifetime.id,"pi_"+lifetime.id]);
+  await one("select brand_confirm_payment($1,$2,$3,'cus_life',9900,now())", [lifetime.id,"cs_"+lifetime.id,"pi_"+lifetime.id]);
+  const purchased = await one("select offer,plan,state,expires_at='infinity'::timestamptz lifetime,generation,research from brand_entitlements where id=$1",[lifetime.id]);
+  assert.deepEqual(purchased,{offer:"lifetime",plan:"pro",state:"active",lifetime:true,generation:150,research:100});
+  await assert.rejects(membershipOrder(a,"yearly"), /existing business membership/);
+  const otherMode = await membershipOrder(a,"monthly",randomUUID(),true);
+  assert.equal(otherMode.live_mode,true);
+  const b=await account(), expired=await membershipOrder(b,"lifetime");
+  await db.query("update brand_checkout_orders set checkout_expires=now()-interval '1 minute' where id=$1",[expired.id]);
+  assert.notEqual((await membershipOrder(b,"monthly")).id,expired.id);
+});
+
+test("invoice replay and terminal events cannot duplicate subscriptions or extend a paid term", async () => {
+  const a=await account(), o=await membershipOrder(a,"monthly"), sub="sub_"+o.id, customer="cus_"+o.id;
+  const start=new Date(Date.now()-30*86400_000), mid=new Date(Date.now()-86400_000), end=new Date(Date.now()+29*86400_000);
+  const invoice=(id,from,to)=>one("select brand_confirm_invoice($1,$2,$3,$4,$5,9900,$6,$7)",[o.id,id,sub,"pi_"+id,customer,from.toISOString(),to.toISOString()]);
+  await one("select brand_bind_subscription($1,$2,$3,$4)",[o.id,"cs_"+o.id,sub,customer]);
+  await assert.rejects(membershipOrder(a,"yearly"),/existing business membership/);
+  // Renewal may arrive before an earlier month's payment webhook.
+  await invoice("in_next",mid,end);
+  await invoice("in_prior",start,mid);
+  await invoice("in_next",mid,end);
+  await assert.rejects(invoice("in_overlap",mid,end),/Overlapping/);
+  await assert.rejects(invoice("in_next",start,mid),/Conflicting/);
+  assert.equal((await one("select count(*)::integer n from brand_entitlements where order_id=$1",[o.id])).n,2);
+  await one("select brand_end_subscription($1,$2)",[o.id,sub]);
+  await one("select brand_bind_subscription($1,$2,$3,$4)",[o.id,"cs_"+o.id,sub,customer]);
+  assert.equal((await one("select subscription_ended from brand_checkout_orders where id=$1",[o.id])).subscription_ended,true);
+  await assert.rejects(membershipOrder(a,"monthly"),/existing business membership/);
+  await one("select brand_hold_payment('evt_next_refund','pi_in_next','charge.refunded')");
+  assert.equal((await one("select state from brand_entitlements where invoice_id='in_next'")).state,"on_hold");
+  assert.equal((await one("select state from brand_entitlements where invoice_id='in_prior'")).state,"active");
+  assert.notEqual((await membershipOrder(a,"yearly")).id,o.id);
+});
+
+test("annual payments grant only the current month and held or future credits cannot be spent", async () => {
+  const a=await account(),o=await membershipOrder(a,"yearly");
+  const values=[o.id,'in_annual','sub_'+o.id,'pi_annual','cus_annual'];
+  await one("select brand_confirm_invoice($1,$2,$3,$4,$5,99000,now()-interval '2 months 1 day',now()+interval '9 months')",values);
+  const {id} = await one("select id from brand_entitlements where invoice_id='in_annual'");
+  const {job}=await reserve(a,"annual-reservation",{credits:12});
+  let row=await one("select generation,research,credit_period_start>now()-interval '1 month' current from brand_entitlements where id=$1",[id]);
+  assert.deepEqual(row,{generation:138,research:100,current:true});
+  await one("select brand_sync_allowances($1,false)",[a.user]);
+  assert.equal((await one("select generation from brand_entitlements where id=$1",[id])).generation,138);
+  // A delayed settlement from the previous month cannot increase this month's balance.
+  await db.query("update brand_credit_ledger set created_at=now()-interval '2 months' where job_id=$1",[job.id]);
+  await settle(job.id,"failed",0);
+  assert.equal((await one("select generation from brand_entitlements where id=$1",[id])).generation,138);
+  await one("select brand_hold_payment('evt_annual','pi_annual','charge.refunded')");
+  await assert.rejects(reserve(a,"held-annual"),/qualifying|credits/i);
+  await one("select brand_review_payment($1,$2,1,49500,'operator','review')",[id,randomUUID()]);
+  assert.equal((await one("select generation from brand_entitlements where id=$1",[id])).generation,75);
+  await db.query("update brand_entitlements set credit_refresh_at=now()-interval '1 second' where id=$1",[id]);
+  await one("select brand_sync_allowances($1,false)",[a.user]);
+  assert.deepEqual(await one("select generation,research from brand_entitlements where id=$1",[id]),{generation:75,research:50});
+  const b=await account(),next=await membershipOrder(b,"monthly");
+  await one("select brand_confirm_invoice($1,'in_future',$2,'pi_future','cus_future',9900,now()+interval '1 day',now()+interval '30 days')",[next.id,"sub_"+next.id]);
+  await assert.rejects(reserve(b,"before-paid-period"),/qualifying|credits/i);
+  assert.equal((await one("select has_function_privilege('authenticated','public.brand_sync_allowances(uuid,boolean)','execute') allowed")).allowed,false);
+});

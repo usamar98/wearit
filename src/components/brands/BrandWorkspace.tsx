@@ -3,7 +3,8 @@ import { redirect, notFound } from "next/navigation";
 import { z } from "zod";
 import { adminDb, PlatformError, requireUser } from "@/lib/platform/server";
 import { brandCheckoutAvailability } from "@/lib/brands/billing-mode";
-import { brandPlans } from "@/lib/brands/plans";
+import { BusinessPricing } from "./BusinessPricing";
+import { businessOffer } from "@/lib/brands/plans";
 import { readBrandWallet } from "@/lib/brands/credits";
 import {
   defaultKit,
@@ -62,6 +63,7 @@ export default async function BrandWorkspace({
   const retained = new URLSearchParams();
   for (const k of [
     "workspace",
+    "plan",
     "campaign",
     "reference",
     "ad",
@@ -250,10 +252,9 @@ export default async function BrandWorkspace({
     view === "campaigns" && reference && !extended ? (
       <div className="brand-form">
         <p>
-          Turning a saved ad into an original campaign brief is included with
-          Brand Pro and Max.
+          Both business plans let you turn a saved ad into an original campaign brief.
         </p>
-        <Link href={href("billing")}>View founding packages</Link> ·{" "}
+        <Link href={href("billing")}>View business plans</Link> ·{" "}
         <Link href={href("campaigns")}>Start an independent campaign</Link>
       </div>
     ) : (
@@ -511,10 +512,10 @@ export default async function BrandWorkspace({
             (view === "studio/carousel-ads" && !extended ? (
               <div className="brand-form">
                 <p>
-                  Brand Pro and Max include three to ten editable carousel cards
+                  Both business plans include three to ten editable carousel cards
                   and campaign ZIP exports.
                 </p>
-                <Link href={href("billing")}>View packages</Link>
+                <Link href={href("billing")}>View business plans</Link>
               </div>
             ) : campaign && product ? (
               <>
@@ -557,49 +558,17 @@ export default async function BrandWorkspace({
           {view === "billing" && (
             <>
               <p>
-                {wallet.plan ? "Brand " + wallet.plan : "Free workspace"} ·{" "}
+                {wallet.offer ? businessOffer(wallet.offer).name : wallet.plan ? "Brand " + wallet.plan : "Free workspace"} ·{" "}
                 {wallet.generation} generation credits · {wallet.research}{" "}
                 research credits
                 {wallet.expiresAt
                   ? " · Access through " + wallet.expiresAt.slice(0, 10)
                   : ""}
               </p>
-              <p>
-                {checkout.live
-                  ? "Founding packages provide 365 days of access and the credits listed below."
-                  : "Checkout is in test mode. Test purchases provide a 365-day package in the test environment."}
-              </p>
-              <div className="brand-tiles">
-                {brandPlans().map((plan) => (
-                  <article className="brand-tile" key={plan.id}>
-                    <h2>{plan.name}</h2>
-                    <strong>${(plan.cents / 100).toFixed(2)}</strong>
-                    <p>
-                      {plan.generation} generation credits · {plan.research}{" "}
-                      research credits · {plan.workspaceLimit} workspace
-                      allowance
-                    </p>
-                    <form method="post" action="/api/brands/billing/checkout">
-                      <input type="hidden" name="workspaceId" value={id} />
-                      <input type="hidden" name="plan" value={plan.id} />
-                      <input
-                        type="hidden"
-                        name="key"
-                        value={crypto.randomUUID()}
-                      />
-                      <button
-                        disabled={
-                          role !== "owner" || !plan.priceId || !checkout.allowed
-                        }
-                      >
-                        {checkout.live
-                          ? "Buy " + plan.name
-                          : "Open test checkout"}
-                      </button>
-                    </form>
-                  </article>
-                ))}
-              </div>
+              {role !== "owner" ? <p>Only the workspace owner can purchase a plan.</p>
+                : !checkout.allowed ? <p>Checkout is currently unavailable for this workspace.</p>
+                : !checkout.live ? <p>Test checkout is enabled for this workspace.</p> : null}
+              <BusinessPricing checkout={{ workspaceId: id, owner: role === "owner", activeOffer: wallet.offer, ...checkout }} />
               <h2>Purchase history</h2>
               {wallet.purchases.length ? (
                 wallet.purchases.map((p) => (
@@ -611,7 +580,7 @@ export default async function BrandWorkspace({
                     <input type="hidden" name="workspaceId" value={id} />
                     <input type="hidden" name="purchaseId" value={p.id} />
                     <p>
-                      {p.plan} · {p.state} · {p.purchased_at.slice(0, 10)}{" "}
+                      {p.offer ? businessOffer(p.offer).name : "Brand " + p.plan} · {p.state} · {p.purchased_at.slice(0, 10)}{" "}
                       <button>Billing portal</button>
                     </p>
                   </form>

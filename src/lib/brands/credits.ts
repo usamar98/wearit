@@ -1,7 +1,7 @@
 import {brandBillingLive} from "./billing-mode";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { falBudget } from "./test-budget";
-import { brandPlanIds, type BrandPlan } from "./plans";
+import { brandPlanIds, type BrandPlan, type BusinessOfferId } from "./plans";
 import { brandGrowth, completeBrandGrowth } from "@/lib/growth/brands";
 
 export type BrandProvider = "fal" | "scrapecreators" | "gemini";
@@ -31,6 +31,7 @@ export type BrandJob = {
 export type BrandPurchase = {
   id: string;
   plan: BrandPlan;
+  offer: BusinessOfferId | null;
   purchased_at: string;
   expires_at: string;
   state: "active" | "on_hold";
@@ -48,7 +49,7 @@ export function brandDbError(error: { message: string }): never {
   )
     throw new PlatformError(402, message);
   if (
-    /^Request key already used|^Workspace limit reached|^Workspace exceeds/.test(
+    /^Request key already used|^Workspace limit reached|^Workspace exceeds|^An existing business membership|^Another business checkout/.test(
       message,
     )
   )
@@ -88,31 +89,47 @@ export async function brandWorkspaceAccess(
 }
 export async function readBrandWallet(workspaceId: string, userId: string) {
   const { ownerId, role } = await brandWorkspaceAccess(workspaceId, userId);
-  const { data, error } = await adminDb()
-    .from("brand_entitlements")
-    .select(
-      "id,plan,purchased_at,expires_at,state,amount_paid,generation,research,workspace_limit",
-    )
+  const db = adminDb(), live = brandBillingLive();
+  // Selecting the stored row also works while an existing project awaits migration.
+  // Only the explicit purchase fields below are returned to the dashboard.
+  const read = () => db.from("brand_entitlements").select("*")
     .eq("owner_id", ownerId)
-    .eq("live_mode",brandBillingLive())
+    .eq("live_mode",live)
     .order("purchased_at", { ascending: false });
-  if (error) brandDbError(error);
-  const purchases = (data ?? []) as BrandPurchase[];
+  let rows = await read();
+  if (rows.error) brandDbError(rows.error);
+  const now = Date.now();
+  if (rows.data?.some(p => p.offer === "yearly" && p.state === "active" &&
+      Date.parse(p.credit_refresh_at) <= now && Date.parse(p.expires_at) > now)) {
+    const sync = await db.rpc("brand_sync_allowances", { p_owner: ownerId, p_live: live });
+    if (sync.error) brandDbError(sync.error);
+    rows = await read();
+    if (rows.error) brandDbError(rows.error);
+  }
+  const purchases: BrandPurchase[] = (rows.data ?? []).map(p => ({
+    id: p.id, plan: p.plan, offer: p.offer ?? null, purchased_at: p.purchased_at, expires_at: p.expires_at,
+    state: p.state, amount_paid: p.amount_paid, generation: p.generation, research: p.research,
+    workspace_limit: p.workspace_limit,
+  }));
+  const expires = (p: BrandPurchase) => p.offer === "lifetime" ? Infinity : Date.parse(p.expires_at);
   const valid = purchases.filter(
-    (p) => p.state === "active" && Date.parse(p.expires_at) > Date.now(),
+    (p) => p.state === "active" && Date.parse(p.purchased_at) <= now && expires(p) > now,
   );
   const best = valid
     .slice()
     .sort(
       (a, b) =>
         brandPlanIds.indexOf(b.plan) - brandPlanIds.indexOf(a.plan) ||
-        Date.parse(b.expires_at) - Date.parse(a.expires_at),
+        expires(b) - expires(a),
     )[0];
+  const membership = valid.find(p => p.offer !== null);
+  const displayed = membership ?? best;
   return {
     generation: valid.reduce((n, p) => n + p.generation, 0),
     research: valid.reduce((n, p) => n + p.research, 0),
     plan: best?.plan ?? (null as BrandPlan | null),
-    expiresAt: best?.expires_at ?? (null as string | null),
+    offer: membership?.offer ?? null,
+    expiresAt: displayed?.offer === "lifetime" ? null : displayed?.expires_at ?? null,
     workspaceLimit: Math.max(1, ...valid.map((p) => p.workspace_limit)),
     purchases: role === "owner" ? purchases : [],
   };

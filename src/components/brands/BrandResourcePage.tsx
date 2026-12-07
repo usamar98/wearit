@@ -98,7 +98,7 @@ export function BrandResourcePage({
       <nav className={styles.related} aria-label="Related brand resources">
         <h2>Continue planning</h2>
         {related && <Link href={related.path}>{related.title} →</Link>}
-        <Link href="/brands/pricing">Compare founding packages →</Link>
+        <Link href="/brands/pricing">Compare business plans →</Link>
         <details>
           <summary>
             More{" "}

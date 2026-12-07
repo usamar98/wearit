@@ -199,31 +199,39 @@ test("signed test webhooks reject tampering and live events", async () => {
   assert.equal((await POST(req(make(true)))).status, 400);
 });
 test("creating Checkout verifies the immutable order price, stamps both Stripe records and safely reuses a session", async (t) => {
+  const opened = Date.parse("2026-12-16T18:59:55Z");
+  t.mock.method(Date, "now", () => opened);
   const user = {
       id: "9ce03542-cf2b-4fe6-af20-61b935194a6e",
       email: "fixture@example.test",
     },
     wid = "c74ab120-c85b-4f74-bca0-f7d1ab154629";
   process.env.STRIPE_BRANDS_SECRET_KEY = "sk_test_fixture";
-  process.env.STRIPE_BRAND_STARTER_PRICE_ID = "price_starter";
+  process.env.STRIPE_BRAND_LIFETIME_PRICE_ID = "price_lifetime";
   process.env.BRAND_CHECKOUT_TEST_USER_IDS = user.id;
   process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
   process.env.SUPABASE_SECRET_KEY = "fixture";
   const stored = {
     ...order,
-    plan: "starter",
+    offer: "lifetime",
+    plan: "pro",
+    list_cents: 9900,
+    price_id: "price_lifetime",
     owner_id: user.id,
     workspace_id: wid,
     session_id: null,
-    created_at: new Date().toISOString(),
+    created_at: new Date(opened).toISOString(),
   };
   const validPrice = {
     ...line.price,
+    id: stored.price_id,
+    unit_amount: 9900,
     active: true,
     billing_scheme: "per_unit",
   };
   let fetchedPrice = { ...validPrice, unit_amount: 1 };
+  let claims = 0;
   const probe = brandStripe(),
     created = [];
   t.mock.method(
@@ -252,8 +260,12 @@ test("creating Checkout verifies the immutable order price, stamps both Stripe r
         role: "owner",
         brand_workspaces: { owner_id: user.id },
       });
-    if (url.pathname.endsWith("/brand_open_checkout_order"))
+    if (url.pathname.endsWith("/brand_checkout_orders") && url.searchParams.has("request_key"))
+      return Response.json(claims ? [stored] : []);
+    if (url.pathname.endsWith("/brand_open_offer_order")) {
+      claims++;
       return Response.json(stored);
+    }
     if (
       url.pathname.endsWith("/brand_checkout_orders") &&
       init.method === "PATCH"
@@ -264,10 +276,12 @@ test("creating Checkout verifies the immutable order price, stamps both Stripe r
     throw new Error("Unexpected fixture URL");
   });
   const create = () =>
-    brandCheckout(user, wid, "starter", "f0dd86b4-80f2-4178-b18c-f02bed80df38");
+    brandCheckout(user, wid, "lifetime", "f0dd86b4-80f2-4178-b18c-f02bed80df38");
   await assert.rejects(create(), /configured test price/);
+  assert.equal(claims, 0);
   fetchedPrice = validPrice;
   const url = await create();
+  delete process.env.STRIPE_BRAND_LIFETIME_PRICE_ID;
   assert.equal(await create(), url);
   assert.equal(created.length, 1);
   assert.equal(created[0].params.metadata.order_id, order.id);
@@ -275,12 +289,15 @@ test("creating Checkout verifies the immutable order price, stamps both Stripe r
     created[0].params.metadata,
     created[0].params.payment_intent_data.metadata,
   );
-  assert.equal(created[0].params.line_items[0].price, order.price_id);
+  assert.equal(created[0].params.line_items[0].price, stored.price_id);
+  assert.equal(created[0].params.expires_at, opened / 1000 + 31 * 60);
   assert.equal(created[0].params.adaptive_pricing.enabled, false);
   assert.equal(
     created[0].options.idempotencyKey,
     "wearit-brands:checkout:" + order.id,
   );
+  Date.now.mock.mockImplementation(() => Date.parse("2026-12-16T19:00:00Z"));
+  await assert.rejects(create(), /unavailable/);
 });
 test("the fulfillment handler grants a verified paid order, ignores other payments and holds a refunded or disputed purchase", async (t) => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:54321";
@@ -355,4 +372,113 @@ test("the fulfillment handler grants a verified paid order, ignores other paymen
     checkout: { sessions: { listLineItems: async () => ({ data: [taxedLine], has_more: false }) } },
   });
   assert.equal(mutations.at(-1).data.p_paid, 16910);
+});
+
+test("both recurring offers use subscription Checkout after the cutoff and reject incorrect Stripe billing intervals", async (t) => {
+  const now = Date.parse("2026-12-16T19:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  Object.assign(process.env, {
+    STRIPE_BRANDS_SECRET_KEY: "sk_test_fixture", STRIPE_BRAND_MONTHLY_PRICE_ID: "price_month",
+    STRIPE_BRAND_YEARLY_PRICE_ID: "price_year", NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_SECRET_KEY: "fixture",
+    BRAND_CHECKOUT_TEST_USER_IDS: "owner",
+  });
+  const user = { id: "owner" }, wid = "workspace";
+  let intervalMismatch = true;
+  const created = [], stripe = brandStripe();
+  t.mock.method(Object.getPrototypeOf(stripe.prices), "retrieve", async (id) => ({
+    id, active: true, currency: "usd", livemode: false, billing_scheme: "per_unit", type: "recurring",
+    unit_amount: id === "price_month" ? 9900 : 99000,
+    recurring: { interval: id === "price_month" ? "month" : "year", interval_count: intervalMismatch ? 2 : 1, usage_type: "licensed" },
+  }));
+  t.mock.method(Object.getPrototypeOf(stripe.checkout.sessions), "create", async (params) => {
+    created.push(params);
+    return { id: "cs_test_sub", expires_at: now / 1000 + 3600, livemode: false, url: "https://checkout.stripe.com/fixture" };
+  });
+  t.mock.method(globalThis, "fetch", async (req, init) => {
+    const path = new URL(req.url ?? req).pathname;
+    if (path.endsWith("/brand_members")) return Response.json({ role: "owner", brand_workspaces: { owner_id: user.id } });
+    if (path.endsWith("/brand_checkout_orders") && init.method !== "PATCH") return Response.json([]);
+    if (path.endsWith("/brand_open_offer_order")) {
+      const args = JSON.parse(init.body);
+      return Response.json({ id: order.id, owner_id: user.id, workspace_id: wid, offer: args.p_offer, plan: "pro",
+        price_id: args.p_price, list_cents: args.p_cents, created_at: new Date(now).toISOString() });
+    }
+    if (path.endsWith("/brand_checkout_orders") && init.method === "PATCH") return new Response(null, { status: 204 });
+    throw Error("Unexpected fixture URL: " + path);
+  });
+  for (const offer of ["monthly", "yearly"]) {
+    intervalMismatch = true;
+    await assert.rejects(brandCheckout(user, wid, offer, "key"), /Stripe price|configured test price/);
+    intervalMismatch = false;
+    await brandCheckout(user, wid, offer, "key");
+    const params = created.at(-1);
+    assert.equal(params.mode, "subscription");
+    assert.deepEqual(params.subscription_data.metadata, { app: "wearit_brands", order_id: order.id, owner_id: user.id, offer });
+    assert.equal(params.customer_creation, undefined);
+    assert.equal(params.payment_intent_data, undefined);
+  }
+});
+
+test("subscription invoices bind to the original order, settle each paid period, and route refunds and cancellations", async (t) => {
+  Object.assign(process.env, {
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_SECRET_KEY: "fixture",
+    STRIPE_BRANDS_SECRET_KEY: "sk_test_fixture", STRIPE_BRANDS_WEBHOOK_SECRET: "whsec_fixture",
+  });
+  const stored = { ...order, plan: "pro", offer: "monthly", owner_id: "owner", list_cents: 9900 };
+  const metadata = { app: "wearit_brands", order_id: stored.id, owner_id: "owner", offer: "monthly" };
+  const sub = "sub_fixture", customer = "cus_fixture";
+  const checkout = { ...session, mode: "subscription", metadata, subscription: sub, customer };
+  const grants = [], holds = [], endings = [];
+  t.mock.method(globalThis, "fetch", async (req, init) => {
+    const path = new URL(req.url ?? req).pathname;
+    if (path.endsWith("/brand_checkout_orders")) return Response.json(stored);
+    const payload = JSON.parse(init.body);
+    if (path.endsWith("/brand_bind_subscription")) Object.assign(stored, { customer_id: payload.p_customer, subscription_id: payload.p_subscription });
+    else if (path.endsWith("/brand_confirm_invoice")) grants.push(payload);
+    else if (path.endsWith("/brand_hold_payment")) holds.push(payload);
+    else if (path.endsWith("/brand_end_subscription")) endings.push(payload);
+    else throw Error("Unexpected fixture URL: " + path);
+    return new Response(null, { status: 204 });
+  });
+  const stripe = brandStripe();
+  t.mock.method(Object.getPrototypeOf(stripe.checkout.sessions), "list", async () => ({ data: [checkout], has_more: false }));
+  t.mock.method(Object.getPrototypeOf(stripe.paymentIntents), "retrieve", async () => ({ id: "pi_initial", metadata: {}, livemode: false }));
+  const initial = {
+    id: "in_initial", parent: { subscription_details: { subscription: sub, metadata } }, customer,
+    status: "paid", billing_reason: "subscription_create", livemode: false, currency: "usd", amount_paid: 9900, total: 9900,
+    lines: { data: [{ pricing: { price_details: { price: stored.price_id } }, quantity: 1, currency: "usd",
+      parent: { subscription_item_details: { proration: false, subscription: sub } },
+      period: { start: 1797462000, end: 1800140400 } }], has_more: false },
+  };
+  t.mock.method(Object.getPrototypeOf(stripe.invoicePayments), "list", async (params) => params.invoice
+    ? { data: [{ amount_paid: 9900, invoice: params.invoice, currency: "usd", livemode: false,
+      payment: { type: "payment_intent", payment_intent: "pi_" + params.invoice } }], has_more: false }
+    : { data: [{ invoice: initial }], has_more: false });
+  async function deliver(type, object) {
+    const body = JSON.stringify(event(type, object));
+    const signature = stripe.webhooks.generateTestHeaderString({ payload: body, secret: "whsec_fixture" });
+    return (await POST(new Request("http://localhost/api/brands/billing/webhook", {
+      method: "POST", body, headers: { "stripe-signature": signature },
+    }))).status;
+  }
+  // The first paid invoice can arrive before checkout.completed.
+  assert.equal(await deliver("invoice.paid", initial), 200);
+  assert.equal(stored.subscription_id, sub);
+  assert.equal(await deliver("checkout.session.completed", checkout), 200);
+  assert.equal(grants.length, 1);
+  assert.equal(grants[0].p_invoice, initial.id);
+  assert.equal(grants[0].p_paid, 9900);
+  const nextLine = { ...initial.lines.data[0], period: { start: 1800140400, end: 1802818800 } };
+  const renewal = { ...initial, id: "in_renewal", billing_reason: "subscription_cycle", lines: { data: [nextLine], has_more: false } };
+  assert.equal(await deliver("invoice.paid", renewal), 200);
+  assert.equal(grants[1].p_start, new Date(nextLine.period.start * 1000).toISOString());
+  assert.equal(await deliver("invoice.paid", { ...renewal, customer: "another_customer" }), 400);
+  assert.equal(await deliver("invoice.paid", { ...renewal, amount_paid: 1 }), 400);
+  assert.equal(await deliver("invoice.payment_failed", renewal), 200);
+  assert.equal(grants.length, 2);
+  assert.equal(await deliver("charge.refunded", { payment_intent: "pi_initial" }), 200);
+  assert.equal(holds[0].p_intent, "pi_initial");
+  assert.equal(await deliver("customer.subscription.deleted", { id: sub, customer, metadata, status: "canceled" }), 200);
+  assert.deepEqual(endings[0], { p_order: stored.id, p_subscription: sub });
 });

@@ -52,3 +52,36 @@ export function brandPlan(id: BrandPlan) {
 export function brandPlans() {
   return brandPlanIds.map(brandPlan);
 }
+
+export const businessOfferIds = ["lifetime", "monthly", "yearly"] as const;
+export type BusinessOfferId = (typeof businessOfferIds)[number];
+
+// Midnight on December 17 in Asia/Karachi, shared by public pricing and Checkout.
+export const businessCutoverMs = Date.parse("2026-12-17T00:00:00+05:00");
+
+const businessOffers = {
+  lifetime: { name: "Lifetime access", cents: 9900, interval: null },
+  monthly: { name: "Business monthly", cents: 9900, interval: "month" },
+  yearly: { name: "Business yearly", cents: 99000, interval: "year" },
+} as const;
+
+export function isBusinessOfferId(value: unknown): value is BusinessOfferId {
+  return businessOfferIds.some((id) => id === value);
+}
+
+export function businessOfferOpen(id: BusinessOfferId, now = Date.now()) {
+  return id === "lifetime" ? now < businessCutoverMs : now >= businessCutoverMs;
+}
+
+export function businessOffer(id: BusinessOfferId, live = brandBillingLive()) {
+  const envKey = `STRIPE_BRAND_${live ? "LIVE_" : ""}${id.toUpperCase()}_PRICE_ID`;
+  return {
+    ...businessOffers[id],
+    id,
+    tier: "pro" as const,
+    workspaceLimit: 1,
+    generation: 150,
+    research: 100,
+    priceId: process.env[envKey],
+  };
+}

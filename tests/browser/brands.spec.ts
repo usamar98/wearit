@@ -45,7 +45,7 @@ test("every public brand resource renders its own title and public page metadata
   await expect(page.locator("output")).toContainText("Linen shirt");
   await page.goto("/brands/pricing");
   await expect(
-    page.getByRole("heading", { name: "Brand Starter" }),
+    page.getByRole("heading", { name: "Lifetime access" }),
   ).toBeVisible();
 });
 

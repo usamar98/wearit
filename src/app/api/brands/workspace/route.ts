@@ -194,7 +194,7 @@ export async function POST(req: Request) {
       if (!wallet.plan || (input.format === "zip" && wallet.plan === "starter"))
         throw new PlatformError(
           403,
-          "This export requires an active founding package with the selected format.",
+          "This export requires active studio access with the selected format.",
         );
       const row = await db
         .from("brand_campaigns")
@@ -217,7 +217,7 @@ export async function POST(req: Request) {
       )
         throw new PlatformError(
           403,
-          "Carousel exports require Brand Pro or Max.",
+          "Carousel exports require studio access with carousel tools.",
         );
       return Response.json({ approved: true });
     }
@@ -292,7 +292,7 @@ export async function POST(req: Request) {
         if (input.approved && !wallet.plan)
           throw new PlatformError(
             403,
-            "An active founding package is required to approve a private campaign for export.",
+            "Active studio access is required to approve a private campaign for export.",
           );
         if (
           (design.cards.length > 1 || design.videoIds.length) &&
@@ -301,7 +301,7 @@ export async function POST(req: Request) {
         )
           throw new PlatformError(
             403,
-            "Carousel and video campaign exports require Brand Pro or Max.",
+            "This campaign export requires studio access with carousel and video tools.",
           );
       }
       const sources = [

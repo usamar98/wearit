@@ -4,7 +4,7 @@ const names = {
   "/adradar": "AdRadar",
   "/brands": businessBrand,
   "/brands/demo": `${brand} sample campaign editor`,
-  "/brands/pricing": `${brand} business packages`,
+  "/brands/pricing": `${brand} business pricing`,
 } as const;
 
 export function BrandPageSchema({

@@ -2,7 +2,7 @@ import { BrandPageSchema } from "@/components/brands/BrandPageSchema";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
-import { FoundingPackages } from "@/components/brands/FoundingPackages";
+import { BusinessPricing } from "@/components/brands/BusinessPricing";
 import { brandMetadata, brandResourcePages } from "@/lib/brands/marketing";
 export const generateMetadata = () => brandMetadata("/brands");
 const faqs = [
@@ -20,7 +20,7 @@ const faqs = [
   ],
   [
     "What is included in a campaign download?",
-    "The image editor exports PNG and JPEG files. Pro and Max also offer a ZIP with campaign images, carousel cards, selected approved videos, advertising copy, a video script and the creative brief.",
+    "The image editor exports PNG and JPEG files. Both business plans also include a ZIP with campaign images, carousel cards, selected approved videos, advertising copy, a video script and the creative brief.",
   ],
   [
     "How do generation credits work?",
@@ -223,11 +223,11 @@ export default function Brands() {
         <div className="brand-section-head">
           <div>
             <p className="brand-kicker">Business pricing</p>
-            <h2>Founding packages.</h2>
+            <h2>Choose your studio access.</h2>
           </div>
           <Link href="/brands/pricing">Pricing details</Link>
         </div>
-        <FoundingPackages />
+        <BusinessPricing />
       </section>
       <section className="brand-wrap brand-section">
         <h2>Campaign guides and free tools.</h2>

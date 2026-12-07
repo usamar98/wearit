@@ -8,13 +8,14 @@ import { readBrandWallet } from "../src/lib/brands/credits.ts";
 import { POST as webhook } from "../src/app/api/brands/billing/webhook/route.ts";
 
 test("H: a test checkout, unpaid notification and two signed paid deliveries produce exactly one wallet grant", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-15T09:00:00Z") });
   Object.assign(process.env, {
     NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
     SUPABASE_SECRET_KEY: "fixture",
     NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3000",
     STRIPE_BRANDS_SECRET_KEY: "sk_test_fixture",
     STRIPE_BRANDS_WEBHOOK_SECRET: "whsec_fixture",
-    STRIPE_BRAND_STARTER_PRICE_ID: "price_flow",
+    STRIPE_BRAND_LIFETIME_PRICE_ID: "price_flow",
     BRAND_STRIPE_LIVE_ENABLED: "false",
     BRAND_CHECKOUT_TEST_USER_IDS: alice,
   });
@@ -34,16 +35,16 @@ test("H: a test checkout, unpaid notification and two signed paid deliveries pro
       livemode: false,
       currency: "usd",
       type: "one_time",
-      unit_amount: 19900,
+      unit_amount: 9900,
       billing_scheme: "per_unit",
     };
   const line = {
     price,
     quantity: 1,
-    amount_subtotal: 19900,
+    amount_subtotal: 9900,
     amount_discount: 0,
     amount_tax: 0,
-    amount_total: 19900,
+    amount_total: 9900,
   };
   let session;
   let submissions = 0;
@@ -65,8 +66,8 @@ test("H: a test checkout, unpaid notification and two signed paid deliveries pro
         livemode: false,
         payment_status: "unpaid",
         currency: "usd",
-        amount_subtotal: 19900,
-        amount_total: 19900,
+        amount_subtotal: 9900,
+        amount_total: 9900,
         total_details: { amount_discount: 0 },
         payment_intent: "pi_flow",
         customer: "cus_flow",
@@ -91,26 +92,32 @@ test("H: a test checkout, unpaid notification and two signed paid deliveries pro
         role: "owner",
         brand_workspaces: { owner_id: alice },
       });
-    if (p === "brand_open_checkout_order")
+    if (p === "brand_open_offer_order")
       return Response.json(
         (
           await row(
-            "select brand_open_checkout_order($1,$2,$3,$4,$5,$6,$7,$8,$9) o",
+            "select brand_open_offer_order($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) o",
             [
               body.p_owner,
               body.p_workspace,
               body.p_key,
-              body.p_plan,
+              body.p_offer,
               body.p_price,
               body.p_cents,
               body.p_generation,
               body.p_research,
               body.p_workspaces,
+              body.p_live,
             ],
           )
         ).o,
       );
     if (p === "brand_checkout_orders") {
+      if (url.searchParams.has("request_key")) {
+        const saved = await db.query("select price_id,list_cents from brand_checkout_orders where owner_id=$1 and request_key=$2",
+          [alice, url.searchParams.get("request_key").slice(3)]);
+        return Response.json(saved.rows);
+      }
       const id = url.searchParams.get("id").slice(3);
       if (init.method === "PATCH") {
         await db.query(
@@ -145,7 +152,7 @@ test("H: a test checkout, unpaid notification and two signed paid deliveries pro
       );
     throw Error("Unmapped local fixture action: " + p);
   });
-  const begin = () => brandCheckout({ id: alice }, workspace, "starter", key);
+  const begin = () => brandCheckout({ id: alice }, workspace, "lifetime", key);
   const url = await begin();
   assert.equal(await begin(), url);
   assert.equal(submissions, 1);

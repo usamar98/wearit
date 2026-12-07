@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { brandCheckout } from "@/lib/brands/billing";
-import { isBrandPlan } from "@/lib/brands/plans";
+import { isBusinessOfferId } from "@/lib/brands/plans";
 import {
   PlatformError,
   requireUser,
@@ -20,13 +20,13 @@ export async function POST(request: Request) {
       ? await request.json()
       : Object.fromEntries(await request.formData());
     if (
-      !isBrandPlan(input?.plan) ||
+      !isBusinessOfferId(input?.plan) ||
       !z.uuid().safeParse(input.workspaceId).success ||
       !z.uuid().safeParse(input.key).success
     )
       throw new PlatformError(
         400,
-        "Choose a workspace and a founding package.",
+        "Choose a workspace and a current business offer.",
       );
     const url = await brandCheckout(
       user,

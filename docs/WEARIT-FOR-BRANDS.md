@@ -61,7 +61,7 @@ Start with the committed `.env.example`. These are **server variables** unless p
 | `SCRAPECREATORS_API_KEY`, `SCRAPECREATORS_MAX_REQUEST_USD`, `SCRAPECREATORS_APPLICATION_BUDGET_USD` | Your ScrapeCreators key, a verified contractual upper cost per request and an approved cumulative budget. A DataForSEO account alone does not provide these ad-library credentials. |
 | `GEMINI_API_KEY`, `GEMINI_MODEL`, `BRAND_ANALYSIS_MAX_REQUEST_USD`, `GEMINI_BRAND_APPLICATION_BUDGET_USD`, `ENABLE_BRAND_COPY` | Optional Gemini key, account-enabled structured-output model, verified request cap, approved research/copy budget and independent copy flag. The worksheet and manual copy editor work without these values. |
 | `STRIPE_BRANDS_SECRET_KEY`, `STRIPE_BRANDS_WEBHOOK_SECRET` | Dedicated Stripe **test** secret key and signing secret for the business endpoint. A compatible test-only existing secret can be reused. |
-| `STRIPE_BRAND_STARTER_PRICE_ID`, `STRIPE_BRAND_PRO_PRICE_ID`, `STRIPE_BRAND_MAX_PRICE_ID` | Exact one-time USD **test price IDs** for $199, $299 and $499 respectively, unless you also reconfigure server plan prices. |
+| `STRIPE_BRAND_LIFETIME_PRICE_ID`, `STRIPE_BRAND_MONTHLY_PRICE_ID`, `STRIPE_BRAND_YEARLY_PRICE_ID` | Stripe **test price IDs** for $99 once, $99/month and $990/year respectively. |
 | `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs permitted to use hosted test checkout. Empty closes hosted test checkout. |
 
 Optional public measurement uses the existing `NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED` flag and consent settings. Server-side plan overrides and Stripe permissions are documented in the billing guide. [Business billing](BRANDS-BILLING.md) · [Growth and consent](BRANDS-GROWTH.md)
@@ -104,7 +104,7 @@ The signed-in merchant browser case used real WearIt auth, API handlers, page na
 
 ## 8. Release boundaries
 
-Real-money business checkout is disabled in code. The public example uses labeled WearIt photography and a local motion demonstration. Merchant videos are generated asynchronously after approval of the input and spend. Campaign ZIPs include the original generated MP4 and editable accompanying copy. In-video text compositing, scheduled competitor monitoring, Shopify OAuth, ad publishing, external ROAS reporting and team invitation management remain future work. Launch-package expiry is 365 days. Watchlists refresh manually. Source media redistribution requires permission. Research can rely on metadata and original source links when redistribution is unavailable.
+Real-money business checkout requires the production billing configuration. The public example uses labeled WearIt photography and a local motion demonstration. Merchant videos are generated asynchronously after approval of the input and spend. Campaign ZIPs include the original generated MP4 and editable accompanying copy. In-video text compositing, scheduled competitor monitoring, Shopify OAuth, ad publishing, external ROAS reporting and team invitation management remain future work. The $99 lifetime offer runs through December 16, 2026, Pakistan time. Monthly and annual subscriptions open December 17. Watchlists refresh manually. Source media redistribution requires permission. Research can rely on metadata and original source links when redistribution is unavailable.
 
 ## 9. Credentials and permissions still required
 
@@ -120,7 +120,7 @@ After confirming source-access permissions and request costs, enable the chosen 
 
 ## 11. Stripe setup
 
-In the Stripe sandbox create three separate one-time USD prices, enable the sandbox customer portal, register `/api/brands/billing/webhook`, copy its signing secret and configure the test price IDs. Set the approved QA user UUIDs. Test successful payment, redelivery of the same event, invalid signature, a refunded payment, a dispute and expiry. Confirm credit grants in the ledger and check that visiting the success URL grants nothing. The operator guide lists every subscribed event and the local Stripe CLI command. Production checkout requires separate authorization, a reviewed preview, mode-specific credentials and production-only activation. [Production release checklist](../LAUNCH_CHECKLIST.md) [Stripe test setup and reconciliation](BRANDS-BILLING.md)
+In the Stripe sandbox create the lifetime, monthly and annual USD prices, enable the sandbox customer portal, register `/api/brands/billing/webhook`, copy its signing secret and configure the test price IDs. Set the approved QA user UUIDs. Test successful payment, redelivery of the same event, invalid signature, a refunded payment, a dispute and expiry. Confirm credit grants in the ledger and check that visiting the success URL grants nothing. The operator guide lists every subscribed event and the local Stripe CLI command. Production checkout requires separate authorization, a reviewed preview, mode-specific credentials and production-only activation. [Production release checklist](../LAUNCH_CHECKLIST.md) [Stripe test setup and reconciliation](BRANDS-BILLING.md)
 
 ## 12. Vercel deployment
 

@@ -249,7 +249,7 @@ export default function BrandQuickStart({
             {output === "Video"
               ? "Drafting costs 0 credits. Video generation requires an eligible package and a separate quote before you confirm."
               : output === "Carousel"
-                ? "Drafting costs 0 credits. Brand Pro and Max unlock multiple cards and the campaign ZIP."
+                ? "Drafting costs 0 credits. Paid business plans include multi-card carousels and the campaign ZIP."
                 : "Drafting costs 0 credits. The studio shows the cost before you confirm any AI generation."}
           </p>
           <label className={styles.check}>
