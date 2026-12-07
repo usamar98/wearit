@@ -15,7 +15,7 @@ type Props = {
   lifetime: OfferSummary;
   monthly: OfferSummary;
   yearly: OfferSummary;
-  lifetimeInitiallyOpen: boolean;
+  initialSecondsLeft: number;
   cutover: number;
   lastLifetimeDay: string;
   firstSubscriptionDay: string;
@@ -35,18 +35,36 @@ function Features() {
   );
 }
 
+function OfferCountdown({ label, seconds }: { label: string; seconds: number }) {
+  if (seconds === 0) return null;
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor(seconds / 3600) % 24;
+  const minutes = Math.floor(seconds / 60) % 60;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return (
+    <div className="brand-countdown" role="timer" aria-label={label}>
+      <span className="brand-countdown-label" aria-hidden="true">{label}</span>
+      <time dateTime={`PT${seconds}S`}>
+        {pad(days)}d {pad(hours)}h {pad(minutes)}m {pad(seconds % 60)}s
+      </time>
+    </div>
+  );
+}
+
 export function BusinessOfferCards({
-  lifetime, monthly, yearly, lifetimeInitiallyOpen, cutover, lastLifetimeDay,
+  lifetime, monthly, yearly, initialSecondsLeft, cutover, lastLifetimeDay,
   firstSubscriptionDay, workspaceId, activeOffer, testCheckout,
 }: Props) {
-  const [lifetimeOpen, setLifetimeOpen] = useState(lifetimeInitiallyOpen);
+  const [secondsLeft, setSecondsLeft] = useState(initialSecondsLeft);
+  const lifetimeOpen = secondsLeft > 0;
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const sync = () => {
       clearTimeout(timer);
       const remaining = cutover - Date.now();
-      setLifetimeOpen(remaining > 0);
-      if (remaining > 0) timer = setTimeout(sync, Math.min(remaining, 2_147_483_647));
+      setSecondsLeft(Math.max(0, Math.ceil(remaining / 1000)));
+      if (remaining > 0 && !document.hidden)
+        timer = setTimeout(sync, remaining % 1000 || 1000);
     };
     timer = setTimeout(sync, 0);
     window.addEventListener("pageshow", sync);
@@ -83,27 +101,35 @@ export function BusinessOfferCards({
     <section className="brand-prices" aria-label="Business plans">
       <article id="offer-lifetime" aria-label="Lifetime access">
         <h3>Lifetime access</h3>
-        <p className="brand-price">{lifetime.price} <small>one time</small></p>
+        <div className="brand-price-row">
+          <p className="brand-price">{lifetime.price} <small>one time</small></p>
+          <OfferCountdown label="Offer ends in" seconds={secondsLeft} />
+        </div>
         <p role="status">{lifetimeOpen
-          ? `Start checkout by the end of ${lastLifetimeDay} (Pakistan time).`
-          : `The lifetime offer closed on ${lastLifetimeDay} (Pakistan time).`}</p>
+          ? `Start checkout by the end of ${lastLifetimeDay}.`
+          : `The lifetime offer closed on ${lastLifetimeDay}.`}</p>
         <Features />
         <div className="brand-offer-action">{action(lifetime, lifetimeOpen, "Choose lifetime access")}</div>
       </article>
       <article aria-label="Business subscription">
         <h3>Business subscription</h3>
+        <div className="brand-price-row">
+          <div>
+            <p className="brand-price">{monthly.price} <small>/ month</small></p>
+            <p className="brand-annual-price">or {yearly.price} / year</p>
+          </div>
+          <OfferCountdown label="Starts in" seconds={secondsLeft} />
+        </div>
         <p role="status">{lifetimeOpen
-          ? `Subscriptions open on ${firstSubscriptionDay} (Pakistan time).`
+          ? `Subscriptions open on ${firstSubscriptionDay}.`
           : "Subscriptions are open. Choose how often you pay."}</p>
         <Features />
         <p>Renews automatically until canceled.</p>
         <div className="brand-payment-options">
           <div id="offer-monthly">
-            <p className="brand-price">{monthly.price} <small>/ month</small></p>
             {action(monthly, !lifetimeOpen, "Choose monthly")}
           </div>
           <div id="offer-yearly">
-            <p className="brand-price">{yearly.price} <small>/ year</small></p>
             {action(yearly, !lifetimeOpen, "Choose yearly")}
           </div>
         </div>

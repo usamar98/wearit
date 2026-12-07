@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { businessCutoverMs, businessOffer, businessOfferIds, businessOfferOpen } from "../src/lib/brands/plans.ts";
+import { businessCutoverMs, businessOffer, businessOfferIds, businessOfferOpen, businessOfferSecondsLeft } from "../src/lib/brands/plans.ts";
 import { provisionBusinessPrices } from "../scripts/provision-brand-prices.mjs";
 
 test("business checkout switches at midnight December 17 in Pakistan", () => {
@@ -8,6 +8,7 @@ test("business checkout switches at midnight December 17 in Pakistan", () => {
   for (const time of [businessCutoverMs - 1, businessCutoverMs, businessCutoverMs + 1]) {
     const available = businessOfferIds.filter((id) => businessOfferOpen(id, time));
     assert.deepEqual(available, time < businessCutoverMs ? ["lifetime"] : ["monthly", "yearly"]);
+    assert.equal(businessOfferSecondsLeft(time), time < businessCutoverMs ? 1 : 0);
   }
   assert.deepEqual(businessOfferIds.map((id) => {
     const offer = businessOffer(id);

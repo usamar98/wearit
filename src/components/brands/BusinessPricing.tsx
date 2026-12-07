@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { connection } from "next/server";
-import { businessCutoverMs, businessOffer, businessOfferOpen, type BusinessOfferId } from "@/lib/brands/plans";
+import { businessCutoverMs, businessOffer, businessOfferSecondsLeft, type BusinessOfferId } from "@/lib/brands/plans";
 import { BusinessOfferCards, type OfferSummary } from "./BusinessOfferCards";
 
 type WorkspaceCheckout = {
@@ -31,7 +31,7 @@ export async function BusinessPricing({ checkout }: { checkout?: WorkspaceChecko
   return (
     <BusinessOfferCards
       lifetime={summary("lifetime")} monthly={summary("monthly")} yearly={summary("yearly")}
-      lifetimeInitiallyOpen={businessOfferOpen("lifetime")}
+      initialSecondsLeft={businessOfferSecondsLeft()}
       cutover={businessCutoverMs}
       lastLifetimeDay={date.format(businessCutoverMs - 1)}
       firstSubscriptionDay={date.format(businessCutoverMs)}

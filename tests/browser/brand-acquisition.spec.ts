@@ -2,21 +2,48 @@ import { test, expect } from "@playwright/test";
 import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 
-test("business pricing switches the same two cards at midnight Pakistan time", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-16T18:59:00Z") });
+test("business pricing counts down beside each price and switches offers at the deadline", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-08T15:55:00Z") });
   await page.goto("/brands/pricing");
   const plans = page.getByRole("region", { name: "Business plans" });
   const lifetime = plans.getByRole("article", { name: "Lifetime access" });
   const subscription = plans.getByRole("article", { name: "Business subscription" });
   await expect(plans.getByRole("article")).toHaveCount(2);
   await expect(plans).not.toContainText(/credits?/i);
+  await expect(plans).not.toContainText(/Pakistan time/i);
   await expect(lifetime).toContainText("$99 one time");
   await expect(subscription).toContainText("$99 / month");
   await expect(subscription).toContainText("$990 / year");
   await expect(lifetime.getByRole("link", { name: "Choose lifetime access" })).toHaveAttribute("href", /plan=lifetime/);
   await expect(subscription.getByRole("button", { name: "Choose monthly" })).toBeDisabled();
   await expect(subscription.getByRole("button", { name: "Choose yearly" })).toBeDisabled();
-  await page.clock.fastForward(60_000);
+  await expect(lifetime.getByText("Offer ends in", { exact: true })).toBeVisible();
+  await expect(subscription.getByText("Starts in", { exact: true })).toBeVisible();
+  const initialTick = new Date("2026-12-08T15:57:59Z");
+  await page.clock.pauseAt(initialTick);
+  for (const card of [lifetime, subscription]) {
+    const timer = card.getByRole("timer");
+    await expect(timer).toContainText(/08d\s*03h\s*02m\s*01s/i);
+    const clock = await timer.boundingBox();
+    const price = await card.locator(".brand-price").first().evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getBoundingClientRect().toJSON();
+    });
+    expect(clock).not.toBeNull();
+    expect(clock!.x).toBeGreaterThanOrEqual(price.right);
+    expect(clock!.y + clock!.height).toBeGreaterThan(price.top);
+    expect(clock!.y).toBeLessThan(price.bottom);
+  }
+  await page.clock.runFor(1000);
+  await expect(lifetime.getByRole("timer")).toContainText(/08d\s*03h\s*02m\s*00s/i);
+  await expect(subscription.getByRole("timer")).toContainText(/08d\s*03h\s*02m\s*00s/i);
+  const cutoff = Date.parse("2026-12-16T19:00:00Z");
+  await page.clock.fastForward(cutoff - initialTick.getTime() - 2000);
+  await expect(lifetime.getByRole("timer")).toContainText(/00d\s*00h\s*00m\s*01s/i);
+  await page.clock.runFor(1000);
+  await expect(plans.getByRole("timer")).toHaveCount(0);
+  await expect(plans).not.toContainText(/Pakistan time/i);
   await expect(lifetime.getByRole("button", { name: "Choose lifetime access" })).toBeDisabled();
   await expect(subscription.getByRole("link", { name: "Choose monthly" })).toHaveAttribute("href", /plan=monthly/);
   await expect(subscription.getByRole("link", { name: "Choose yearly" })).toHaveAttribute("href", /plan=yearly/);

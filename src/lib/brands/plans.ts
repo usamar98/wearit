@@ -59,6 +59,10 @@ export type BusinessOfferId = (typeof businessOfferIds)[number];
 // Midnight on December 17 in Asia/Karachi, shared by public pricing and Checkout.
 export const businessCutoverMs = Date.parse("2026-12-17T00:00:00+05:00");
 
+export function businessOfferSecondsLeft(now = Date.now()) {
+  return Math.max(0, Math.ceil((businessCutoverMs - now) / 1000));
+}
+
 const businessOffers = {
   lifetime: { name: "Lifetime access", cents: 9900, interval: null },
   monthly: { name: "Business monthly", cents: 9900, interval: "month" },
