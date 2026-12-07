@@ -4,7 +4,11 @@ export const schema =
   `
 create role anon; create role authenticated; create role service_role bypassrls;
 create schema auth;
-create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}');
+create table auth.users(
+  id uuid primary key, email text, email_confirmed_at timestamptz,
+  is_anonymous boolean default false, deleted_at timestamptz,
+  raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}'
+);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app_test.uid',true),'')::uuid $$;
 grant usage on schema auth to authenticated,anon;
 create schema storage;

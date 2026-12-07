@@ -12,7 +12,7 @@ import {
 export async function POST(request: Request) {
   try {
     verifyOrigin(request);
-    if (!isAdmin((await requireUser()).id))
+    if (!isAdmin(await requireUser()))
       throw new PlatformError(403, "Administrator access is required.");
     const input = z
       .object({ share: z.uuid(), decision: z.enum(["dismiss", "revoke"]) })

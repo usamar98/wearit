@@ -71,7 +71,7 @@ export async function studioInfo(context: Context) {
       .eq("kind", "generation")
       .order("created_at", { ascending: false })
       .limit(40),
-    readBrandWallet(context.workspace.id, context.user.id),
+    readBrandWallet(context.workspace.id, context.user),
   ]);
   const { data, error } = history;
   if (error) throw databaseError();
@@ -103,12 +103,13 @@ export async function studioInfo(context: Context) {
             ? "Choose a business package to generate."
             : quote.minimumPlan === "pro" && wallet.plan === "starter"
               ? "This model requires Brand Pro or Max."
-              : quote.credits != null && quote.credits > wallet.generation
+              : !wallet.complimentary && quote.credits != null && quote.credits > wallet.generation
                 ? "This model needs more generation credits than this workspace has."
                 : null;
       return reason ? { ...quote, enabled: false, reason } : quote;
     }),
     generationCredits: wallet.generation,
+    complimentary: wallet.complimentary,
     jobs,
   };
 }
@@ -211,7 +212,7 @@ export async function submitGeneration(
         400,
         "Choose one of the batch products in the photography studio.",
       );
-    const wallet = await readBrandWallet(context.workspace.id, context.user.id);
+    const wallet = await readBrandWallet(context.workspace.id, context.user);
     if (wallet.plan !== "max")
       throw new PlatformError(
         402,

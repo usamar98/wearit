@@ -6,7 +6,7 @@ import {
   SetupNote,
   pageUser,
 } from "@/lib/platform/account-ui";
-import { userDb } from "@/lib/platform/server";
+import { isAdmin, userDb } from "@/lib/platform/server";
 export const metadata = { ...PrivateMetadata, title: "Your account" };
 export const dynamic = "force-dynamic";
 export default async function Account() {
@@ -31,6 +31,7 @@ export default async function Account() {
       title={data?.display_name || "Your profile"}
     >
       <AccountNav />
+      {isAdmin(user) && <Link className="button secondary" href="/admin">Open administration</Link>}
       <section className="member-panel">
         <h2>Personal details</h2>
         <p>{user.email}</p>

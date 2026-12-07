@@ -30,9 +30,11 @@ type Props = {
   extended?: boolean;
   canExport?: boolean;
   aiCopy?: boolean;
+  complimentary?: boolean;
   sampleKey?: string;
 };
 export default function BrandEditor({
+  complimentary = false,
   workspace = "",
   campaign,
   name,
@@ -599,7 +601,7 @@ export default function BrandEditor({
                 disabled={busy}
                 onClick={() => run(suggestCopy)}
               >
-                Suggest campaign copy · 1 research credit
+                Suggest campaign copy · {complimentary ? "Complimentary" : "1 research credit"}
               </button>
             )}
             {(["copy", "script", "hooks", "variations"] as const).map(

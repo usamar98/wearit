@@ -55,6 +55,11 @@ export async function reserveCredit(input: {
     p_promo: process.env.FREE_TRYON_ENABLED === "true",
   });
   if (error) {
+    if (error.message.includes("test allowance exhausted"))
+      throw new PlatformError(
+        429,
+        "Your complimentary allowance for this feature renews on the first of next month (UTC).",
+      );
     if (error.message.includes("insufficient"))
       throw new PlatformError(
         402,

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { sameOrigin } from "./origin";
 import { applicationOrigin } from "../seo/environment";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type User } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
@@ -109,9 +109,19 @@ export function verifyOrigin(request: Request) {
   if (origin && !sameOrigin(request))
     throw new PlatformError(403, "This form must be submitted from WearBrief.");
 }
-export function isAdmin(id: string) {
-  return (process.env.ADMIN_USER_IDS || "")
+type VerifiedAccount = Pick<User, "app_metadata" | "email_confirmed_at" | "is_anonymous">;
+
+function hasOperatorGrant(user: VerifiedAccount, key: "wearbrief_admin" | "wearbrief_test_access") {
+  return Boolean(user.email_confirmed_at) && !user.is_anonymous && user.app_metadata?.[key] === true;
+}
+
+export function hasTestAccess(user: VerifiedAccount) {
+  return hasOperatorGrant(user, "wearbrief_test_access");
+}
+
+export function isAdmin(user: VerifiedAccount & Pick<User, "id">) {
+  return hasOperatorGrant(user, "wearbrief_admin") || (process.env.ADMIN_USER_IDS || "")
     .split(",")
     .map((item) => item.trim())
-    .includes(id);
+    .includes(user.id);
 }

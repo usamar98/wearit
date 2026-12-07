@@ -149,7 +149,7 @@ export default async function BrandWorkspace({
     .select("*", { count: "exact" })
     .eq("workspace_id", id);
   const [wallet, k, p, a, c, j, s] = await Promise.all([
-    readBrandWallet(id, user.id),
+    readBrandWallet(id, user),
     db.from("brand_kits").select("data").eq("workspace_id", id).maybeSingle(),
     db
       .from("brand_products")
@@ -358,8 +358,10 @@ export default async function BrandWorkspace({
               </div>
               <div className="brand-stats">
                 {[
-                  [wallet.generation, "Generation credits"],
-                  [wallet.research, "Research credits"],
+                  ...(wallet.complimentary ? [["Complimentary", "Admin testing"]] : [
+                    [wallet.generation, "Generation credits"],
+                    [wallet.research, "Research credits"],
+                  ]),
                   [p.count, "Products"],
                   [s.count, "Saved ads"],
                 ].map(([n, l]) => (
@@ -437,6 +439,7 @@ export default async function BrandWorkspace({
           ) : null}
           {view.startsWith("intelligence") && (
             <AdRadar
+              complimentary={wallet.complimentary}
               initialQuery={get("q").slice(0, 100)}
               initialCountry={get("country")}
               workspaceId={id}
@@ -529,6 +532,7 @@ export default async function BrandWorkspace({
                 </div>
                 <h2>{campaign.name}</h2>
                 <BrandEditor
+                  complimentary={wallet.complimentary}
                   key={campaign.id + view}
                   workspace={id}
                   campaign={campaign.id}
@@ -557,18 +561,18 @@ export default async function BrandWorkspace({
             ))}
           {view === "billing" && (
             <>
-              <p>
+              {wallet.complimentary ? <p>Admin testing includes Brand Max features at no charge. Provider limits apply.</p> : <p>
                 {wallet.offer ? businessOffer(wallet.offer).name : wallet.plan ? "Brand " + wallet.plan : "Free workspace"} ·{" "}
                 {wallet.generation} generation credits · {wallet.research}{" "}
                 research credits
                 {wallet.expiresAt
                   ? " · Access through " + wallet.expiresAt.slice(0, 10)
                   : ""}
-              </p>
-              {role !== "owner" ? <p>Only the workspace owner can purchase a plan.</p>
+              </p>}
+              {!wallet.complimentary && (role !== "owner" ? <p>Only the workspace owner can purchase a plan.</p>
                 : !checkout.allowed ? <p>Checkout is currently unavailable for this workspace.</p>
-                : !checkout.live ? <p>Test checkout is enabled for this workspace.</p> : null}
-              <BusinessPricing checkout={{ workspaceId: id, owner: role === "owner", activeOffer: wallet.offer, ...checkout }} />
+                : !checkout.live ? <p>Test checkout is enabled for this workspace.</p> : null)}
+              {!wallet.complimentary && <BusinessPricing checkout={{ workspaceId: id, owner: role === "owner", activeOffer: wallet.offer, ...checkout }} />}
               <h2>Purchase history</h2>
               {wallet.purchases.length ? (
                 wallet.purchases.map((p) => (

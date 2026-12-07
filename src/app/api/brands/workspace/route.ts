@@ -190,7 +190,7 @@ export async function POST(req: Request) {
         );
     }
     if (input.action === "export") {
-      const wallet = await readBrandWallet(workspaceId, user.id);
+      const wallet = await readBrandWallet(workspaceId, user);
       if (!wallet.plan || (input.format === "zip" && wallet.plan === "starter"))
         throw new PlatformError(
           403,
@@ -288,7 +288,7 @@ export async function POST(req: Request) {
           "A carousel requires at least three cards.",
         );
       if (input.approved || design.cards.length > 1 || design.videoIds.length) {
-        const wallet = await readBrandWallet(input.workspace, user.id);
+        const wallet = await readBrandWallet(input.workspace, user);
         if (input.approved && !wallet.plan)
           throw new PlatformError(
             403,

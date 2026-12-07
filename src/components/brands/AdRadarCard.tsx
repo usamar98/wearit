@@ -26,6 +26,7 @@ export const observedDate = (v: string | null) =>
 export function AdRadarCard({
   refData: r,
   workspaceId,
+  researchCost,
   busy,
   ai,
   live,
@@ -36,6 +37,7 @@ export function AdRadarCard({
 }: {
   refData: RadarReference;
   workspaceId: string;
+  researchCost: string;
   busy: boolean;
   ai: boolean;
   live: boolean;
@@ -142,7 +144,7 @@ export function AdRadarCard({
             disabled={busy || !live}
             onClick={() => actions.refresh(r)}
           >
-            Retrieve details · 1 credit
+            Retrieve details · {researchCost}
           </button>
         )}
       </div>
@@ -184,7 +186,7 @@ export function AdRadarCard({
           disabled={busy}
           onClick={() => actions.analyze(r, "ai")}
         >
-          Analyze source text with AI · 1 credit
+          Analyze source text with AI · {researchCost}
         </button>
       )}
       <details className={css.disclosure}>

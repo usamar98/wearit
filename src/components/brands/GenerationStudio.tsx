@@ -46,6 +46,7 @@ type History = {
   quotes: StudioQuote[];
   jobs: PublicJob[];
   generationCredits?: number;
+  complimentary?: boolean;
 };
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...options });
@@ -493,8 +494,8 @@ export default function GenerationStudio({
             {quote ? (
               <>
                 <strong>
-                  {quote.credits ?? "—"} generation{" "}
-                  {quote.credits === 1 ? "credit" : "credits"}
+                  {history.complimentary ? "Complimentary admin test" :
+                    `${quote.credits ?? "—"} generation ${quote.credits === 1 ? "credit" : "credits"}`}
                 </strong>
                 <span>
                   1 {video ? "five-second film" : "image"} · Estimated provider
@@ -518,7 +519,7 @@ export default function GenerationStudio({
             )}
           </div>
           {quote?.reason && <p>{quote.reason}</p>}
-          {history.generationCredits !== undefined && (
+          {!history.complimentary && history.generationCredits !== undefined && (
             <p className={styles.hint}>
               Workspace balance · {history.generationCredits} generation credits
             </p>
@@ -527,8 +528,8 @@ export default function GenerationStudio({
             <div className={styles.checks} key={modelKey}>
               <label>
                 <input type="checkbox" name="rights" required />I have
-                permission to send these images to fal for this generation and
-                spend the credits shown.
+                permission to send these images to fal for this generation
+                {history.complimentary ? "." : " and spend the credits shown."}
               </label>
               {quote.premium && (
                 <label>

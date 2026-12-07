@@ -1,5 +1,6 @@
 import {brandBillingLive} from "./billing-mode";
-import { adminDb, PlatformError } from "@/lib/platform/server";
+import type { User } from "@supabase/supabase-js";
+import { adminDb, hasTestAccess, PlatformError } from "@/lib/platform/server";
 import { falBudget } from "./test-budget";
 import { brandPlanIds, type BrandPlan, type BusinessOfferId } from "./plans";
 import { brandGrowth, completeBrandGrowth } from "@/lib/growth/brands";
@@ -87,8 +88,9 @@ export async function brandWorkspaceAccess(
     role: data.role as "owner" | "editor" | "viewer",
   };
 }
-export async function readBrandWallet(workspaceId: string, userId: string) {
-  const { ownerId, role } = await brandWorkspaceAccess(workspaceId, userId);
+export async function readBrandWallet(workspaceId: string, user: User) {
+  const { ownerId, role } = await brandWorkspaceAccess(workspaceId, user.id);
+  const complimentary = role === "owner" && ownerId === user.id && hasTestAccess(user);
   const db = adminDb(), live = brandBillingLive();
   // Selecting the stored row also works while an existing project awaits migration.
   // Only the explicit purchase fields below are returned to the dashboard.
@@ -127,10 +129,11 @@ export async function readBrandWallet(workspaceId: string, userId: string) {
   return {
     generation: valid.reduce((n, p) => n + p.generation, 0),
     research: valid.reduce((n, p) => n + p.research, 0),
-    plan: best?.plan ?? (null as BrandPlan | null),
+    complimentary,
+    plan: complimentary ? "max" as const : best?.plan ?? (null as BrandPlan | null),
     offer: membership?.offer ?? null,
     expiresAt: displayed?.offer === "lifetime" ? null : displayed?.expires_at ?? null,
-    workspaceLimit: Math.max(1, ...valid.map((p) => p.workspace_limit)),
+    workspaceLimit: Math.max(complimentary ? 10 : 1, ...valid.map((p) => p.workspace_limit)),
     purchases: role === "owner" ? purchases : [],
   };
 }

@@ -51,7 +51,7 @@ const money = (n: number) =>
   }).format(n);
 export default async function GrowthReport() {
   const user = await pageUser("/admin/growth");
-  if (!user || !isAdmin(user.id)) notFound();
+  if (!user || !isAdmin(user)) notFound();
   const db = adminDb();
   const [{ data, error }, invoiceResult,brandResult] = await Promise.all([
     db.rpc("wearit_growth_report"),

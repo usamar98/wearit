@@ -108,6 +108,39 @@ async function reserve({ user, wid }, key, overrides = {}) {
 }
 const settle = (j, state, cost = null) =>
   one("select brand_settle_job($1,$2,'{}',$3)", [j, state, cost]);
+test("complimentary testing covers only the verified owner's own jobs and keeps provider budgets and paid balances intact", async () => {
+  const owner = await account();
+  const editor = await account();
+  const enable = "update auth.users set raw_app_meta_data = '{\"wearbrief_test_access\":true}', email_confirmed_at = now(), email = $2 where id = $1";
+  await db.query(enable, [owner.user, "brand-tester@example.test"]);
+  await db.query("insert into brand_members values ($1,$2,'editor'),($3,$4,'editor')",
+    [owner.wid, editor.user, editor.wid, owner.user]);
+  const max = { minimum: "max" };
+  await assert.rejects(reserve({ wid: owner.wid, user: editor.user }, "borrow-owner-access", max), /qualifying active brand plan/);
+  await assert.rejects(reserve({ wid: editor.wid, user: owner.user }, "use-in-another-workspace", max), /qualifying active brand plan/);
+  await assert.rejects(reserve(owner, "sponsored-ceiling", { ...max, ceiling: 1 }), /Provider spending ceiling/);
+  await assert.rejects(reserve(owner, "sponsored-balance", { ...max, balance: 100 }), /Verify provider balance/);
+  const generation = await reserve(owner, "sponsored-photo", max);
+  assert.equal((await reserve(owner, "sponsored-photo", max)).job.id, generation.job.id);
+  await assert.rejects(reserve(owner, "sponsored-busy", { ...max, concurrency: 1 }), /Concurrent job limit/);
+  await settle(generation.job.id, "completed", 31000);
+  await assert.rejects(reserve(owner, "sponsored-daily", { ...max, daily: 1 }), /Daily usage limit/);
+  const billing = await one("select actual_micros, (select count(*)::int from brand_credit_ledger where job_id=$1) as entries from brand_jobs where id=$1", [generation.job.id]);
+  assert.equal(Number(billing.actual_micros), 31000);
+  assert.equal(billing.entries, 0);
+  assert.equal((await one("select count(*)::int as n from brand_entitlements where owner_id=$1", [owner.user])).n, 0);
+
+  const purchase = await order(owner, { plan: "max" });
+  await grant(purchase);
+  const radar = await reserve(owner, "sponsored-radar", { ...max, provider: "scrapecreators", kind: "research" });
+  await settle(radar.job.id, "failed");
+  assert.equal((await one("select research from brand_entitlements where id=$1", [purchase])).research, 5);
+  await one("select brand_create_workspace($1,'Second workspace',true)", [owner.user]);
+  await db.query("update auth.users set raw_app_meta_data='{}' where id=$1", [owner.user]);
+  await assert.rejects(one("select brand_create_workspace($1,'Third workspace',true)", [owner.user]), /Workspace limit/);
+  await reserve(owner, "paid-after-revocation", max);
+  assert.equal((await one("select generation from brand_entitlements where id=$1", [purchase])).generation, 2);
+});
 test("an order grants one year once, with separate balances, and refunds cannot resurrect spendable units", async () => {
   const a = await account(),
     id = await order(a),

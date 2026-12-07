@@ -180,10 +180,19 @@ test("H: a test checkout, unpaid notification and two signed paid deliveries pro
     assert.equal(out.status, 200);
   }
   await deliver(false);
-  assert.equal((await readBrandWallet(workspace, alice)).generation, 0);
+  const owner = { id: alice, app_metadata: {} };
+  const free = await readBrandWallet(workspace, owner);
+  assert.equal(free.generation, 0);
+  assert.equal(free.plan, null);
+  const tester = { ...owner, email_confirmed_at: new Date().toISOString(), app_metadata: { wearbrief_test_access: true } };
+  const testWallet = await readBrandWallet(workspace, tester);
+  assert.equal(testWallet.plan, "max");
+  assert.equal(testWallet.complimentary, true);
+  assert.equal(testWallet.purchases.length, 0);
+  assert.equal((await readBrandWallet(workspace, { ...tester, id: randomUUID() })).complimentary, false);
   await deliver(true);
   await deliver(true);
-  const wallet = await readBrandWallet(workspace, alice);
+  const wallet = await readBrandWallet(workspace, owner);
   assert.deepEqual(
     [wallet.generation, wallet.research, wallet.purchases.length],
     [150, 100, 1],

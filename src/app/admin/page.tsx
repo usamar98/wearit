@@ -16,7 +16,7 @@ export default async function Admin({
   searchParams: Promise<{ notice?: string }>;
 }) {
   const user = await pageUser("/admin");
-  if (!user || !isAdmin(user.id)) notFound();
+  if (!user || !isAdmin(user)) notFound();
   const db = adminDb(),
     [metrics, settings, failures, reports, campaign] = await Promise.all([
       db.rpc("wearit_admin_metrics"),

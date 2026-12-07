@@ -15,6 +15,7 @@ import css from "./AdRadar.module.css";
 
 type Props = {
   workspaceId: string;
+  complimentary?: boolean;
   view: "ads" | "saved" | "competitors";
   adId?: string;
   platform?: RadarPlatform;
@@ -106,6 +107,7 @@ function dashboardUrl(
 }
 function WorkspaceRadar(props: Props) {
   const { workspaceId, view, adId } = props;
+  const researchCost = props.complimentary ? "Complimentary" : "1 credit";
   const router = useRouter();
   const [data, setData] = useState(empty),
     [loading, setLoading] = useState(!!workspaceId);
@@ -456,8 +458,8 @@ function WorkspaceRadar(props: Props) {
             {busy
               ? "Working…"
               : isLookup
-                ? "Find pages · 1 credit"
-                : "Search ads · 1 credit"}
+                ? `Find pages · ${researchCost}`
+                : `Search ads · ${researchCost}`}
           </button>
         </form>
       )}
@@ -533,7 +535,7 @@ function WorkspaceRadar(props: Props) {
                 <button disabled={busy}>
                   {view === "competitors"
                     ? "Watch this page"
-                    : "Search this advertiser · 1 credit"}
+                    : `Search this advertiser · ${researchCost}`}
                 </button>
               </form>
             </article>
@@ -584,7 +586,7 @@ function WorkspaceRadar(props: Props) {
                       })
                     }
                   >
-                    Refresh snapshot · 1 credit
+                    Refresh snapshot · {researchCost}
                   </button>
                   <button
                     disabled={busy}
@@ -710,6 +712,7 @@ function WorkspaceRadar(props: Props) {
           .filter((r) => !board || r.collection === board)
           .map((r) => (
             <AdRadarCard
+              researchCost={researchCost}
               key={r.id}
               refData={r}
               workspaceId={workspaceId}
@@ -759,7 +762,7 @@ function WorkspaceRadar(props: Props) {
             })
           }
         >
-          Load next page · 1 credit
+          Load next page · {researchCost}
         </button>
       )}
       {view === "saved" && data.nextBefore && (
