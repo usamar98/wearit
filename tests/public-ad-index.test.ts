@@ -25,10 +25,18 @@ test("archived creatives have unique source IDs, evidence and specific markets",
     for (const market of record.markets) assert.ok(market !== "ALL" && Object.hasOwn(publicMarkets, market));
     assert.match(record.evidence, /^(?:shorts$|instream$|https:\/\/)/);
   }
+});
+
+test("the featured shelf selects one published creative per platform", () => {
   const featured = featuredPublicAds();
-  assert.equal(featured.length, 3);
+  assert.deepEqual(featured.map(ad => [ad.platform, ad.media?.kind]), [
+    ["Meta", "image"], ["TikTok", "video"], ["YouTube", "youtube"],
+  ]);
   assert.equal(new Set(featured.map(ad => ad.advertiser)).size, 3);
-  assert.ok(featured.every(ad => ad.provenance === "archive" && ad.media?.kind === "youtube"));
+  assert.ok(featured.every(ad => ad.provenance === "archive"));
+  const [marame] = searchPublicAdIndex("Marame jumper", "GB");
+  assert.equal(featured[0].id, marame.id);
+  assert.deepEqual(searchPublicAdIndex("Marame", "US"), []);
 });
 
 test("TikTok campaign previews use the platform's published videos and documented markets", () => {
@@ -50,5 +58,7 @@ test("every archived campaign can be kept in the public ad notebook", () => {
     assert.equal(publicAdRecord(campaign.source)?.href, campaign.source);
   }
   assert.equal(publicAdRecord("https://ads.tiktok.com/business/unknown"), null);
+  assert.equal(publicAdRecord("https://example.com/cases/marame"), null);
+  assert.equal(publicAdRecord("https://www.fundalmedia.dk/cases/marame/?ref=homepage")?.label, "Marame Meta campaign");
   assert.equal(publicAdRecord("https://adlibrary.api.bingads.microsoft.com/api/v1/Ads/2345")?.label, "Microsoft ad 2345");
 });

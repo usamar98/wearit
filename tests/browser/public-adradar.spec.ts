@@ -14,7 +14,14 @@ test("keyword and market load image and playable video ads inline on the homepag
   });
   await page.goto("/");
   const section = page.locator("#adradar");
-  await expect(section.getByRole("list", { name: "Featured advertisements" }).getByRole("listitem")).toHaveCount(3);
+  const featured = section.getByRole("list", { name: "Featured advertisements" });
+  const cards = featured.getByRole("listitem");
+  await expect(cards).toHaveCount(3);
+  for (const platform of ["YouTube", "TikTok", "Meta"]) {
+    const card = cards.filter({ has: page.getByText(platform, { exact: true }) });
+    await expect(card.getByText(platform, { exact: true })).toBeVisible();
+    await expect(card.getByText("Campaign archive", { exact: true })).toBeVisible();
+  }
   const form = section.getByRole("form", { name: "Public ad search" });
   await form.getByLabel("Brand or product keyword").fill("silk & satin");
   await form.getByRole("combobox", { name: "Market", exact: true }).selectOption("DE");

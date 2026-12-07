@@ -1,5 +1,5 @@
 import records from "./public-ad-records.json";
-import socialRecords from "./public-social-ad-records.json";
+import { socialCampaigns } from "./public-social-ad-records";
 import type { PublicAdCreative } from "./public-ad-types";
 import type { PublicMarket } from "./public-radar";
 
@@ -31,13 +31,13 @@ function indexEntry(ad: PublicAdCreative, markets: string[], tags: string) {
 
 const index = [
   ...records.map(record => indexEntry(creative(record), record.markets, record.tags)),
-  ...socialRecords.map(record => indexEntry({
-    id: "tiktok:" + record.id,
+  ...socialCampaigns.map(record => indexEntry({
+    id: record.id,
     advertiser: record.advertiser,
     copy: record.caption,
-    platform: "TikTok",
+    platform: record.platform,
     source: record.source,
-    media: { kind: "video", url: record.video },
+    media: record.media,
     provenance: "archive",
   }, record.markets, record.tags)),
 ];
@@ -54,5 +54,8 @@ export function searchPublicAdIndex(query: string, country: PublicMarket): Publi
 }
 
 export function featuredPublicAds(): PublicAdCreative[] {
-  return records.slice(0, 3).map(creative);
+  return ["Meta", "TikTok", "YouTube"].flatMap(platform => {
+    const entry = index.find(({ ad }) => ad.platform === platform && ad.media);
+    return entry ? [entry.ad] : [];
+  });
 }

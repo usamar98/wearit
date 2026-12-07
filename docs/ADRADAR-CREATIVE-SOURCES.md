@@ -1,6 +1,10 @@
 # AdRadar public campaign archive
 
-WearIt's archive contains a selection of real fashion advertising videos. It stores advertiser names, editorial captions, search terms, documented markets and references to the original media. YouTube films play through the embedded player. TikTok campaign previews stream directly from TikTok's media host. The collection was checked on December 7, 2026. “Archive” describes a previously published creative. Current delivery and advertising spend require separate evidence.
+WearIt's archive contains a selection of published fashion advertising images and videos. The homepage features one creative each from Meta, TikTok and YouTube. Featured cards use the archive and require no paid search. Each links to the public source for its original media and documented market. “Archive” describes a previously published creative. Current delivery and advertising spend require separate evidence.
+
+## Meta campaigns
+
+Marame's UK campaign pairs a fine-knit crewneck jumper with tapered chinos. The agency identifies the original portrait image as an ad run on Meta and publishes it in its case study. WearIt displays that image directly from the agency's site. [Fundal Media campaign and creative](https://www.fundalmedia.dk/cases/marame)
 
 ## TikTok campaigns
 

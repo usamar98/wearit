@@ -1,5 +1,5 @@
 import { externalId, radarCountries } from "./radar";
-import socialCampaigns from "./public-social-ad-records.json";
+import { socialCampaigns } from "./public-social-ad-records";
 
 export const publicMarkets = radarCountries;
 export type PublicMarket = keyof typeof publicMarkets;
@@ -31,9 +31,10 @@ export function publicAdRecord(input: string) {
     const id = externalId(url.searchParams.get("ad_id"));
     if (id) return { label: "TikTok ad " + id, href: "https://library.tiktok.com/ads/detail/?ad_id=" + id };
   }
-  if (url.hostname === "ads.tiktok.com") {
-    const campaign = socialCampaigns.find(record => new URL(record.source).pathname === path);
-    if (campaign) return { label: campaign.advertiser + " TikTok campaign", href: campaign.source };
-  }
+  const campaign = socialCampaigns.find(record => {
+    const source = new URL(record.source);
+    return source.origin === url.origin && source.pathname === path;
+  });
+  if (campaign) return { label: `${campaign.advertiser} ${campaign.platform} campaign`, href: campaign.source };
   return null;
 }
