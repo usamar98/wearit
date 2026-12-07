@@ -88,7 +88,7 @@
   position: absolute;
   z-index: 5;
   left: 1rem;
-  top: .75rem;
+  top: var(--header-clearance);
   padding: .7rem 1rem;
   background: #111;
   color: #fff;
@@ -105,9 +105,14 @@
 }
 
 @media (min-width: 992px) and (min-height: 520px) and (prefers-reduced-motion: no-preference) {
+  .sequence { --scroll-length: 565svh; }
+  /* Reserve the final height before the browser lands on a section URL. */
+  @media (scripting: enabled) {
+    .sequence:not([data-presentation]) { height: var(--scroll-length); }
+  }
   .sequence[data-presentation="pinned"] {
     height: 565vh;
-    height: 565svh;
+    height: var(--scroll-length);
     --open: 0;
     --actions-opacity: 0;
     --demo-opacity: 0;

@@ -19,6 +19,9 @@
   --accent: var(--mono-950);
   --serif: var(--wearit-serif), Georgia, serif;
   --sans: var(--wearit-sans), Arial, sans-serif;
+  --header-top: max(12px, env(safe-area-inset-top, 0px));
+  --header-height: 64px;
+  --header-clearance: calc(var(--header-top) + var(--header-height) + 12px);
   color-scheme: light;
 }
 * {
@@ -26,6 +29,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scroll-padding-block-start: var(--header-clearance);
 }
 body {
   margin: 0;
@@ -120,7 +124,6 @@ small {
   font-size: 0.8125rem;
 }
 .wrap,
-.masthead-inner,
 .page-shell {
   width: min(100% - clamp(2.4rem, 7.9vw, 8.5rem), 1536px);
   margin-inline: auto;
@@ -186,7 +189,7 @@ small {
   padding-bottom: 2px;
 }
 .skip-link {
-  position: absolute;
+  position: fixed;
   left: 8px;
   top: -100px;
   background: white;
@@ -218,18 +221,35 @@ small {
   background: var(--mono-400);
   margin-inline: 0.18rem;
 }
-.masthead {
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-  position: relative;
-  z-index: 5;
+.pill-header {
+  position: sticky;
+  top: var(--header-top);
+  z-index: 24;
+  width: min(calc(100% - clamp(16px, 5vw, 64px)), 78rem);
+  margin: var(--header-top) auto 12px;
+  border: 1px solid var(--header-border, var(--mono-200));
+  border-radius: 999px;
+  background: var(--header-background, var(--paper));
+  box-shadow: 0 2px 5px #1111110d, 0 8px 24px -10px #11111140;
 }
-.masthead-inner {
-  height: 77px;
+.pill-row {
+  min-height: calc(var(--header-height) - 2px);
+  padding-inline: clamp(16px, 2.4vw, 34px) clamp(10px, 1.4vw, 20px);
   display: flex;
-  gap: 2.5rem;
+  gap: clamp(12px, 2vw, 30px);
   align-items: center;
   justify-content: space-between;
+}
+.pill-menu {
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto auto;
+  width: min(100%, 22rem);
+  max-height: calc(100dvh - var(--header-clearance) - var(--menu-bottom-gap, 12px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--header-border, var(--mono-200));
+  border-radius: 20px;
+  box-shadow: 0 12px 30px -12px #11111148;
 }
 .wordmark {
   font-family: var(--serif);
@@ -872,9 +892,6 @@ small {
   padding: 1rem 0;
 }
 @media (max-width: 1000px) {
-  .masthead-inner {
-    gap: 1rem;
-  }
   .desktop-nav {
     gap: 1rem;
   }
@@ -892,9 +909,36 @@ small {
     font-size: 0.76rem;
   }
 }
+@media (max-width: 960px) {
+  .desktop-nav {
+    display: none;
+  }
+  .menu-toggle {
+    display: grid;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .header-actions .mobile-for-brands { display: inline-flex; align-items:center; min-height:44px; font-size:.82rem; font-weight:700; white-space: nowrap; }
+  .mobile-menu {
+    display: grid;
+    background: var(--paper);
+    padding: .5rem 1rem;
+  }
+  .mobile-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: .3rem;
+  }
+}
 @media (max-width: 760px) {
+  :root {
+    --header-top: max(8px, env(safe-area-inset-top, 0px));
+    --header-height: 56px;
+  }
+  .masthead { --menu-bottom-gap: 64px; }
+  .saved-link { display: none; }
   .wrap,
-  .masthead-inner,
   .page-shell {
     width: calc(100% - 2rem);
   }
@@ -903,38 +947,9 @@ small {
     min-height: 28px;
     gap: 0.48rem;
   }
-  .masthead-inner {
-    height: 62px;
-  }
-  .wordmark {
-    font-size: 2.4rem;
-  }
-  .header-actions {
-    gap: 0.7rem;
-  }
-  .account-link {
-    padding: 0.4rem 0.7rem;
-  }
-  .desktop-nav,
-  .saved-link {
-    display: none;
-  }
-  .menu-toggle {
-    display: grid;
-  }
-  .header-actions .mobile-for-brands { display: inline-flex; align-items:center; min-height:44px; font-size:.82rem; font-weight:700; }
-  .mobile-menu {
-    display: grid;
-    position: absolute;
-    inset: 100% 0 auto;
-    background: var(--paper);
-    padding: 0.4rem 1rem 1rem;
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 8px 12px #1c1c1c0d;
-  }
-  .mobile-menu a {
-    padding: 0.55rem 0.3rem;
-  }
+  .wordmark { font-size: 2.4rem; }
+  .header-actions { gap: 0.7rem; }
+  .account-link { padding: 0.4rem 0.7rem; }
   .bottom-nav {
     position: fixed;
     z-index: 8;
@@ -1059,7 +1074,8 @@ small {
   }
 }
 @media (max-width: 370px) {
-  .masthead-inner,
+  .masthead .wordmark { font-size: 2.05rem; }
+  .pill-row,
   .header-actions {
     gap: .5rem;
   }

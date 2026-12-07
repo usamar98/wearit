@@ -45,8 +45,8 @@ export function HomeHeader({ mark, path, links, signedIn }: {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className={styles.masthead}>
-        <div className={styles.mastInner}>
+      <header className={`pill-header ${styles.masthead}`}>
+        <div className={`pill-row ${styles.mastInner}`}>
           {mark}
           <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
             {links.map((link) => (
@@ -77,7 +77,7 @@ export function HomeHeader({ mark, path, links, signedIn }: {
               <summary aria-label={open ? "Close menu" : "Open menu"}>
                 {open ? <X size={22} /> : <Menu size={22} />}
               </summary>
-              <nav aria-label="More navigation">
+              <nav aria-label="More navigation" className="pill-menu">
                 {links.map((link) => (
                   <Link
                     href={link.href}

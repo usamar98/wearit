@@ -1,27 +1,18 @@
-.masthead,
 .footer,
 .closing {
   background: var(--mono-950);
   color: var(--mono-0);
 }
 .masthead {
-  position: relative;
-  z-index: 12;
+  --header-background: var(--mono-950);
+  --header-border: var(--mono-800);
+  color: var(--mono-0);
 }
-.mastInner,
 .footerTop,
 .footerBase,
 .closingInner {
   width: min(91%, 1440px);
   margin-inline: auto;
-}
-.mastInner {
-  min-height: 76px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  border-bottom: 1px solid var(--mono-800);
 }
 .mastInner :global(.wordmark),
 .footerTop :global(.wordmark) {
@@ -294,10 +285,6 @@
   padding: 14px;
 }
 @media (max-width: 900px) {
-  .mastInner {
-    min-height: 65px;
-    gap: 15px;
-  }
   .desktopLinks {
     gap: 17px;
   }
@@ -315,9 +302,6 @@
   .desktopLinks,
   .personalLink {
     display: none;
-  }
-  .mastInner {
-    width: 90%;
   }
   .mastInner :global(.wordmark) {
     font-size: clamp(34px, 10.5vw, 40px);
@@ -337,14 +321,9 @@
     place-items: center;
   }
   .menu nav {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
     background: var(--mono-900);
     color: var(--mono-0);
-    box-shadow: 0 12px 20px #0002;
-    padding: 10px 5% 18px;
+    padding: 8px 18px;
   }
   .menu nav a {
     display: flex;
@@ -354,6 +333,7 @@
     min-height: 45px;
     font-size: 15px;
   }
+  .menu nav a:last-child { border-bottom: 0; }
 }
 @media (max-width: 760px) {
   .personal :global(.editorial-hero) {

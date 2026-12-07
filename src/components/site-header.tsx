@@ -128,8 +128,8 @@ export function SiteHeader({
           {demo ? "Explore the fitting demo" : campaign.secondary}
         </Link>
       </div>}
-      <header className="masthead">
-        <div className="masthead-inner">
+      <header className="pill-header masthead">
+        <div className="pill-row">
           <Wordmark />
           <nav className="desktop-nav" aria-label="Main navigation">
             {links.map((n) => (
@@ -172,7 +172,7 @@ export function SiteHeader({
         {expanded && (
           <nav
             id="mobile-menu"
-            className="mobile-menu"
+            className="pill-menu mobile-menu"
             aria-label="More navigation"
           >
             {[
