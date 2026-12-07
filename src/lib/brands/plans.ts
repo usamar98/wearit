@@ -1,3 +1,4 @@
+import {brandBillingLive} from "./billing-mode";
 export const brandPlanIds = ["starter", "pro", "max"] as const;
 export type BrandPlan = (typeof brandPlanIds)[number];
 
@@ -45,7 +46,7 @@ export function brandPlan(id: BrandPlan) {
     generation: value(prefix + "GENERATION_CREDITS", base.generation),
     research: value(prefix + "RESEARCH_CREDITS", base.research),
     workspaceLimit: value(prefix + "WORKSPACES", base.workspaceLimit, 100),
-    priceId: process.env["STRIPE_BRAND_" + id.toUpperCase() + "_PRICE_ID"],
+    priceId: process.env[(brandBillingLive()?"STRIPE_BRAND_LIVE_":"STRIPE_BRAND_") + id.toUpperCase() + "_PRICE_ID"],
   };
 }
 export function brandPlans() {

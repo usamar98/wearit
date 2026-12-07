@@ -117,6 +117,8 @@ export type StudioQuote = {
   maxOutputs: number;
 };
 export type PublicJob = {
+  approved?: boolean;
+  review?: GarmentReview | null;
   id: string;
   state: string;
   title: string;
@@ -127,3 +129,30 @@ export type PublicJob = {
   createdAt: string;
   statusDetail: string | null;
 };
+
+export const reviewCategories = [
+  "Color",
+  "Pattern or logo",
+  "Fabric or texture",
+  "Buttons, seams or zippers",
+  "Shape or fit",
+  "Other",
+] as const;
+export type GarmentReview = {
+  id: string;
+  status: "open" | "resolved";
+  category: (typeof reviewCategories)[number];
+  note: string;
+  reportedAt: string;
+};
+export const outputReviewCommand = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("approve") }).strict(),
+  z.object({ action: z.literal("resolve"), reviewId: z.uuid() }).strict(),
+  z
+    .object({
+      action: z.literal("flag"),
+      category: z.enum(reviewCategories),
+      note: z.string().trim().max(500).default(""),
+    })
+    .strict(),
+]);

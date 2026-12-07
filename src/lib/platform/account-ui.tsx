@@ -62,19 +62,20 @@ export function LoginForm({
   query: Record<string, string | string[] | undefined>;
 }) {
   const next = safeNext(query.next);
+  const business = /^\/brands(?:[/?]|$)/.test(next);
   const configured = authConfigured();
   const recovery = query.mode === "reset" && !signup;
   const action = signup ? "signup" : recovery ? "reset" : "login";
   const heading = signup
-    ? "Create your account"
+    ? business ? "Create your brand account" : "Create your account"
     : recovery
       ? "Reset your password"
-      : "Welcome back";
+      : business ? "Sign in to your brand workspace" : "Welcome back";
   return (
-    <AccountShell label="Your WearIt account" title={heading}>
+    <AccountShell label={business ? "WearIt for Brands" : "Your WearIt account"} title={heading}>
       <section className="member-panel">
         <p>
-          {signup
+          {business && !recovery ? "Start with one garment photo. Save products, research ads and create a campaign for your brand." : signup
             ? "Keep your shopping finds, fitting-room previews, and occasion edits in one place."
             : recovery
               ? "Enter the email you use for WearIt to receive a password reset link."
@@ -85,7 +86,7 @@ export function LoginForm({
             {query.notice}
           </p>
         )}
-        {!configured && <SetupNote />}
+        {!configured && (business ? <p className="member-note" role="status">Merchant accounts are awaiting configuration in this environment. <Link href="/brands/demo">Try the campaign editor and download a sample.</Link></p> : <SetupNote />)}
         <form className="member-form" action={`/auth/${action}`} method="post">
           <input type="hidden" name="next" value={next} />
           <label>
@@ -139,7 +140,7 @@ export function LoginForm({
             {signup ? "Already registered? Sign in" : "Create an account"}
           </Link>
           {!signup && (
-            <Link href={recovery ? "/login" : "/login?mode=reset"}>
+            <Link href={recovery ? "/login?next="+encodeURIComponent(next) : "/login?mode=reset&next="+encodeURIComponent(next)}>
               {recovery ? "Back to sign in" : "Forgot password?"}
             </Link>
           )}

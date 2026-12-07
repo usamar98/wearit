@@ -142,6 +142,7 @@
   isolation: isolate;
   background: #57584e;
 }
+.brand-demo-link {display:inline-flex;align-items:center;min-height:44px;text-underline-offset:4px;font-size:.86rem}
 .brand-hero-art > img {
   object-fit: cover;
   object-position: 50% 38%;

@@ -12,7 +12,7 @@ import {
 } from "../src/lib/brands/marketing.ts";
 
 test("the public brand index contains only authored pages, working image files and valid related links", () => {
-  assert.equal(brandPublicPaths.length, 24);
+  assert.equal(brandPublicPaths.length, 25);
   assert.equal(new Set(brandPublicPaths).size, brandPublicPaths.length);
   assert.equal(
     new Set(brandPublicPages.map((p) => p.title)).size,
@@ -93,7 +93,17 @@ test("business attribution needs a consented session, deduplicates asynchronous 
       referral: "creator",
       sessions: 1,
       test_purchases: 1,
+      live_purchases: 0,
     });
+    const liveKey = "c".repeat(64);
+    const recordLive = () => query("select brand_complete_live_purchase($1)", [liveKey]);
+    assert.equal(await recordLive(), false);
+    await query("select brand_record_growth($1,$2,'brand_checkout_started',$3)", [visitor, session, liveKey]);
+    assert.equal(await recordLive(), true);
+    assert.equal(await recordLive(), false);
+    const counts = (await report()).sources[0];
+    assert.equal(counts.test_purchases, 1);
+    assert.equal(counts.live_purchases, 1);
     await db.query("delete from growth_visitors where id=$1", [visitor]);
     assert.equal(await finish(), false);
     assert.deepEqual((await report()).sources, []);

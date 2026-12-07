@@ -93,7 +93,7 @@
   cursor: pointer;
   min-height: 42px;
 }
-.primary {
+.studio .primary {
   border: 1px solid #173629;
   background: #173629;
   color: white;
@@ -202,4 +202,16 @@
   .panel {
     padding: 1rem;
   }
+}
+.report {
+  width: 100%;
+}
+.report summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.report form {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
 }

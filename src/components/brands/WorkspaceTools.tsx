@@ -1,7 +1,17 @@
 "use client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  businessTypes,
+  firstOutputs,
+  outputLabels,
+  outputStudio,
+  resumeWorkspace,
+  saveWorkspace as save,
+  workspaceHref,
+} from "@/lib/brands/merchant-journey";
+import BrandQuickStart from "./BrandQuickStart";
 import {
   assetUrl,
   defaultBrief,
@@ -16,25 +26,6 @@ import {
   type Kit,
   type Product,
 } from "@/lib/brands/content";
-export function workspaceHref(
-  path: string,
-  workspace: string,
-  extras: Record<string, string> = {},
-) {
-  return (
-    "/brands/" + path + "?" + new URLSearchParams({ workspace, ...extras })
-  );
-}
-async function save(body: Record<string, unknown>) {
-  const response = await fetch("/api/brands/workspace", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Could not save.");
-  return data;
-}
 type Props = {
   workspace: string;
   view: string;
@@ -44,6 +35,8 @@ type Props = {
   campaigns: Campaign[];
   direction?: string;
   experiments?: string[];
+  returnTo?: string;
+  extended?: boolean;
 };
 export default function WorkspaceTools({
   workspace,
@@ -54,12 +47,15 @@ export default function WorkspaceTools({
   campaigns,
   direction = "",
   experiments = [],
+  returnTo = "/brands/dashboard",
+  extended = false,
 }: Props) {
   const [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
     [product, setProduct] = useState<Product | null>(null),
     [step, setStep] = useState(1);
   const router = useRouter();
+  const workspaceKey = useRef("");
   async function submit(
     e: FormEvent<HTMLFormElement>,
     fn: (data: FormData) => Promise<void>,
@@ -90,19 +86,52 @@ export default function WorkspaceTools({
         className="brand-form"
         onSubmit={(e) =>
           submit(e, async (d) => {
-            const saved = await save({ action: "create", name: d.get("name") });
-            router.push(workspaceHref("dashboard", saved.id));
+            workspaceKey.current ||= crypto.randomUUID();
+            const saved = await save({
+              action: "create",
+              name: d.get("name"),
+              onboarding: {
+                key: workspaceKey.current,
+                businessType: d.get("businessType") || undefined,
+                output: d.get("firstOutput"),
+              },
+            });
+            router.push(resumeWorkspace(returnTo, saved.id));
           })
         }
       >
         <h2>Create a workspace</h2>
         <label>
           Brand or studio name
-          <input name="name" required maxLength={120} />
+          <input
+            name="name"
+            required
+            autoComplete="organization"
+            maxLength={100}
+          />
+        </label>
+        <label>
+          Business type (optional)
+          <select name="businessType">
+            <option value="">Choose later</option>
+            {businessTypes.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          What would you like to make first?
+          <select name="firstOutput" defaultValue="Static ad">
+            {firstOutputs.map((o) => (
+              <option key={o} value={o}>
+                {outputLabels[o]}
+              </option>
+            ))}
+          </select>
         </label>
         <p>
-          Your first workspace opens with zero provider credits. Additional
-          workspaces use the allowance on your founding package.
+          Create a private product and campaign draft for free. Photography and
+          video generation require credits and a separate confirmation.
         </p>
         <button disabled={busy} className="brand-primary">
           Create workspace
@@ -120,7 +149,9 @@ export default function WorkspaceTools({
               action: "kit",
               workspace,
               data: {
+                ...kit,
                 ...Object.fromEntries(d),
+                businessType: d.get("businessType") || undefined,
                 platforms: d.getAll("platforms"),
                 logo_id: d.get("logo_id") || null,
               },
@@ -164,6 +195,28 @@ export default function WorkspaceTools({
             <select name="font" defaultValue={kit.font}>
               {fonts.map((v) => (
                 <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Business type
+            <select name="businessType" defaultValue={kit.businessType || ""}>
+              <option value="">Choose later</option>
+              {businessTypes.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Preferred first output
+            <select
+              name="firstOutput"
+              defaultValue={kit.firstOutput || "Static ad"}
+            >
+              {firstOutputs.map((o) => (
+                <option key={o} value={o}>
+                  {outputLabels[o]}
+                </option>
               ))}
             </select>
           </label>
@@ -494,19 +547,14 @@ export default function WorkspaceTools({
   };
   if (!products.length)
     return (
-      <div className="brand-form">
-        <h2>Add the first garment</h2>
-        <p>
-          A campaign starts with a product you own. Save its details and a
-          photograph to create your first brief.
-        </p>
-        <a
-          className="brand-primary"
-          href={workspaceHref("products", workspace)}
-        >
-          Add a product
-        </a>
-      </div>
+      <BrandQuickStart
+        workspace={workspace}
+        kit={kit}
+        assets={assets}
+        direction={direction}
+        experiments={experiments}
+        extended={extended}
+      />
     );
   return (
     <>
@@ -543,17 +591,7 @@ export default function WorkspaceTools({
               product: raw.product,
               brief,
             });
-            const output = outputs[0];
-            const studio =
-              output === "Video"
-                ? "studio/video-ads"
-                : output === "Carousel"
-                  ? "studio/carousel-ads"
-                  : output === "Product photography" ||
-                      output === "Lifestyle" ||
-                      output === "Product demonstration"
-                    ? "studio/photography"
-                    : "studio/image-ads";
+            const studio = outputStudio(outputs[0] as Brief["outputs"][number]);
             router.push(
               workspaceHref(studio, workspace, {
                 campaign: saved.id,

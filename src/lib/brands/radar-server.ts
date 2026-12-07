@@ -255,6 +255,8 @@ export async function research(ctx: Context, raw: unknown, key: string) {
   } else {
     let unbilled = false;
     let reportCredits: number | null = null;
+    let issue = "The advertising service did not confirm a usable response.";
+    let httpStatus = 502;
     try {
       const response = await fetch(request.url, {
         method: request.method,
@@ -267,6 +269,23 @@ export async function research(ctx: Context, raw: unknown, key: string) {
           ...(request.body ? { "content-type": "application/json" } : {}),
         },
       });
+      if (!response.ok) {
+        if (response.status === 429) {
+          issue = "The advertising service has reached its request limit.";
+          httpStatus = 429;
+        } else if (response.status === 401 || response.status === 403) {
+          issue =
+            "The advertising service needs an account or permissions check.";
+          httpStatus = 503;
+        } else if (response.status === 402) {
+          issue =
+            "The advertising service account has insufficient provider credits.";
+          httpStatus = 503;
+        } else if (response.status >= 500) {
+          issue = "The advertising service is temporarily unavailable.";
+          httpStatus = 503;
+        }
+      }
       const body = object(await readRadarJson(response, 12 * 1024 * 1024));
       unbilled = body.credits_charged === 0;
       if (!response.ok) throw new Error("Provider failure.");
@@ -282,10 +301,11 @@ export async function research(ctx: Context, raw: unknown, key: string) {
         unbilled ? "failed" : "requires_reconciliation",
       );
       throw new PlatformError(
-        unbilled ? 422 : 502,
-        unbilled
-          ? "The ad provider returned an error. The research credit was released."
-          : "The ad library request needs review. See workspace usage before trying again.",
+        httpStatus,
+        issue +
+          (unbilled
+            ? " The research credit was released."
+            : " This request needs review. Check workspace usage before trying again."),
       );
     }
     await settleBrandJob(

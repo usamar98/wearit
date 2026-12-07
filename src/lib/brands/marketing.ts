@@ -31,6 +31,20 @@ type Entry = [
 ];
 const workflows: Entry[] = [
   [
+    "shopify-fashion-photography",
+    "Shopify fashion photography for product variants",
+    "Plan product images and campaign crops for an apparel store where each colorway and size needs a clear, accurate reference.",
+    "Shoot the variant a shopper will receive",
+    [
+      "Keep an original front view for each colorway. Put its SKU and actual color in your WearIt product record so a green variant cannot inherit the navy product shot.",
+      "Use a consistent first-image crop across the collection. Create a second close-up for the weave or fastening, then reserve full-length and editorial crops for the gallery.",
+      "Match exported images to the correct variants in your store. Write alt text describing the garment and view. Check the collection grid and each product page on a phone before publishing.",
+    ],
+    "For a shirt in rust and ivory, keep two signed-off product photos. Use the same square template for the collection tiles and a separate portrait campaign layout for the rust launch.",
+    "industries/clothing-boutiques",
+    "off-duty",
+  ],
+  [
     "ai-fashion-photography",
     "AI fashion photography for garment catalogs",
     "Plan a product shoot from a real garment reference, compare generated frames with the source and approve images for a campaign.",
@@ -373,7 +387,7 @@ export const brandResourcePages = [
 const core = [
   {
     path: "/brands",
-    title: "Fashion campaign studio for brands",
+    title: "Fashion intelligence and AI creative studio",
     description:
       "Research fashion ads, plan original campaigns and create product-led fashion photography and editable advertising in a WearIt brand workspace.",
     image: "/editorial/winter-edit.webp",

@@ -10,6 +10,7 @@ import {
 } from "../src/lib/brands/billing.ts";
 import { POST } from "../src/app/api/brands/billing/webhook/route.ts";
 import { brandPlan } from "../src/lib/brands/plans.ts";
+import {brandBillingLive,brandCheckoutAvailability} from "../src/lib/brands/billing-mode.ts";
 
 const order = {
   id: "3bd4bdf0-6ea5-48fd-8105-431150ea69ec",
@@ -27,6 +28,8 @@ const line = {
     unit_amount: 19900,
   },
   amount_subtotal: 19900,
+  amount_discount: 1990,
+  amount_tax: 0,
   amount_total: 17910,
 };
 const items = { data: [line], has_more: false };
@@ -44,6 +47,29 @@ const session = {
   payment_intent: "pi_test_1",
   customer: "cus_test_1",
 };
+test("live checkout requires deliberate production configuration and a matching order, session and price",()=>{
+ const opts={BRAND_STRIPE_LIVE_ENABLED:"true",VERCEL_ENV:"preview"};
+ assert.equal(brandBillingLive(opts),false);
+ const active={...opts,VERCEL_ENV:"production",STRIPE_BRANDS_LIVE_SECRET_KEY:"sk_live_fixture",STRIPE_BRANDS_LIVE_WEBHOOK_SECRET:"fixture"};
+ assert.equal(brandCheckoutAvailability("owner",active).allowed,true);
+ assert.equal(brandCheckoutAvailability("owner",{...active,STRIPE_BRANDS_LIVE_SECRET_KEY:"sk_test_fixture"}).allowed,false);
+ assert.equal(validateBrandPayment({...order,live_mode:true},{...session,livemode:true},{...items,data:[{...line,price:{...line.price,livemode:true}}]}),true);
+ assert.equal(validateBrandPayment({...order,live_mode:true},session,items),false);
+});
+test("only a completed Stripe tax calculation can increase the verified total",()=>{
+ const taxed={...session,amount_total:18910,automatic_tax:{enabled:true,status:"complete"},total_details:{amount_discount:1990,amount_tax:1000}};
+ const lines={data:[{...line,amount_tax:1000,amount_total:18910,price:{...line.price,tax_behavior:"exclusive"}}],has_more:false};
+ assert.equal(validateBrandPayment(order,taxed,lines),true);
+ assert.equal(validateBrandPayment(order,{...taxed,automatic_tax:{enabled:true,status:"requires_location_inputs"}},lines),false);
+ assert.equal(validateBrandPayment(order,{...taxed,amount_total:19910},lines),false);
+ const included={...taxed,amount_total:17910};
+ const includedLine={...line,amount_tax:1000,price:{...line.price,tax_behavior:"inclusive"}};
+ assert.equal(validateBrandPayment(order,included,{data:[includedLine],has_more:false}),true);
+ const inherited={...includedLine,price:{...line.price,tax_behavior:"unspecified"}};
+ assert.equal(validateBrandPayment(order,included,{data:[inherited],has_more:false}),true);
+ assert.equal(validateBrandPayment(order,included,{data:[{...inherited,amount_tax:999}],has_more:false}),false);
+ assert.equal(validateBrandPayment(order,included,{data:[{...inherited,amount_discount:0}],has_more:false}),false);
+});
 function event(type, object) {
   return {
     id: "evt_" + type,
@@ -314,4 +340,19 @@ test("the fulfillment handler grants a verified paid order, ignores other paymen
   assert.equal(mutations[0].data.p_paid, 17910);
   assert.equal(mutations[0].data.p_order, order.id);
   assert.equal(mutations[2].data.p_intent, session.payment_intent);
+  const taxedSession = {
+    ...session,
+    automatic_tax: { enabled: true, status: "complete" },
+    total_details: { amount_discount: 1990, amount_tax: 1000 },
+  };
+  const taxedLine = {
+    ...line,
+    amount_tax: 1000,
+    price: { ...line.price, tax_behavior: "unspecified" },
+  };
+  await applyBrandBillingEvent(event("checkout.session.completed", taxedSession), {
+    ...stripe,
+    checkout: { sessions: { listLineItems: async () => ({ data: [taxedLine], has_more: false }) } },
+  });
+  assert.equal(mutations.at(-1).data.p_paid, 16910);
 });

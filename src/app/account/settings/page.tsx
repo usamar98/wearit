@@ -20,11 +20,19 @@ export default async function Settings({
         <SetupNote />
       </AccountShell>
     );
-  const { data } = await (await userDb())
-      .from("profiles")
-      .select("display_name")
-      .eq("user_id", user.id)
-      .single(),
+  const db = await userDb();
+  const [{ data }, { data: closure }] = await Promise.all([
+      db
+        .from("profiles")
+        .select("display_name")
+        .eq("user_id", user.id)
+        .single(),
+      db
+        .from("brand_account_closures")
+        .select("id,status,requested_at")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+    ]),
     { notice } = await searchParams;
   return (
     <AccountShell label="Your WearIt account" title="Account settings">
@@ -75,12 +83,22 @@ export default async function Settings({
         </form>
       </section>
       <section className="member-panel">
+        {closure &&
+          ["review_requested", "in_review"].includes(closure.status) && (
+            <p role="status" className="member-note">
+              Business erasure{" "}
+              {closure.status === "in_review" ? "in review" : "requested"} on{" "}
+              {closure.requested_at.slice(0, 10)}. Reference {closure.id}.
+            </p>
+          )}
         <details>
           <summary>Delete account</summary>
           <p>
-            Deleting your account cancels your WearIt subscriptions, removes
-            your private photos and saved looks, and revokes shared links.
-            Financial records are retained for accounting.
+            Deleting a personal account cancels its WearIt subscriptions and
+            removes private photos, saved looks and shared links. Financial
+            records are retained for accounting. If this account has business
+            records, your confirmation opens a private erasure request so WearIt
+            can review workspace ownership, files and billing together.
           </p>
           <form
             className="member-form"
@@ -106,7 +124,7 @@ export default async function Settings({
               />
             </label>
             <button className="button secondary">
-              Permanently delete account
+              Request account deletion
             </button>
           </form>
         </details>

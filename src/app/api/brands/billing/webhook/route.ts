@@ -1,3 +1,4 @@
+import {brandBillingLive} from "@/lib/brands/billing-mode";
 import { NextResponse } from "next/server";
 import { applyBrandBillingEvent, brandStripe } from "@/lib/brands/billing";
 import { errorResponse, PlatformError } from "@/lib/platform/server";
@@ -24,7 +25,7 @@ async function webhookBody(request: Request) {
 }
 export async function POST(request: Request) {
   try {
-    const secret = process.env.STRIPE_BRANDS_WEBHOOK_SECRET,
+    const secret = brandBillingLive()?process.env.STRIPE_BRANDS_LIVE_WEBHOOK_SECRET:process.env.STRIPE_BRANDS_WEBHOOK_SECRET,
       signature = request.headers.get("stripe-signature");
     if (!secret)
       throw new PlatformError(

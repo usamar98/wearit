@@ -1,10 +1,19 @@
+import { BrandPageSchema } from "@/components/brands/BrandPageSchema";
 import Link from "next/link";
 import DemoEditor from "@/components/brands/DemoEditor";
 import { brandMetadata } from "@/lib/brands/marketing";
 export const generateMetadata = () => brandMetadata("/brands/demo");
-export default function Demo() {
+export default async function Demo({
+  searchParams,
+}: {
+  searchParams: Promise<{ example?: string | string[] }>;
+}) {
+  const requested = (await searchParams).example;
+  const example =
+    requested === "winter" || requested === "evening" ? requested : "street";
   return (
     <div className="brand-wrap brand-section">
+      <BrandPageSchema page="/brands/demo" />
       <Link href="/brands">WearIt for Brands</Link>
       <header className="brand-intro">
         <p className="brand-kicker">Interactive demonstration</p>
@@ -16,7 +25,7 @@ export default function Demo() {
           your browser.
         </p>
       </header>
-      <DemoEditor />
+      <DemoEditor key={example} example={example} />
     </div>
   );
 }

@@ -45,6 +45,22 @@ function grant(id, at = new Date()) {
     at.toISOString(),
   ]);
 }
+test("live and sandbox purchases have separate credit pools and workspace allowances", async () => {
+  const {user,wid}=await account();
+  const purchase=await order({user,wid},{generation:3,workspaceLimit:3});
+  await grant(purchase);
+  await assert.rejects(one("select brand_create_workspace($1,'Second',true)",[user]),/limit/);
+  const {o}=await one("select brand_open_checkout_order($1,$2,$3,'starter','price_live_fixture',19900,2,1,2,true) o",[user,wid,randomUUID()]);
+  assert.equal(o.live_mode,true);
+  await assert.rejects(one("select brand_confirm_payment($1,'cs_test_wrong','pi_wrong',null,19900,now())",[o.id]),/live checkout/);
+  await one("select brand_confirm_payment($1,$2,$3,null,19900,now())",[o.id,"cs_live_"+o.id,"pi_live_"+o.id]);
+  const reserveLive=(credits)=>one("select brand_reserve_job($1,$2,$3,'fixture','scrapecreators','research',$4,1000,'{}','starter',1000000,10,5,1000000,0,null,8000000,true)",[wid,user,randomUUID(),credits]);
+  await assert.rejects(reserveLive(2),/credit/i);
+  await reserveLive(1);
+  const {research}=await one("select research from brand_entitlements where id=$1",[purchase]);
+  assert.equal(research,5);
+  await one("select brand_create_workspace($1,'Second',true)",[user]);
+});
 function hold(id) {
   return one("select brand_hold_payment($1,$2,'charge.refunded')", [
     "refund_" + id,

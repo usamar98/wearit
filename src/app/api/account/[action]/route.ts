@@ -80,6 +80,25 @@ export async function POST(
       });
       if (auth.error || auth.data.user?.id !== user.id)
         throw new PlatformError(403, "The current password is incorrect.");
+      const plan = await adminDb().rpc("brand_plan_account_exit", {
+        p_user: user.id,
+      });
+      const closure = z
+        .object({ strategy: z.enum(["consumer", "review"]), id: z.uuid() })
+        .safeParse(plan.data);
+      if (plan.error || !closure.success)
+        throw new PlatformError(
+          503,
+          "Account deletion is temporarily unavailable. Please try again later.",
+        );
+      if (closure.data.strategy === "review") {
+        const location = appUrl("/account/settings");
+        location.searchParams.set(
+          "notice",
+          "Your business account erasure request has been recorded. Keep your reference on this page.",
+        );
+        return NextResponse.redirect(location, 303);
+      }
       const customer = await customerFor(user, false);
       if (customer) {
         const stripe = stripeClient();

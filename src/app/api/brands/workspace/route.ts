@@ -20,6 +20,7 @@ import {
   productSchema,
 } from "@/lib/brands/content";
 import { readBrandWallet } from "@/lib/brands/credits";
+import { brandBillingLive } from "@/lib/brands/billing-mode";
 
 const command = z.discriminatedUnion("action", [
   z.object({
@@ -31,7 +32,23 @@ const command = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("create"),
+    name: z.string().trim().min(1).max(100),
+    onboarding: z
+      .object({
+        key: z.uuid(),
+        businessType: kitSchema.shape.businessType,
+        output: kitSchema.shape.firstOutput.unwrap(),
+      })
+      .optional(),
+  }),
+  z.object({
+    action: z.literal("firstCampaign"),
+    workspace: z.uuid(),
+    campaign: z.uuid(),
+    product: z.uuid(),
+    asset: z.uuid(),
     name: z.string().trim().min(1).max(120),
+    brief: briefSchema,
   }),
   z.object({ action: z.literal("kit"), workspace: z.uuid(), data: kitSchema }),
   z.object({
@@ -113,10 +130,20 @@ export async function POST(req: Request) {
     if (input.action === "create") {
       const user = await requireUser();
       const db = adminDb();
-      const created = await db.rpc("brand_create_workspace", {
-        p_name: input.name,
-        p_user: user.id,
-      });
+      const created = input.onboarding
+        ? await db.rpc("brand_onboard_workspace", {
+            p_name: input.name,
+            p_user: user.id,
+            p_key: input.onboarding.key,
+            p_business_type: input.onboarding.businessType || null,
+            p_output: input.onboarding.output,
+            p_live: brandBillingLive(),
+          })
+        : await db.rpc("brand_create_workspace", {
+            p_name: input.name,
+            p_user: user.id,
+            ...(brandBillingLive() ? { p_live: true } : {}),
+          });
       if (created.error)
         throw new PlatformError(
           409,
@@ -127,6 +154,23 @@ export async function POST(req: Request) {
     const { db, user } = await requireBrandWriter(input.workspace);
     const workspaceId = input.workspace;
     await limitBrandWrite(db, input.workspace, user.id);
+    if (input.action === "firstCampaign") {
+      const result = await db.rpc("brand_start_campaign", {
+        p_workspace: workspaceId,
+        p_user: user.id,
+        p_campaign: input.campaign,
+        p_product: input.product,
+        p_asset: input.asset,
+        p_name: input.name,
+        p_brief: input.brief,
+      });
+      if (result.error)
+        throw new PlatformError(
+          409,
+          "Could not save this draft. Choose a product photograph in this workspace and retry.",
+        );
+      return Response.json({ id: result.data });
+    }
     async function allowedAsset(id: string, kinds: string[], approved = false) {
       const { data, error } = await db
         .from("brand_assets")

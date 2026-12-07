@@ -16,6 +16,8 @@ import {
   motions,
   photoStyles,
   ratios,
+  reviewCategories,
+  type GarmentReview,
   type StudioQuote,
   type PublicJob,
   type ModelKey,
@@ -40,7 +42,11 @@ type Props = {
   initialStyle?: string;
   allowBatch?: boolean;
 };
-type History = { quotes: StudioQuote[]; jobs: PublicJob[] };
+type History = {
+  quotes: StudioQuote[];
+  jobs: PublicJob[];
+  generationCredits?: number;
+};
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...options });
   const body = await response.json();
@@ -102,7 +108,6 @@ export default function GenerationStudio({
   const locked = useRef(false);
   const [error, setError] = useState("");
   const [reviewId, setReview] = useState("");
-  const [approved, setApproved] = useState<string[]>([]);
   const pending = useRef<{ signature: string; key: string } | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const product = products.find((item) => item.id === productId);
@@ -144,8 +149,7 @@ export default function GenerationStudio({
   const output = review?.assetId;
   const isApproved =
     !!output &&
-    (approved.includes(output) ||
-      !!assets.find((item) => item.id === output)?.approved);
+    (review?.approved ?? !!assets.find((item) => item.id === output)?.approved);
   const refUrl = (id: string) => assetUrl(workspaceId, id);
   const listUrl =
     "/api/brands/generate?workspace=" + encodeURIComponent(workspaceId);
@@ -280,6 +284,11 @@ export default function GenerationStudio({
         'input[type="checkbox"]',
       ) ?? [])
         box.checked = false;
+      try {
+        await reload();
+      } catch {
+        /* The submitted job remains visible if a balance refresh fails. */
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generation unavailable.");
     } finally {
@@ -287,17 +296,24 @@ export default function GenerationStudio({
       setBusy(false);
     }
   }
-  async function approve() {
-    if (!output || locked.current) return;
+  async function reviewGarment(command: Record<string, string>) {
+    if (!output || !review || locked.current) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
-      await request(refUrl(output), { method: "PATCH" });
-      setApproved((old) => [...old, output]);
+      const changed = await request<{
+        approved: boolean;
+        review: GarmentReview | null;
+      }>(refUrl(output), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(command),
+      });
+      updateJob({ ...review, ...changed });
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Approval unavailable.");
+      setError(e instanceof Error ? e.message : "Review could not be saved.");
     } finally {
       locked.current = false;
       setBusy(false);
@@ -502,6 +518,11 @@ export default function GenerationStudio({
             )}
           </div>
           {quote?.reason && <p>{quote.reason}</p>}
+          {history.generationCredits !== undefined && (
+            <p className={styles.hint}>
+              Workspace balance · {history.generationCredits} generation credits
+            </p>
+          )}
           {quote?.enabled && (
             <div className={styles.checks} key={modelKey}>
               <label>
@@ -618,12 +639,66 @@ export default function GenerationStudio({
                 </p>
                 <button
                   className={styles.primary}
-                  onClick={approve}
+                  onClick={() =>
+                    reviewGarment(
+                      review?.review?.status === "open"
+                        ? { action: "resolve", reviewId: review.review.id }
+                        : { action: "approve" },
+                    )
+                  }
                   disabled={busy}
                 >
-                  Approve for publication
+                  {review?.review?.status === "open"
+                    ? "Resolve issue and approve"
+                    : "Approve for publication"}
                 </button>
               </>
+            )}
+            {review?.review && (
+              <p role="status">
+                Garment issue{" "}
+                {review.review.status === "open"
+                  ? "awaiting review"
+                  : "resolved"}{" "}
+                · {review.review.category}
+                {review.review.note && " · " + review.review.note}
+              </p>
+            )}
+            {review?.review?.status !== "open" && (
+              <details key={output} className={styles.report}>
+                <summary>Report a garment discrepancy</summary>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const fields = new FormData(event.currentTarget);
+                    void reviewGarment({
+                      action: "flag",
+                      category: String(fields.get("category")),
+                      note: String(fields.get("note") || ""),
+                    });
+                  }}
+                >
+                  <label>
+                    Which detail changed?
+                    <select name="category">
+                      {reviewCategories.map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Review note (optional)
+                    <textarea name="note" maxLength={500} rows={2} />
+                  </label>
+                  <p>
+                    Reporting pauses approval for this output and campaigns
+                    using it. Review the source before approving again.
+                  </p>
+                  <button className={styles.secondary} disabled={busy}>
+                    Save garment report
+                  </button>
+                </form>
+              </details>
             )}
           </div>
         )}

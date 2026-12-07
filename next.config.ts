@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { searchSite } from "./src/lib/seo/environment";
 
 const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
+// Chrome includes the origin on native POSTs from these first-party forms.
+// Cross-origin links still receive no referrer.
+const privateFormPages = new Set(["login", "signup", "account", "billing", "admin", "brands/billing"]);
 const privateAreas = [
   "account",
   ...["dashboard","intelligence","studio","campaigns","products","brand-kit","assets","billing","settings"].map(p=>"brands/"+p),
@@ -90,7 +93,7 @@ const config: NextConfig = {
         source: "/" + area + "/:path*",
         headers: [
           noIndex,
-          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Referrer-Policy", value: privateFormPages.has(area) ? "same-origin" : "no-referrer" },
           { key: "Cache-Control", value: "private, no-store" },
         ],
       })),

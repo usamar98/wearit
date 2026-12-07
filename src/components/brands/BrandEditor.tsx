@@ -10,7 +10,12 @@ import {
   type Brief,
   type Design,
 } from "@/lib/brands/content";
-import { cardFile, download, renderCard } from "@/lib/brands/canvas";
+import {
+  cardFile,
+  download,
+  renderCard,
+  type PhotoCache,
+} from "@/lib/brands/canvas";
 import { trackGrowth } from "@/lib/growth/client";
 import type { Stage } from "konva/lib/Stage";
 type Props = {
@@ -25,6 +30,7 @@ type Props = {
   extended?: boolean;
   canExport?: boolean;
   aiCopy?: boolean;
+  sampleKey?: string;
 };
 export default function BrandEditor({
   workspace = "",
@@ -38,6 +44,7 @@ export default function BrandEditor({
   extended = false,
   canExport = !workspace,
   aiCopy = false,
+  sampleKey = "wearit-brand-demo-v1",
 }: Props) {
   const [design, setDesign] = useState(initial),
     [past, setPast] = useState<Design[]>([]),
@@ -52,6 +59,7 @@ export default function BrandEditor({
     [mobile, setMobile] = useState(false),
     [painted, setPainted] = useState(false);
   const copyKey = useRef("");
+  const previewImages = useRef<PhotoCache>(new Map());
   const host = useRef<HTMLDivElement>(null);
   const active = Math.min(index, design.cards.length - 1),
     card = design.cards[active],
@@ -67,7 +75,7 @@ export default function BrandEditor({
     let stage: Stage | undefined;
     setPainted(false);
     setError("");
-    renderCard(child, design, active, workspace)
+    renderCard(child, design, active, workspace, previewImages.current)
       .then((s) => {
         if (stale) s.destroy();
         else {
@@ -148,7 +156,7 @@ export default function BrandEditor({
       setRev(body.revision);
     } else {
       try {
-        sessionStorage.setItem("wearit-brand-demo-v1", JSON.stringify(design));
+        sessionStorage.setItem(sampleKey, JSON.stringify(design));
       } catch {
         /* Preview remains usable when storage is disabled. */
       }
@@ -225,6 +233,40 @@ export default function BrandEditor({
       if (!r.ok) throw new Error("A selected video is unavailable.");
       files[folder + id + ".mp4"] = new Uint8Array(await r.arrayBuffer());
     }
+    const sourceIds = new Set(
+      design.cards
+        .map((card) => card.photo)
+        .filter((id): id is string => Boolean(id)),
+    );
+    for (const id of sourceIds) {
+      const url = assetUrl(workspace, id);
+      const response = await fetch(workspace ? url + "&download=1" : url);
+      const mime = response.headers.get("content-type")?.split(";")[0];
+      const ext =
+        mime === "image/webp"
+          ? "webp"
+          : mime === "image/png"
+            ? "png"
+            : mime === "image/jpeg"
+              ? "jpg"
+              : null;
+      if (!response.ok || !ext)
+        throw new Error(
+          "A campaign photograph could not be downloaded. Review your selected sources.",
+        );
+      files["photographs/" + id + "." + ext] = new Uint8Array(
+        await response.arrayBuffer(),
+      );
+    }
+    files["captions.txt"] = strToU8(
+      design.cards
+        .map((card, i) =>
+          ["Card " + (i + 1), card.title, card.caption, card.offer, card.cta]
+            .filter(Boolean)
+            .join("\n"),
+        )
+        .join("\n\n"),
+    );
     files["campaign-brief.json"] = strToU8(
       JSON.stringify({ name, ...brief }, null, 2),
     );
@@ -366,6 +408,71 @@ export default function BrandEditor({
           <details>
             <summary>Typography, crop and layers</summary>
             <div className="be-fields">
+              <label>
+                Headline width
+                <input
+                  type="range"
+                  min=".5"
+                  max="1"
+                  step=".01"
+                  value={card.headlineWidth ?? 1}
+                  onChange={(e) => editCard({ headlineWidth: +e.target.value })}
+                />
+              </label>
+              <label>
+                Headline horizontal position
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  disabled={(card.headlineWidth ?? 1) === 1}
+                  value={card.headlineX ?? 0}
+                  onChange={(e) => editCard({ headlineX: +e.target.value })}
+                />
+              </label>
+              <label>
+                Headline vertical position
+                <input
+                  type="range"
+                  min=".04"
+                  max=".6"
+                  step=".01"
+                  value={card.headlineTop ?? 0.22}
+                  onChange={(e) => editCard({ headlineTop: +e.target.value })}
+                />
+              </label>
+              <label>
+                Button position
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value={
+                    card.buttonX ??
+                    (design.align === "center"
+                      ? 0.5
+                      : design.align === "right"
+                        ? 1
+                        : 0)
+                  }
+                  onChange={(e) => editCard({ buttonX: +e.target.value })}
+                />
+              </label>
+              {workspace && design.logo && (
+                <label>
+                  Logo size
+                  <input
+                    type="range"
+                    min=".5"
+                    max="2"
+                    step=".05"
+                    value={design.logoScale ?? 1}
+                    onChange={(e) => change({ logoScale: +e.target.value })}
+                  />
+                </label>
+              )}
               <label>
                 Brand name
                 <input

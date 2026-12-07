@@ -34,6 +34,19 @@ const short = z.string().trim().max(160);
 const paragraph = z.string().trim().max(1400);
 const link = z.union([z.literal(""), z.url({ protocol: /^https$/ }).max(1000)]);
 export const kitSchema = z.object({
+  businessType: z
+    .enum([
+      "Boutique",
+      "Online clothing store",
+      "Independent label",
+      "Manufacturer",
+      "Marketing team",
+      "Other",
+    ])
+    .optional(),
+  firstOutput: z
+    .enum(["Static ad", "Product photography", "Video", "Carousel"])
+    .optional(),
   name: short.min(1),
   website: link,
   primary: color,
@@ -168,6 +181,25 @@ export const templates = [
   ["December edit", "Seasonal", "panel", "#562431", "#fff0dd", 0.65, true],
   ["Fresh cut", "New collection", "label", "#d2e5c6", "#223522", 0.65, false],
   ["Debut", "Product launch", "overlay", "#312d2b", "#ffffff", 0.49, false],
+  [
+    "Silhouette",
+    "Women's collection",
+    "split",
+    "#eee0d6",
+    "#35242b",
+    0.58,
+    true,
+  ],
+  [
+    "Tailoring notes",
+    "Men's collection",
+    "label",
+    "#e5e7e2",
+    "#202d35",
+    0.61,
+    false,
+  ],
+  ["Race day", "Activewear", "panel", "#192c36", "#edf582", 0.68, true],
 ] as const;
 const assetRef = z.union([
   z.uuid(),
@@ -182,9 +214,17 @@ export const cardSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
   zoom: z.number().min(1).max(3),
+  headlineTop: z.number().min(0.04).max(0.6).optional(),
+  headlineWidth: z.number().min(0.5).max(1).optional(),
+  headlineX: z.number().min(0).max(1).optional(),
+  buttonX: z.number().min(0).max(1).optional(),
 });
 export const designSchema = z.object({
-  template: z.number().int().min(0).max(14),
+  template: z
+    .number()
+    .int()
+    .min(0)
+    .max(templates.length - 1),
   format: briefSchema.shape.format,
   font: z.enum(fonts),
   background: color,
@@ -194,6 +234,7 @@ export const designSchema = z.object({
   logo: z.uuid().nullable(),
   logoCorner: z.enum(["Top left", "Top right", "Bottom left", "Bottom right"]),
   logoFront: z.boolean(),
+  logoScale: z.number().min(0.5).max(2).optional(),
   brand: short,
   cards: z.array(cardSchema).min(1).max(10),
   copy: paragraph,

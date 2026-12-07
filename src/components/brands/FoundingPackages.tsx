@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { brandPlans } from "@/lib/brands/plans";
+import { studioQuotes } from "@/lib/brands/fal-registry";
 export function FoundingPackages() {
+  const quotes = studioQuotes(process.env);
+  const standard = quotes.find((q) => q.key === "standard")?.credits;
+  const film = quotes.find((q) => q.key === "video-standard")?.credits;
   return (
     <div className="brand-prices">
       {brandPlans().map((p, i) => (
@@ -17,6 +21,18 @@ export function FoundingPackages() {
           <ul>
             <li>{p.generation} generation credits</li>
             <li>{p.research.toLocaleString("en-US")} research credits</li>
+            {standard && (
+              <li>
+                Up to {Math.floor(p.generation / standard)} standard photos if
+                all generation credits go to photos
+              </li>
+            )}
+            {i > 0 && film && (
+              <li>
+                Or up to {Math.floor(p.generation / film)} standard five-second
+                clips if all go to video
+              </li>
+            )}
             <li>
               Up to {p.workspaceLimit} brand workspace
               {p.workspaceLimit === 1 ? "" : "s"}

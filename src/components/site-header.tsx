@@ -33,6 +33,16 @@ const mobile = [
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/account", label: "Profile", icon: UserRound },
 ];
+const businessNav = [
+  { href: "/brands", label: "For Brands" }, { href: "/brands/demo", label: "Sample campaign" },
+  { href: "/brands/intelligence/ads", label: "AdRadar" }, { href: "/brands/pricing", label: "Business pricing" },
+  { href: "/", label: "Personal WearIt" },
+];
+const businessMobile = [
+  { href: "/brands", label: "Brands", icon: Compass }, { href: "/brands/intelligence/ads", label: "AdRadar", icon: Search },
+  { href: "/brands/campaigns", label: "Create", icon: WandSparkles }, { href: "/brands/pricing", label: "Pricing", icon: ShoppingBag },
+  { href: "/brands/dashboard", label: "Workspace", icon: UserRound },
+];
 export function Wordmark() {
   return (
     <Link
@@ -54,13 +64,15 @@ export function SiteHeader({
   demo: boolean;
 }) {
   const path = usePathname();
+  const business = path === "/brands" || path.startsWith("/brands/");
+  const links = business ? businessNav : nav;
   const [expanded, setExpanded] = useState(false);
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="announcement">
+      {business ? <div className="announcement"><Link href="/brands/demo">Explore the sample fashion campaign</Link><span className="announcement-divider" /><Link href="/brands/pricing">Business packages</Link></div> : <div className="announcement">
         {"announcementIcon" in campaign && campaign.announcementIcon === "snowflake" && (
           <Snowflake size={13} aria-hidden="true" />
         )}
@@ -71,12 +83,12 @@ export function SiteHeader({
         <Link prefetch={false} href={demo ? "/demo" : campaign.secondaryHref}>
           {demo ? "Explore the fitting demo" : campaign.secondary}
         </Link>
-      </div>
+      </div>}
       <header className="masthead">
         <div className="masthead-inner">
           <Wordmark />
           <nav className="desktop-nav" aria-label="Main navigation">
-            {nav.map((n) => (
+            {links.map((n) => (
               <Link
                 prefetch={false}
                 key={n.href}
@@ -88,18 +100,19 @@ export function SiteHeader({
             ))}
           </nav>
           <div className="header-actions">
+            {!business && !expanded && <Link className="mobile-for-brands" href="/brands">For Brands</Link>}
             <Link
               prefetch={false}
-              href="/saved"
-              aria-label="Saved Looks"
-              title="Saved Looks"
+              href={business ? "/brands/intelligence/saved" : "/saved"}
+              aria-label={business ? "Saved ad references" : "Saved Looks"}
+              title={business ? "Saved ad references" : "Saved Looks"}
               className="saved-link"
             >
               <Bookmark size={19} />
             </Link>
-            <Link prefetch={false} href="/account" className="account-link">
+            <Link prefetch={false} href={business ? "/brands/dashboard" : "/account"} className="account-link">
               <UserRound size={16} />
-              <span>Account</span>
+              <span>{business ? "Workspace" : "Account"}</span>
             </Link>
             <button
               className="menu-toggle"
@@ -119,10 +132,12 @@ export function SiteHeader({
             aria-label="More navigation"
           >
             {[
-              ...nav,
+              ...links,
+              ...(business ? [{href:"/brands/dashboard",label:"Workspace"}] : [
               { href: "/closet", label: "My closet" },
               { href: "/saved", label: "Saved Looks" },
               { href: "/account", label: "Account" },
+              ]),
             ].map((n) => (
               <Link
                 prefetch={false}
@@ -137,7 +152,7 @@ export function SiteHeader({
         )}
       </header>
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {mobile.map(({ href, label, icon: Icon }) => (
+        {(business ? businessMobile : mobile).map(({ href, label, icon: Icon }) => (
           <Link
             prefetch={false}
             href={href}

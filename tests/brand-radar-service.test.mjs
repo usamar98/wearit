@@ -25,6 +25,11 @@ test("a manual search reserves once, reuses its workspace cache and reconciles u
     const url = new URL(request.url ?? request);
     if (url.hostname === "api.scrapecreators.com") {
       calls.push(url.pathname);
+      if (typeof failure === "number")
+        return Response.json(
+          { success: false, credits_charged: 0 },
+          { status: failure },
+        );
       if (failure === "uncertain")
         throw new Error("Fixture timeout after submit");
       if (failure === "unbilled")
@@ -134,4 +139,20 @@ test("a manual search reserves once, reuses its workspace cache and reconciles u
     /owner or editor/,
   );
   assert.equal(calls.length, 3);
+  for (const [status, message, mapped] of [
+    [401, "permissions check", 503],
+    [402, "insufficient provider credits", 503],
+    [429, "request limit", 429],
+    [503, "temporarily unavailable", 503],
+  ]) {
+    failure = status;
+    await assert.rejects(
+      search("fabric-" + status),
+      (error) =>
+        error.status === mapped &&
+        error.message.includes(message) &&
+        error.message.includes("credit was released"),
+    );
+    assert.equal(settled.at(-1), "failed");
+  }
 });

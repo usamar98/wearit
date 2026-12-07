@@ -1,0 +1,333 @@
+import { test, expect } from "@playwright/test";
+import { mkdir, readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import sharp from "sharp";
+import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
+
+async function captureReview(page, locator, name) {
+  const destination = process.env.WEARIT_STUDIO_EVIDENCE_DIR;
+  if (!destination) return;
+  await mkdir(destination, { recursive: true });
+  await locator.scrollIntoViewIfNeeded();
+  const { width, height } = page.viewportSize();
+  const file = join(destination, `${name}-${width}x${height}.webp`);
+  await sharp(await page.screenshot({ animations: "disabled" }))
+    .webp({ quality: 75 })
+    .toFile(file);
+}
+
+async function merchant(page, fixture) {
+  const login = await page.request.post(fixture.origin + "/auth/login", {
+    form: {
+      email: fixture.email,
+      password: fixture.password,
+      next: "/brands/dashboard",
+    },
+    maxRedirects: 0,
+  });
+  expect(login.status()).toBe(303);
+  const api = fixture.origin + "/api/brands/workspace";
+  const create = await page.request.post(api, {
+    data: { action: "create", name: "Garment lab" },
+  });
+  expect(create.status()).toBe(200);
+  const workspace = (await create.json()).id,
+    product = randomUUID(),
+    order = randomUUID();
+  await fixture.db.query(
+    "insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",
+    [order, workspace],
+  );
+  await fixture.db.query(
+    "select brand_confirm_payment($1,$2,$3,'cus_fixture',29900,$4)",
+    [order, "cs_" + order, "pi_" + order, new Date().toISOString()],
+  );
+  const original = await page.request.post(
+    fixture.origin + "/api/brands/assets?workspace=" + workspace,
+    {
+      multipart: {
+        kind: "product",
+        name: "Velvet evening dress",
+        permission: "yes",
+        file: {
+          name: "reference.webp",
+          mimeType: "image/webp",
+          buffer: await readFile("public/editorial/holiday-party.webp"),
+        },
+      },
+    },
+  );
+  expect(original.status()).toBe(201);
+  const id = (await original.json()).id;
+  const add = await page.request.post(api, {
+    data: {
+      workspace,
+      id: product,
+      action: "product",
+      data: { name: "Velvet evening dress", asset_id: id },
+    },
+  });
+  expect(add.status()).toBe(200);
+  return workspace;
+}
+async function refreshResult(page) {
+  await expect(
+    page.getByRole("button", { name: "Check status" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Check status" }).click();
+  await expect(
+    page.getByRole("button", { name: "Approve for publication" }),
+  ).toBeVisible();
+}
+test("photography and video run through persistent queues, fidelity review, approval and private downloads", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const f = await startMerchantFixture({ mockProviders: true });
+  try {
+    const w = await merchant(page, f);
+    const goto = (path) =>
+      page.goto(f.origin + "/brands/studio/" + path + "?workspace=" + w);
+    await goto("photography");
+    await page.getByLabel("Generation model").selectOption("standard");
+    await expect(
+      page.getByText("Workspace balance · 350 generation credits"),
+    ).toBeVisible();
+    await expect(page.getByText(/Estimated provider cost/)).toContainText(
+      "$0.0398",
+    );
+    await page.getByLabel(/I have permission to send/).check();
+    await page.getByRole("button", { name: "Generate photograph" }).click();
+    await expect(
+      page.getByRole("button", { name: "Check status" }),
+    ).toBeVisible();
+    await page.reload();
+    await refreshResult(page);
+    const photo = (
+      await f.db.query("select id from brand_assets where kind='image'")
+    ).rows[0].id;
+    const url =
+      f.origin +
+      "/api/brands/assets/" +
+      photo +
+      "?workspace=" +
+      w +
+      "&download=1";
+    expect((await page.request.get(url)).status()).toBe(409);
+    await page
+      .getByText("Report a garment discrepancy", { exact: true })
+      .click();
+    await page
+      .getByLabel("Which detail changed?")
+      .selectOption("Fabric or texture");
+    await page
+      .getByLabel("Review note (optional)")
+      .fill("Compare the velvet finish with the source photograph.");
+    await page.getByRole("button", { name: "Save garment report" }).click();
+    await expect(page.getByText(/Garment issue awaiting review/)).toBeVisible();
+    await captureReview(
+      page,
+      page.getByText(/Garment issue awaiting review/),
+      "garment-review",
+    );
+    await page.reload();
+    await page
+      .getByRole("button", { name: "Resolve issue and approve" })
+      .click();
+    await expect(
+      page.getByRole("link", { name: "Download JPEG" }),
+    ).toBeVisible();
+    const result = await page.request.get(url);
+    expect(result.status()).toBe(200);
+    expect((await sharp(await result.body()).metadata()).format).toBe("jpeg");
+    await goto("video-ads");
+    await page.getByLabel("Approved starting image").selectOption(photo);
+    await expect(page.getByText(/Estimated provider cost/)).toContainText(
+      "$0.21",
+    );
+    await page.getByLabel(/I have permission to send/).check();
+    await page
+      .getByRole("checkbox", { name: /Generate one five-second video/ })
+      .check();
+    await page.getByRole("button", { name: "Generate film" }).click();
+    await refreshResult(page);
+    await page.getByRole("button", { name: "Approve for publication" }).click();
+    const link = page.getByRole("link", { name: "Download MP4" });
+    await expect(link).toHaveCSS("color", "rgb(255, 255, 255)");
+    const download = await page.request.get(
+      new URL(await link.getAttribute("href"), f.origin).href,
+    );
+    expect(download.status()).toBe(200);
+    expect(await download.body()).toEqual(
+      await readFile("tests/fixtures/brand-sample.mp4"),
+    );
+    const film = page.locator("video[aria-label='Generated product film']");
+    await expect.poll(() => film.evaluate((el) => el.duration)).toBe(5);
+    await captureReview(page, link, "video-approval");
+    const jobs = (
+      await f.db.query(
+        "select state,credits,provider_request_id from brand_jobs order by created_at",
+      )
+    ).rows;
+    expect(jobs.map((j) => [j.state, j.credits])).toEqual([
+      ["completed", 1],
+      ["completed", 5],
+    ]);
+    expect(new Set(jobs.map((j) => j.provider_request_id)).size).toBe(2);
+    expect(
+      (await f.db.query("select generation from brand_entitlements")).rows[0]
+        .generation,
+    ).toBe(344);
+    expect(f.errors).toEqual([]);
+  } finally {
+    if (f.errors.length) console.error(f.errors);
+    await f.close();
+  }
+});
+test("a filtered ad library search becomes a saved, analyzed original brief and downloadable campaign", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const f = await startMerchantFixture({ mockProviders: true });
+  try {
+    const w = await merchant(page, f);
+    await page.goto(f.origin + "/brands/intelligence/ads?workspace=" + w);
+    const keyword = "Velvet dress";
+    await page.getByLabel("Keyword or product").fill(keyword);
+    await page.locator('select[name="country"]').selectOption("GB");
+    const media = page.locator('select[name="media"]');
+    if (!(await media.isVisible()))
+      await page
+        .locator("details")
+        .filter({ has: media })
+        .locator("summary")
+        .click();
+    await media.selectOption("IMAGE");
+    await page.getByRole("button", { name: /Search ads · 1 credit/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Test textile house" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(`${keyword}. Discover the collection.`, { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("link", { name: "Research details" }).click();
+    await page.getByRole("button", { name: "Save reference" }).click();
+    await expect(page.getByRole("button", { name: "Unsave" })).toBeVisible();
+    await page.getByRole("button", { name: "Analyze", exact: true }).click();
+    await expect(page.getByText("Recommended experiments")).toBeVisible();
+    await captureReview(
+      page,
+      page.getByText("Recommended experiments"),
+      "ad-analysis",
+    );
+    await page.getByRole("button", { name: "Create My Campaign" }).click();
+    await page.getByLabel("Campaign name").fill("Velvet evening edit");
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByLabel("Original creative direction")).toHaveValue(
+      /your own garment/,
+    );
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page
+      .getByRole("checkbox", { name: /I verified the product/ })
+      .check();
+    await page
+      .getByRole("button", { name: "Create editable campaign" })
+      .click();
+    await page.getByRole("button", { name: "Approve design" }).click();
+    await expect(
+      page.getByRole("button", { name: "Approved", exact: true }),
+    ).toBeVisible();
+    const done = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download PNG" }).click();
+    const meta = await sharp(
+      await readFile(await (await done).path()),
+    ).metadata();
+    expect([meta.format, meta.width, meta.height]).toEqual(["png", 1080, 1350]);
+    expect(
+      (await f.db.query("select research from brand_entitlements")).rows[0]
+        .research,
+    ).toBe(499);
+    expect(f.errors).toEqual([]);
+  } finally {
+    if (f.errors.length) console.error(f.errors);
+    await f.close();
+  }
+});
+
+test("rejected and ambiguous provider submissions settle safely and replay uses the same reservation", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const f = await startMerchantFixture({ mockProviders: true });
+  try {
+    const workspace = await merchant(page, f);
+    const { id: product } = (
+      await f.db.query("select id from brand_products where workspace_id=$1", [
+        workspace,
+      ])
+    ).rows[0];
+    const post = (key, overrides = {}) =>
+      page.request.post(f.origin + "/api/brands/generate", {
+        data: {
+          workspaceId: workspace,
+          productId: product,
+          requestKey: key,
+          model: "standard",
+          rightsConfirmed: true,
+          confirmCredits: 1,
+          confirmUsd: 0.0398,
+          ...overrides,
+        },
+      });
+    expect((await post(randomUUID(), { confirmCredits: 0 })).status()).toBe(
+      400,
+    );
+    await f.db.query(
+      "update brand_products set name='Fixture denied credentials' where id=$1",
+      [product],
+    );
+    const rejected = await post(randomUUID());
+    expect(rejected.status()).toBe(200);
+    expect((await rejected.json()).job.state).toBe("failed");
+    expect(
+      (await f.db.query("select generation from brand_entitlements")).rows[0]
+        .generation,
+    ).toBe(350);
+    await f.db.query(
+      "update brand_products set name='Fixture lost acknowledgement' where id=$1",
+      [product],
+    );
+    const key = randomUUID(),
+      first = await post(key),
+      replay = await post(key);
+    expect(first.status()).toBe(200);
+    expect(replay.status()).toBe(200);
+    const held = (await first.json()).job;
+    expect(held.state).toBe("requires_reconciliation");
+    expect((await replay.json()).job.id).toBe(held.id);
+    expect(
+      (await f.db.query("select generation from brand_entitlements")).rows[0]
+        .generation,
+    ).toBe(349);
+    await f.db.query("update brand_entitlements set generation=0");
+    expect((await post(randomUUID())).status()).toBe(402);
+    expect(
+      (await f.db.query("select count(*)::int as n from brand_jobs")).rows[0].n,
+    ).toBe(2);
+    await page.goto(
+      f.origin + "/brands/studio/photography?workspace=" + workspace,
+    );
+    await expect(
+      page.getByText("Workspace balance · 0 generation credits"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("This model needs more generation credits than this workspace has."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Generate photograph" }),
+    ).toBeDisabled();
+  } finally {
+    await f.close();
+  }
+});

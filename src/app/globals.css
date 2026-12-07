@@ -244,7 +244,9 @@ small {
 .desktop-nav a {
   padding-block: 0.6rem;
 }
+.mobile-for-brands { display:none; }
 .desktop-nav a:hover,
+.mobile-for-brands:hover,
 .desktop-nav a[aria-current] {
   color: var(--wine);
   text-decoration: underline;
@@ -907,6 +909,7 @@ small {
   .menu-toggle {
     display: grid;
   }
+  .header-actions .mobile-for-brands { display: inline-flex; align-items:center; min-height:44px; font-size:.82rem; font-weight:700; }
   .mobile-menu {
     display: grid;
     position: absolute;

@@ -21,7 +21,7 @@ const product = {
   id: "a2b53b84-0b45-4a50-b311-30025195a11f",
 };
 test("Every campaign template supports the five export sizes and keeps real merchant text editable", () => {
-  assert.equal(new Set(templates.map((t) => t[0])).size, 15);
+  assert.equal(new Set(templates.map((t) => t[0])).size, 18);
   const design = firstDesign(
     { ...defaultKit, name: "Test atelier" },
     product,

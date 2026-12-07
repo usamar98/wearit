@@ -182,6 +182,11 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
       "Cotton shirt",
     );
+    await page.getByLabel("Template", { exact: true }).selectOption("2");
+    await page.getByText("Typography, crop and layers", { exact: true }).click();
+    await page.getByLabel("Brand name", { exact: true }).fill("Juniper Atelier");
+    await page.getByLabel("Headline", { exact: true }).fill("The cotton edit");
+    await page.getByLabel("Caption", { exact: true }).fill("A closer look at our cotton shirt.");
     await page.getByRole("button", { name: "Approve design" }).click();
     await expect(
       page.getByRole("button", { name: "Approved", exact: true }),
@@ -195,10 +200,10 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     expect(
       (
         await fixture.db.query(
-          "select approved from brand_campaigns where name='Cotton collection'",
+          "select approved,design->>'brand' as brand,design->>'template' as template,design->'cards'->0->>'title' as headline from brand_campaigns where name='Cotton collection'",
         )
       ).rows,
-    ).toEqual([{ approved: true }]);
+    ).toEqual([{ approved: true, brand: "Juniper Atelier", template: "2", headline: "The cotton edit" }]);
     expect(
       (await fixture.db.query("select count(*)::int as count from brand_jobs"))
         .rows[0].count,

@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import {brandBillingLive,brandTestCheckoutAllowed} from "./billing-mode";
 import { adminDb, appUrl, PlatformError } from "@/lib/platform/server";
 import { objectId } from "@/lib/platform/billing";
 import { brandDbError, brandWorkspaceAccess } from "./credits";
@@ -12,37 +13,21 @@ type Order = {
   plan: BrandPlan;
   price_id: string;
   list_cents: number;
+  live_mode?: boolean;
   created_at: string;
   session_id: string | null;
   checkout_url: string | null;
   checkout_expires: string | null;
 };
 const brandApp = "wearit_brands";
-export function brandTestCheckoutAllowed(
-  userId: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-) {
-  const hosted =
-    env.NODE_ENV === "production" ||
-    Boolean(env.VERCEL) ||
-    [env.VERCEL_ENV, env.WEARIT_DEPLOYMENT_ENV].some(
-      (v) => v === "preview" || v === "production",
-    );
-  return (
-    !hosted ||
-    (env.BRAND_CHECKOUT_TEST_USER_IDS ?? "")
-      .split(",")
-      .map((v) => v.trim())
-      .includes(userId)
-  );
-}
+export {brandTestCheckoutAllowed} from "./billing-mode";
 export function brandStripe() {
-  const key =
-    process.env.STRIPE_BRANDS_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
-  if (!key || !/^(sk|rk)_test_/.test(key))
+  const live=brandBillingLive();
+  const key = live ? process.env.STRIPE_BRANDS_LIVE_SECRET_KEY : process.env.STRIPE_BRANDS_SECRET_KEY || process.env.STRIPE_SECRET_KEY;
+  if (!key || !(live?/^(sk|rk)_live_/:/^(sk|rk)_test_/).test(key))
     throw new PlatformError(
       503,
-      "Business checkout requires Stripe test configuration.",
+      live ? "Business checkout requires Stripe live configuration." : "Business checkout requires Stripe test configuration.",
     );
   return new Stripe(key, { maxNetworkRetries: 2, timeout: 12000 });
 }
@@ -54,7 +39,9 @@ export async function brandCheckout(
 ) {
   await brandWorkspaceAccess(workspaceId, user.id, true);
   // A test card must never give an arbitrary visitor access to paid provider jobs on a hosted app.
-  if (!brandTestCheckoutAllowed(user.id))
+  const live=brandBillingLive();
+  if (live && !process.env.STRIPE_BRANDS_LIVE_WEBHOOK_SECRET) throw new PlatformError(503,"Business payment fulfillment is awaiting configuration.");
+  if (!live && !brandTestCheckoutAllowed(user.id))
     throw new PlatformError(
       403,
       "Hosted business checkout is available to approved test accounts.",
@@ -65,9 +52,10 @@ export async function brandCheckout(
   if (!plan.priceId)
     throw new PlatformError(
       503,
-      "This founding package is awaiting a test price.",
+      "This founding package is awaiting its configured price.",
     );
   const { data, error } = await db.rpc("brand_open_checkout_order", {
+    ...(live?{p_live:true}:{}),
     p_owner: user.id,
     p_workspace: workspaceId,
     p_key: key,
@@ -80,6 +68,7 @@ export async function brandCheckout(
   });
   if (error) brandDbError(error);
   const order = data as Order;
+  if (Boolean(order.live_mode)!==live) throw new PlatformError(409,"Open a new checkout in this environment.");
   if (order.workspace_id !== workspaceId || order.plan !== planId)
     throw new PlatformError(409, "Use a new checkout for a different package.");
   if (
@@ -99,7 +88,7 @@ export async function brandCheckout(
   const price = await stripe.prices.retrieve(order.price_id);
   if (
     !price.active ||
-    price.livemode ||
+    price.livemode !== live ||
     price.currency !== "usd" ||
     price.type !== "one_time" ||
     price.unit_amount !== order.list_cents ||
@@ -107,7 +96,7 @@ export async function brandCheckout(
   )
     throw new PlatformError(
       503,
-      "The configured test price does not match the founding package.",
+      "The configured "+(live?"live":"test")+" price does not match the founding package.",
     );
   const metadata = { app: brandApp, order_id: order.id };
   const session = await stripe.checkout.sessions.create(
@@ -120,7 +109,7 @@ export async function brandCheckout(
       payment_intent_data: { metadata },
       allow_promotion_codes: true,
       adaptive_pricing: { enabled: false },
-      automatic_tax: { enabled: false },
+      automatic_tax: { enabled: process.env.STRIPE_BRANDS_AUTOMATIC_TAX==="true" },
       success_url: appUrl(
         "/brands/billing?checkout=returned&workspace=" + workspaceId,
       ).href,
@@ -129,8 +118,8 @@ export async function brandCheckout(
     },
     { idempotencyKey: "wearit-brands:checkout:" + order.id },
   );
-  if (session.livemode || !session.url)
-    throw new PlatformError(503, "Stripe test checkout is unavailable.");
+  if (session.livemode !== live || !session.url)
+    throw new PlatformError(503, "Stripe checkout is unavailable.");
   const saved = await db
     .from("brand_checkout_orders")
     .update({
@@ -150,9 +139,15 @@ export function validateBrandPayment(
 ) {
   const line = items.data[0],
     price = line?.price,
-    discount = session.total_details?.amount_discount ?? 0;
+    discount = session.total_details?.amount_discount ?? 0,
+    tax = session.total_details?.amount_tax ?? 0,
+    discountedPrice = order.list_cents - discount;
+  // An unspecified Stripe price inherits the account's tax treatment. The
+  // independently fetched line has a final total even when tax rates are omitted.
+  const inclusive = price?.tax_behavior !== "exclusive" && session.amount_total === discountedPrice;
+  const exclusive = price?.tax_behavior !== "inclusive" && session.amount_total === discountedPrice + tax;
   return (
-    !session.livemode &&
+    session.livemode === Boolean(order.live_mode) &&
     session.metadata?.app === brandApp &&
     session.metadata.order_id === order.id &&
     session.client_reference_id === order.id &&
@@ -165,16 +160,21 @@ export function validateBrandPayment(
     items.data.length === 1 &&
     line.quantity === 1 &&
     price?.id === order.price_id &&
-    !price.livemode &&
+    price.livemode === Boolean(order.live_mode) &&
     price.type === "one_time" &&
     price.unit_amount === order.list_cents &&
     price.currency === "usd" &&
-    session.amount_subtotal === order.list_cents &&
-    line.amount_subtotal === order.list_cents &&
+    session.amount_subtotal === line.amount_subtotal &&
+    (line.amount_subtotal === order.list_cents || (inclusive && tax > 0 && line.amount_subtotal > 0 && line.amount_subtotal < order.list_cents)) &&
     Number.isSafeInteger(discount) &&
-    discount >= 0 &&
-    (session.amount_total ?? 0) > 0 &&
-    session.amount_total === order.list_cents - discount &&
+    discount >= 0 && discount < order.list_cents &&
+    (session.amount_total ?? 0) > tax &&
+    Number.isSafeInteger(tax) && tax>=0 &&
+    (!session.automatic_tax?.enabled || session.automatic_tax.status==="complete") &&
+    (tax===0 || session.automatic_tax?.enabled===true) &&
+    (inclusive || exclusive) &&
+    line.amount_discount === discount &&
+    line.amount_tax === tax &&
     line.amount_total === session.amount_total
   );
 }
@@ -182,7 +182,8 @@ export async function applyBrandBillingEvent(
   event: Stripe.Event,
   stripe: Stripe,
 ) {
-  if (event.livemode) throw new PlatformError(400, "Expected a test event.");
+  const live=brandBillingLive();
+  if (event.livemode !== live) throw new PlatformError(400,live?"Expected a live event.":"Expected a test event.");
   if (
     event.type === "checkout.session.completed" ||
     event.type === "checkout.session.async_payment_succeeded"
@@ -199,21 +200,21 @@ export async function applyBrandBillingEvent(
     const items = await stripe.checkout.sessions.listLineItems(session.id, {
       limit: 2,
     });
-    if (!validateBrandPayment(data as Order, session, items))
+    if (Boolean(data.live_mode)!==live || !validateBrandPayment(data as Order, session, items))
       throw new PlatformError(
         400,
-        "Test settlement does not match the saved order.",
+        "Payment settlement does not match the saved order.",
       );
     const paid = await adminDb().rpc("brand_confirm_payment", {
       p_order: data.id,
       p_session: session.id,
       p_intent: objectId(session.payment_intent),
       p_customer: objectId(session.customer),
-      p_paid: session.amount_total,
+      p_paid: session.amount_total! - (session.total_details?.amount_tax ?? 0),
       p_purchased: new Date(event.created * 1000).toISOString(),
     });
     if (paid.error) brandDbError(paid.error);
-    await completeBrandGrowth("brand_checkout_started", data.id);
+    await completeBrandGrowth("brand_checkout_started", data.id,live);
   } else if (
     event.type === "charge.refunded" ||
     event.type === "charge.dispute.created" ||
@@ -222,7 +223,7 @@ export async function applyBrandBillingEvent(
     const intentId = objectId(event.data.object.payment_intent);
     if (!intentId) return;
     const intent = await stripe.paymentIntents.retrieve(intentId);
-    if (intent.livemode || intent.metadata.app !== brandApp) return;
+    if (intent.livemode !== live || intent.metadata.app !== brandApp) return;
     const held = await adminDb().rpc("brand_hold_payment", {
       p_event: event.id,
       p_intent: intentId,
@@ -242,6 +243,7 @@ export async function brandPortal(
     .select("customer_id")
     .eq("owner_id", userId)
     .eq("id", purchaseId)
+    .eq("live_mode",brandBillingLive())
     .maybeSingle();
   if (error) brandDbError(error);
   if (!data?.customer_id)

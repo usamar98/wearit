@@ -1,3 +1,4 @@
+import { BrandPageSchema } from "@/components/brands/BrandPageSchema";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
@@ -29,18 +30,20 @@ const faqs = [
 export default function Brands() {
   return (
     <>
+      <BrandPageSchema page="/brands" />
       <section className="brands-hero">
         <div className="brand-hero-text">
           <p className="brand-kicker">
-            <span /> WearIt for Brands
+            <span /> Fashion intelligence &amp; AI creative studio
           </p>
           <h1>
-            From product photo to <em>full fashion campaign.</em>
+            Your product. Your brand. <em>An entire campaign.</em>
           </h1>
           <p>
-            Research fashion advertisements, create professional AI photography,
-            and generate original image and video ads for your brand in one
-            workspace.
+            Turn one garment photo into original product photography, editable
+            ads and five-second videos for your clothing store. Research how
+            fashion brands advertise, then create a campaign with your own
+            product and offer.
           </p>
           <div className="brand-toolbar">
             <Link className="brand-primary" href="/brands/campaigns">
@@ -50,6 +53,9 @@ export default function Brands() {
               Explore Fashion Ads <ChevronRight size={16} />
             </Link>
           </div>
+          <Link className="brand-demo-link" href="/brands/demo">
+            Try the editor with a sample garment · No signup
+          </Link>
         </div>
         <div className="brand-hero-art">
           <Image
@@ -85,6 +91,7 @@ export default function Brands() {
             <Image
               src="/editorial/off-duty.webp"
               alt="Street-style editorial photograph used in the example campaign"
+              sizes="(max-width:680px) 45vw, 30vw"
               width={640}
               height={800}
             />
@@ -95,6 +102,7 @@ export default function Brands() {
               <Image
                 src="/editorial/off-duty.webp"
                 alt="The same editorial image cropped for a portrait advertisement"
+                sizes="(max-width:680px) 45vw, 30vw"
                 width={640}
                 height={800}
               />

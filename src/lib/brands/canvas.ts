@@ -8,11 +8,28 @@ async function loadImage(url: string) {
   await image.decode();
   return image;
 }
+export type PhotoCache = Map<string, Promise<HTMLImageElement>>;
+function cachedPhoto(url: string, cache?: PhotoCache) {
+  if (!cache) return loadImage(url);
+  const existing = cache.get(url);
+  if (existing) return existing;
+  if (cache.size >= 8) {
+    const oldest = cache.keys().next().value;
+    if (oldest) cache.delete(oldest);
+  }
+  const image = loadImage(url).catch((error) => {
+    if (cache.get(url) === image) cache.delete(url);
+    throw error;
+  });
+  cache.set(url, image);
+  return image;
+}
 export async function renderCard(
   host: HTMLDivElement,
   design: Design,
   index: number,
   workspace: string,
+  cache?: PhotoCache,
 ): Promise<Stage> {
   const { default: K } = await import("konva");
   const card = design.cards[index];
@@ -20,8 +37,8 @@ export async function renderCard(
     [, , style, , , share, reverse] = templates[design.template];
   const photoUrl = card.photo ? assetUrl(workspace, card.photo) : "";
   const [photo, logo] = await Promise.all([
-    photoUrl ? loadImage(photoUrl) : null,
-    design.logo ? loadImage(assetUrl(workspace, design.logo)) : null,
+    photoUrl ? cachedPhoto(photoUrl, cache) : null,
+    design.logo ? cachedPhoto(assetUrl(workspace, design.logo), cache) : null,
     document.fonts.ready,
   ]);
   const fontFamily = (name: string) => {
@@ -68,8 +85,8 @@ export async function renderCard(
       }),
     );
   }
-  const logoW = w * 0.13,
-    logoH = h * 0.09;
+  const logoW = w * 0.13 * (design.logoScale ?? 1),
+    logoH = h * 0.09 * (design.logoScale ?? 1);
   function addLogo() {
     if (!logo) return;
     const ratio = Math.min(logoW / logo.width, logoH / logo.height);
@@ -111,12 +128,14 @@ export async function renderCard(
     size: number,
     font: string,
     bold = false,
+    textWidth = width,
+    offset = 0,
   ) {
     if (!value.trim()) return;
     const node = new K.Text({
       text: value,
-      width,
-      x: left,
+      width: textWidth,
+      x: left + offset,
       y,
       fontFamily: fontFamily(font),
       fontSize: size,
@@ -140,10 +159,13 @@ export async function renderCard(
   );
   addText(
     card.title,
-    top + boxH * 0.22,
+    top + boxH * (card.headlineTop ?? 0.22),
     boxH * 0.31,
     w * 0.085 * design.size,
     design.font,
+    false,
+    width * (card.headlineWidth ?? 1),
+    width * (1 - (card.headlineWidth ?? 1)) * (card.headlineX ?? 0),
   );
   addText(
     [card.caption, card.offer].filter(Boolean).join("  ·  "),
@@ -159,11 +181,14 @@ export async function renderCard(
     buttonH = Math.min(boxH * 0.13, h * 0.06);
   if (card.cta) {
     const bx =
-        design.align === "center"
-          ? left + (width - buttonW) / 2
-          : design.align === "right"
-            ? left + width - buttonW
-            : left,
+        left +
+        (width - buttonW) *
+          (card.buttonX ??
+            (design.align === "center"
+              ? 0.5
+              : design.align === "right"
+                ? 1
+                : 0)),
       by = top + boxH * 0.79;
     layer.add(
       new K.Rect({

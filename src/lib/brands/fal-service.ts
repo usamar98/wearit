@@ -62,18 +62,54 @@ export function presentJob(job: BrandJob): PublicJob {
   };
 }
 export async function studioInfo(context: Context) {
-  const { data, error } = await context.db
-    .from("brand_jobs")
-    .select("*")
-    .eq("workspace_id", context.workspace.id)
-    .eq("provider", "fal")
-    .eq("kind", "generation")
-    .order("created_at", { ascending: false })
-    .limit(40);
+  const [history, wallet] = await Promise.all([
+    context.db
+      .from("brand_jobs")
+      .select("*")
+      .eq("workspace_id", context.workspace.id)
+      .eq("provider", "fal")
+      .eq("kind", "generation")
+      .order("created_at", { ascending: false })
+      .limit(40),
+    readBrandWallet(context.workspace.id, context.user.id),
+  ]);
+  const { data, error } = history;
   if (error) throw databaseError();
+  const jobs = ((data ?? []) as BrandJob[]).map(presentJob);
+  const assetIds = jobs.flatMap((j) => (j.assetId ? [j.assetId] : []));
+  if (assetIds.length) {
+    const result = await context.db
+      .from("brand_assets")
+      .select("id,approved,fidelity_review")
+      .eq("workspace_id", context.workspace.id)
+      .in("id", assetIds);
+    if (result.error) throw databaseError();
+    const byId = new Map(result.data.map((a) => [a.id, a]));
+    for (const job of jobs) {
+      const asset = byId.get(job.assetId);
+      if (asset) {
+        job.approved = asset.approved;
+        job.review = asset.fidelity_review;
+      }
+    }
+  }
   return {
-    quotes: studioQuotes(process.env),
-    jobs: ((data ?? []) as BrandJob[]).map(presentJob),
+    quotes: studioQuotes(process.env).map((quote) => {
+      if (!quote.enabled) return quote;
+      const reason =
+        context.role === "viewer"
+          ? "Editing access is required to generate."
+          : !wallet.plan
+            ? "Choose a business package to generate."
+            : quote.minimumPlan === "pro" && wallet.plan === "starter"
+              ? "This model requires Brand Pro or Max."
+              : quote.credits != null && quote.credits > wallet.generation
+                ? "This model needs more generation credits than this workspace has."
+                : null;
+      return reason ? { ...quote, enabled: false, reason } : quote;
+    }),
+    generationCredits: wallet.generation,
+    jobs,
   };
 }
 async function reference(
@@ -395,21 +431,17 @@ export async function refreshGeneration(job: BrandJob) {
       randomUUID() +
       "." +
       file.extension;
-    const pending = await db
-      .from("brand_generation_imports")
-      .insert({
-        job_id: job.id,
-        workspace_id: job.workspace_id,
-        storage_path: path,
-      });
+    const pending = await db.from("brand_generation_imports").insert({
+      job_id: job.id,
+      workspace_id: job.workspace_id,
+      storage_path: path,
+    });
     if (pending.error) throw databaseError();
-    const stored = await db.storage
-      .from(BUCKET)
-      .upload(path, file.bytes, {
-        contentType: file.mime,
-        upsert: false,
-        cacheControl: "0",
-      });
+    const stored = await db.storage.from(BUCKET).upload(path, file.bytes, {
+      contentType: file.mime,
+      upsert: false,
+      cacheControl: "0",
+    });
     if (stored.error) throw databaseError();
     const record = await db.rpc("brand_publish_generation", {
       p_job: job.id,

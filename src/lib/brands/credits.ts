@@ -1,3 +1,4 @@
+import {brandBillingLive} from "./billing-mode";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { falBudget } from "./test-budget";
 import { brandPlanIds, type BrandPlan } from "./plans";
@@ -93,6 +94,7 @@ export async function readBrandWallet(workspaceId: string, userId: string) {
       "id,plan,purchased_at,expires_at,state,amount_paid,generation,research,workspace_limit",
     )
     .eq("owner_id", ownerId)
+    .eq("live_mode",brandBillingLive())
     .order("purchased_at", { ascending: false });
   if (error) brandDbError(error);
   const purchases = (data ?? []) as BrandPurchase[];
@@ -165,6 +167,7 @@ export async function reserveBrandJob(
         : setting(budgetKey);
   const kind = input.kind.toUpperCase();
   const { data, error } = await adminDb().rpc("brand_reserve_job", {
+    ...(brandBillingLive()?{p_live:true}:{}),
     p_workspace: input.workspaceId,
     p_user: input.userId,
     p_key: input.key,

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { z } from "zod";
 import { adminDb, PlatformError, requireUser } from "@/lib/platform/server";
-import { requireBrandWorkspace } from "@/lib/brands/server";
+import { brandCheckoutAvailability } from "@/lib/brands/billing-mode";
 import { brandPlans } from "@/lib/brands/plans";
 import { readBrandWallet } from "@/lib/brands/credits";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/lib/brands/content";
 import { getRadarBrief } from "@/lib/brands/radar-server";
 import WorkspaceTools from "./WorkspaceTools";
+import BrandQuickStart from "./BrandQuickStart";
 import BrandEditor from "./BrandEditor";
 import GenerationStudio from "./GenerationStudio";
 import AdRadar from "./AdRadar";
@@ -69,7 +70,10 @@ export default async function BrandWorkspace({
     "q",
   ])
     if (get(k)) retained.set(k, get(k).slice(0, 120));
-  const target = "/brands/" + path + (retained.size ? "?" + retained : "");
+  const target =
+    "/brands/" +
+    path +
+    (retained.size ? "?" + retained.toString().replaceAll("+", "%20") : "");
   let user;
   try {
     user = await requireUser();
@@ -92,13 +96,14 @@ export default async function BrandWorkspace({
   const db = adminDb(),
     members = await db
       .from("brand_members")
-      .select("workspace_id,brand_workspaces!inner(name)")
+      .select("workspace_id,role,brand_workspaces!inner(name)")
       .eq("user_id", user.id)
       .order("workspace_id");
   if (members.error)
     throw new Error("Workspace membership is temporarily unavailable.");
   const memberships = (members.data || []) as unknown as {
     workspace_id: string;
+    role: string;
     brand_workspaces: { name: string };
   }[];
   const requested = get("workspace"),
@@ -116,10 +121,15 @@ export default async function BrandWorkspace({
           products={[]}
           assets={[]}
           campaigns={[]}
+          returnTo={target}
         />
       </section>
     );
-  const { workspace, role } = await requireBrandWorkspace(id);
+  const membership = memberships.find((m) => m.workspace_id === id);
+  if (!membership) notFound();
+  const workspace = membership.brand_workspaces,
+    role = membership.role;
+  const checkout = brandCheckoutAvailability(user.id);
   const href = (p: string, more: Record<string, string> = {}) =>
     "/brands/" + p + "?" + new URLSearchParams({ workspace: id, ...more });
   const pageSize = 36;
@@ -255,6 +265,7 @@ export default async function BrandWorkspace({
         campaigns={campaigns}
         direction={direction?.direction}
         experiments={direction?.experiments}
+        extended={extended}
       />
     );
   const campaignList = (
@@ -269,6 +280,37 @@ export default async function BrandWorkspace({
       ))}
     </ul>
   );
+  const profileFields = [
+    ["Brand name", kit.name],
+    ["Business type", kit.businessType],
+    ["Website", kit.website],
+    ["Brand voice", kit.voice],
+    ["Audience", kit.audience],
+    ["Logo", kit.logo_id],
+    ["Preferred platforms", kit.platforms.length],
+  ] as const;
+  const profileCount = profileFields.filter(([, value]) => !!value).length;
+  const canEdit = role === "owner" || role === "editor";
+  const setup =
+    canEdit && !products.length ? (
+      <BrandQuickStart
+        workspace={id}
+        kit={kit}
+        assets={assets}
+        extended={extended}
+        initialOutput={
+          view === "studio/video-ads"
+            ? "Video"
+            : view === "studio/photography"
+              ? "Product photography"
+              : view === "studio/carousel-ads"
+                ? "Carousel"
+                : view === "studio/image-ads"
+                  ? "Static ad"
+                  : undefined
+        }
+      />
+    ) : null;
   return (
     <section className="brand-wrap">
       <div className="brand-ws">
@@ -288,6 +330,9 @@ export default async function BrandWorkspace({
               </Link>
             ))}
           </nav>
+          <Link className="brand-plain" href="/account">
+            Personal account
+          </Link>
         </aside>
         <div className="brand-work">
           <header>
@@ -296,6 +341,19 @@ export default async function BrandWorkspace({
           </header>
           {view === "dashboard" ? (
             <>
+              {setup}
+              <div className="brand-toolbar">
+                <Link className="brand-primary" href={href("campaigns")}>
+                  Create a campaign
+                </Link>
+                <Link href={href("studio/image-ads")}>Create an image ad</Link>
+                <Link href={href("studio/photography")}>
+                  Create product photography
+                </Link>
+                <Link href={href("intelligence/ads")}>
+                  Research competitor ads
+                </Link>
+              </div>
               <div className="brand-stats">
                 {[
                   [wallet.generation, "Generation credits"],
@@ -309,15 +367,15 @@ export default async function BrandWorkspace({
                   </div>
                 ))}
               </div>
-              <div className="brand-toolbar">
-                <Link className="brand-primary" href={href("campaigns")}>
-                  Create a campaign
-                </Link>
-                <Link href={href("studio/photography")}>
-                  Generate photography
-                </Link>
-                <Link href={href("intelligence/ads")}>Research ads</Link>
-              </div>
+              <section className="brand-form">
+                <h2>Brand profile</h2>
+                <p>
+                  {profileCount} of {profileFields.length} details saved
+                  {kit.businessType ? " · " + kit.businessType : ""}.
+                </p>
+                <Link href={href("brand-kit")}>Edit brand details</Link> ·{" "}
+                <Link href="/brands/demo">Try the example campaign</Link>
+              </section>
               <section className="brand-form">
                 <h2>Recent campaigns</h2>
                 {campaigns.length ? (
@@ -427,24 +485,27 @@ export default async function BrandWorkspace({
               <p>Membership role · {role}</p>
             </div>
           )}
-          {(view === "studio/photography" || view === "studio/video-ads") && (
-            <GenerationStudio
-              workspaceId={id}
-              products={products}
-              assets={assets}
-              mode={view.endsWith("video-ads") ? "video" : "photography"}
-              allowBatch={wallet.plan === "max"}
-              campaignId={get("campaign") ? campaign?.id : undefined}
-              initialStyle={
-                (get("campaign") ? campaign?.brief.style : "") ||
-                kit.photography
-              }
-              initialProductId={
-                get("campaign") ? campaign?.product_id : undefined
-              }
-            />
-          )}
-          {(view === "studio/image-ads" || view === "studio/carousel-ads") &&
+          {view.startsWith("studio/") && setup}
+          {!setup &&
+            (view === "studio/photography" || view === "studio/video-ads") && (
+              <GenerationStudio
+                workspaceId={id}
+                products={products}
+                assets={assets}
+                mode={view.endsWith("video-ads") ? "video" : "photography"}
+                allowBatch={wallet.plan === "max"}
+                campaignId={get("campaign") ? campaign?.id : undefined}
+                initialStyle={
+                  (get("campaign") ? campaign?.brief.style : "") ||
+                  kit.photography
+                }
+                initialProductId={
+                  get("campaign") ? campaign?.product_id : undefined
+                }
+              />
+            )}
+          {!setup &&
+            (view === "studio/image-ads" || view === "studio/carousel-ads") &&
             (view === "studio/carousel-ads" && !extended ? (
               <div className="brand-form">
                 <p>
@@ -502,8 +563,9 @@ export default async function BrandWorkspace({
                   : ""}
               </p>
               <p>
-                Checkout uses Stripe test mode. Test purchases provide a 365-day
-                package in the test environment.
+                {checkout.live
+                  ? "Founding packages provide 365 days of access and the credits listed below."
+                  : "Checkout is in test mode. Test purchases provide a 365-day package in the test environment."}
               </p>
               <div className="brand-tiles">
                 {brandPlans().map((plan) => (
@@ -523,8 +585,14 @@ export default async function BrandWorkspace({
                         name="key"
                         value={crypto.randomUUID()}
                       />
-                      <button disabled={role !== "owner" || !plan.priceId}>
-                        Open test checkout
+                      <button
+                        disabled={
+                          role !== "owner" || !plan.priceId || !checkout.allowed
+                        }
+                      >
+                        {checkout.live
+                          ? "Buy " + plan.name
+                          : "Open test checkout"}
                       </button>
                     </form>
                   </article>

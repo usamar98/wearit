@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { outputReviewCommand } from "@/lib/brands/fal-contract";
 import { PlatformError, verifyOrigin } from "@/lib/platform/server";
 import {
   brandError,
   limitBrandWrite,
   requireBrandWorkspace,
   requireBrandWriter,
+  readBrandJson,
 } from "@/lib/brands/server";
 type Context = { params: Promise<{ id: string }> };
 async function asset(req: Request, ctx: Context) {
@@ -51,6 +53,36 @@ export async function PATCH(req: Request, ctx: Context) {
     verifyOrigin(req);
     const { db, data, user, workspace } = await asset(req, ctx);
     await limitBrandWrite(db, workspace, user.id);
+    if (data.kind === "image" || data.kind === "video") {
+      const command = outputReviewCommand.parse(
+        req.body ? await readBrandJson(req, 3000) : { action: "approve" },
+      );
+      const { data: updated, error } = await db.rpc("brand_review_output", {
+        p_workspace: workspace,
+        p_asset: data.id,
+        p_user: user.id,
+        p_action: command.action,
+        p_category: command.action === "flag" ? command.category : null,
+        p_note: command.action === "flag" ? command.note : null,
+        p_review_id: command.action === "resolve" ? command.reviewId : null,
+      });
+      if (error) {
+        if (error.message.includes("Review"))
+          throw new PlatformError(
+            409,
+            "Review the current garment issue in the studio before approving.",
+          );
+        throw new PlatformError(503, "The garment review could not be saved.");
+      }
+      return Response.json(updated, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    if (req.body)
+      throw new PlatformError(
+        400,
+        "Garment reports apply to generated photographs and videos.",
+      );
     const { error } = await db
       .from("brand_assets")
       .update({ approved: true })

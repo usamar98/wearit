@@ -12,9 +12,11 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture() {
+export async function startMerchantFixture({mockProviders=false,signup=false}={}) {
   const db = new PGlite();
-  await db.exec(schema + seedUsers);
+  await db.exec(schema + (signup ? "" : seedUsers));
+  let registered=!signup;
+  const accountExit = { failPreflight: false, effects: [] };
   const password = randomUUID(),
     adminKey = "sb_secret_" + randomUUID(),
     publicKey = "sb_publishable_" + randomUUID();
@@ -48,6 +50,8 @@ export async function startMerchantFixture() {
     createHmac("sha256", randomUUID()).update(unsigned).digest("base64url");
   const tables = new Set([
     "brand_members",
+    "brand_account_closures",
+    "profiles",
     "brand_workspaces",
     "brand_entitlements",
     "brand_products",
@@ -59,6 +63,7 @@ export async function startMerchantFixture() {
     "brand_ad_observations",
     "brand_competitors",
     "brand_competitor_snapshots",
+    "brand_radar_pages","brand_generation_imports",
   ]);
   const col = (v) => {
     if (!/^[a-z_][a-z_0-9]*$/.test(v))
@@ -75,6 +80,8 @@ export async function startMerchantFixture() {
       res.end(JSON.stringify(data));
     };
     try {
+      if (path === "/auth/v1/logout" || path.startsWith("/auth/v1/admin/users/") || path.startsWith("/storage/v1/object/list/wearit-private") || path === "/storage/v1/object/wearit-private" || (path === "/rest/v1/profiles" && url.searchParams.get("select") === "stripe_customer_id"))
+        accountExit.effects.push(method+" "+path);
       if (path.startsWith("/storage/v1/object/sign/") && method === "GET") {
         const key = path.slice("/storage/v1/object/sign/".length);
         if (
@@ -82,7 +89,7 @@ export async function startMerchantFixture() {
           !assets.has(key)
         )
           return json({}, 404);
-        res.writeHead(200, { "Content-Type": "image/webp" });
+        res.writeHead(200, { "Content-Type": key.endsWith(".mp4")?"video/mp4":key.endsWith(".jpg")?"image/jpeg":"image/webp",...(url.searchParams.has("download")?{"Content-Disposition":"attachment"}:{}) });
         return res.end(assets.get(key));
       }
       if (![adminKey, publicKey].includes(req.headers.apikey))
@@ -91,10 +98,14 @@ export async function startMerchantFixture() {
       for await (const chunk of req) chunks.push(chunk);
       const bytes = Buffer.concat(chunks);
       const body = () => (bytes.length ? JSON.parse(bytes.toString()) : {});
-      if (path === "/auth/v1/token" && method === "POST") {
+      if ((path === "/auth/v1/token" || path === "/auth/v1/signup") && method === "POST") {
         const creds = body();
-        if (creds.email !== email || creds.password !== password)
+        if (creds.email !== email || creds.password !== password || (path.endsWith("signup") ? registered : !registered))
           return json({}, 401);
+        if(path.endsWith("signup")){
+          await db.query("insert into auth.users(id,raw_user_meta_data) values($1,$2)",[alice,JSON.stringify(creds.data || {})]);
+          registered=true;
+        }
         return json({
           access_token: token,
           token_type: "bearer",
@@ -107,7 +118,8 @@ export async function startMerchantFixture() {
         return req.headers.authorization === "Bearer " + token
           ? json(user)
           : json({}, 401);
-      if (req.headers.apikey !== adminKey) return json({}, 403);
+      const ownSettingsRead=method==="GET" && req.headers.authorization==="Bearer "+token && ["/rest/v1/profiles","/rest/v1/brand_account_closures"].includes(path) && url.searchParams.get("user_id")==="eq."+alice;
+      if (req.headers.apikey !== adminKey && !ownSettingsRead) return json({}, 403);
       if (path.startsWith("/storage/v1/object/upload/sign/brand-media/")) {
         const key = path.slice("/storage/v1/object/upload/sign/".length);
         if (method === "POST") {
@@ -139,6 +151,27 @@ export async function startMerchantFixture() {
         const key = path.slice("/storage/v1/object/".length);
         assets.set(key, bytes);
         return json({ Key: key });
+      }
+      const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output"];
+      const rpc=path.slice("/rest/v1/rpc/".length);
+      if(path==="/rest/v1/rpc/brand_plan_account_exit"){
+        if(accountExit.failPreflight)return json({message:"Temporary database outage"},503);
+        return json((await db.query("select brand_plan_account_exit($1) as result",[body().p_user])).rows[0].result);
+      }
+      if(path.startsWith("/rest/v1/rpc/") && studioRPCs.includes(rpc)){
+        const entries=Object.entries(body());
+        const result=await db.query("select "+rpc+"("+entries.map(([k],i)=>col(k)+"=>$"+(i+1)).join(",")+") as result",entries.map(([,v])=>v!==null && typeof v==="object"?JSON.stringify(v):v));
+        return json(result.rows[0].result);
+      }
+      if(path==="/rest/v1/rpc/brand_onboard_workspace"){
+        const v=body();
+        const r=await db.query("select brand_onboard_workspace($1,$2,$3,$4,$5,$6) as id",[v.p_user,v.p_key,v.p_name,v.p_business_type,v.p_output,v.p_live]);
+        return json(r.rows[0].id);
+      }
+      if(path==="/rest/v1/rpc/brand_start_campaign"){
+        const v=body();
+        const r=await db.query("select brand_start_campaign($1,$2,$3,$4,$5,$6,$7) as id",[v.p_workspace,v.p_user,v.p_campaign,v.p_product,v.p_asset,v.p_name,JSON.stringify(v.p_brief)]);
+        return json(r.rows[0].id);
       }
       if (path === "/rest/v1/rpc/brand_save_design") {
         const v = body();
@@ -187,9 +220,10 @@ export async function startMerchantFixture() {
         if (
           !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)
         ) {
-          if (!v.startsWith("eq."))
-            throw new Error("Unknown fixture filter " + k);
-          filters.push(col(k) + "=" + params(v.slice(3)));
+          if(v.startsWith("in.(") && v.endsWith(")")) filters.push(col(k)+" in ("+v.slice(4,-1).split(",").map(params).join(",")+")");
+          else if(v.startsWith("gt.")) filters.push(col(k)+">"+params(v.slice(3)));
+          else if(v.startsWith("eq.")) filters.push(col(k) + "=" + params(v.slice(3)));
+          else throw new Error("Unknown fixture filter " + k);
         }
       const where = filters.length ? " where " + filters.join(" and ") : "";
       let rows;
@@ -200,7 +234,7 @@ export async function startMerchantFixture() {
             /brand_workspaces!inner\((name|owner_id)\)/,
           )[1];
           selection =
-            selection.split(",")[0] +
+            selection.slice(0,selection.indexOf(",brand_workspaces!inner")).split(",").map(col).join(",") +
             ",(select jsonb_build_object('" +
             field +
             "',w." +
@@ -298,6 +332,7 @@ export async function startMerchantFixture() {
   const child = spawn(
     process.execPath,
     [
+      ...(mockProviders ? ["--import","./tests/fixtures/brand-provider-transport.mjs"] : []),
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -323,6 +358,13 @@ export async function startMerchantFixture() {
         STRIPE_BRANDS_SECRET_KEY: "",
         NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: "false",
         NEXT_TELEMETRY_DISABLED: "1",
+        ...(mockProviders ? {
+          BRAND_PROVIDER_PAUSED:"false",ENABLE_BRAND_GENERATION:"true",ENABLE_VIDEO_GENERATION:"true",
+          FAL_KEY:"offline-fixture",FAL_PRICING_VERIFIED_AT:new Date().toISOString().slice(0,10),
+          FAL_VERIFIED_BALANCE_USD:"12",FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:"1",
+          FAL_MINIMUM_RESERVE_USD:"8",ENABLE_LIVE_GENERATION_TESTS:"false",BRAND_GENERATION_CREDIT_USD:"0.05",
+          ENABLE_ADRADAR:"true",SCRAPECREATORS_API_KEY:"offline-fixture",SCRAPECREATORS_MAX_REQUEST_USD:"0.01",SCRAPECREATORS_APPLICATION_BUDGET_USD:"1"
+        } : {}),
       },
     },
   );
@@ -347,7 +389,7 @@ export async function startMerchantFixture() {
         throw new Error("Local Next fixture exited. " + logs);
       try {
         const r = await fetch(origin + "/brands/pricing");
-        if (r.ok) return { origin, password, email, db, close, errors };
+        if (r.ok) return { origin, password, email, db, close, errors, accountExit };
       } catch {}
       await new Promise((done) => setTimeout(done, 200));
     }
