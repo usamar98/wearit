@@ -5,6 +5,17 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+import { sameOrigin } from "../src/lib/platform/origin.ts";
+
+test("account form origin checks require a matching origin even when a private referrer is suppressed", () => {
+  const own = "https://wearit.test";
+  const requestWithOrigin = (origin) => new Request(own + "/auth/signup", {
+    method: "POST", headers: { origin, host: "wearit.test" },
+  });
+  assert.equal(sameOrigin(requestWithOrigin(own)), true);
+  assert.equal(sameOrigin(requestWithOrigin("null")), false);
+  assert.equal(sameOrigin(requestWithOrigin("https://other.test")), false);
+});
 
 // The app's real route modules and @supabase/ssr run inside the pinned Next API
 // request store. Only the loopback Auth HTTP service is a fixture. Cookies are

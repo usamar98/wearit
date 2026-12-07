@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Private media, transient previews and third-party thumbnails load directly without the Next image cache. */
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { priceSummary, type Product } from "@/lib/wardrobe/rules";
 import { message, postJson } from "./client";
@@ -21,6 +21,26 @@ export default function PublicLook({
   const [voted, setVoted] = useState(false);
   const [busy, setBusy] = useState(false);
   const votes = data.options.reduce((sum, opt) => sum + opt.count, 0);
+  async function report(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/account/report", {
+        method: "POST",
+        body: new FormData(event.currentTarget),
+        mode: "same-origin",
+        referrer: "/",
+        referrerPolicy: "same-origin",
+      });
+      if (!response.ok) throw new Error("Your report could not be submitted.");
+      setNotice("Your report was received.");
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function vote(option: string) {
     if (busy || voted) return;
     setBusy(true);
@@ -126,9 +146,9 @@ export default function PublicLook({
         <Link className="button" href="/try-on?utm_source=shared-look">
           Create your own look
         </Link>
-        <form method="POST" action="/api/account/report">
+        <form method="POST" action="/api/account/report" onSubmit={report}>
           <input type="hidden" name="token" value={token} />
-          <button className="room-link">Report this look</button>
+          <button className="room-link" disabled={busy}>Report this look</button>
         </form>
       </div>
     </section>

@@ -8,15 +8,19 @@ test("a new merchant registers and opens an editable campaign from one garment p
   test.setTimeout(120000);
   const fixture = await startMerchantFixture({ signup: true });
   try {
-    await page.goto(fixture.origin + "/signup?next=%2Fbrands%2Fcampaigns");
+    const signupPage = await page.goto(fixture.origin + "/signup?next=%2Fbrands%2Fcampaigns");
+    expect(signupPage.headers()["referrer-policy"]).toBe("same-origin");
     await page.getByLabel("Email address").fill(fixture.email);
     await page.getByLabel("Password", { exact: true }).fill(fixture.password);
     await page.getByLabel(/I confirm I am 18/).check();
+    const signupRequest = page.waitForRequest(request =>
+      request.url() === fixture.origin + "/auth/signup" && request.method() === "POST");
     await page
       .getByRole("button", {
         name: /create (an? |your )?account|create .*workspace/i,
       })
       .click();
+    expect(await (await signupRequest).headerValue("origin")).toBe(fixture.origin);
     await page.getByLabel("Brand or studio name").fill("Juniper Studio");
     await page.getByLabel("Business type (optional)").selectOption("Boutique");
     await page

@@ -10,6 +10,7 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
   page,
 }) => {
   test.setTimeout(120000);
+  page.setDefaultTimeout(20000);
   const fixture = await startMerchantFixture();
   try {
     const login = await page.request.post(fixture.origin + "/auth/login", {
@@ -182,7 +183,7 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
       "Cotton shirt",
     );
-    await page.getByLabel("Template", { exact: true }).selectOption("2");
+    await page.getByRole("combobox", { name: /^Template\b/ }).selectOption("2");
     await page.getByText("Typography, crop and layers", { exact: true }).click();
     await page.getByLabel("Brand name", { exact: true }).fill("Juniper Atelier");
     await page.getByLabel("Headline", { exact: true }).fill("The cotton edit");

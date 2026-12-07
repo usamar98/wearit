@@ -52,6 +52,8 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
     "brand_members",
     "brand_account_closures",
     "profiles",
+    "share_links",
+    "usage_events",
     "brand_workspaces",
     "brand_entitlements",
     "brand_products",
@@ -154,6 +156,10 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
       }
       const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output"];
       const rpc=path.slice("/rest/v1/rpc/".length);
+      if(path==="/rest/v1/rpc/wearit_report_share"){
+        await db.query("select wearit_report_share($1)",[body().p_hash]);
+        return json(null);
+      }
       if(path==="/rest/v1/rpc/brand_plan_account_exit"){
         if(accountExit.failPreflight)return json({message:"Temporary database outage"},503);
         return json((await db.query("select brand_plan_account_exit($1) as result",[body().p_user])).rows[0].result);

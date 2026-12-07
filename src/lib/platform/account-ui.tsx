@@ -20,7 +20,10 @@ export function AccountShell({
     </section>
   );
 }
-export const PrivateMetadata = { robots: { index: false, follow: false } };
+export const PrivateMetadata = {
+  robots: { index: false, follow: false },
+  referrer: "same-origin" as const,
+};
 export function AccountNav() {
   return (
     <nav aria-label="Your account" className="member-nav">

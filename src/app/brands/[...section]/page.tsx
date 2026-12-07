@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? brandMetadata(path)
     : {
         title: "Private brand workspace",
+        referrer: path === "/brands/billing" ? "same-origin" : "no-referrer",
         robots: { index: false, follow: false },
         alternates: { canonical: null },
       };
