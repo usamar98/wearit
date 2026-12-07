@@ -54,7 +54,7 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
 }, info) => {
   await page.goto("/");
   if (info.project.name === "mobile") {
-    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
     await page
       .getByRole("navigation", { name: "More navigation" })
       .getByRole("link", { name: "Pricing" })
