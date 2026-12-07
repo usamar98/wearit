@@ -53,10 +53,12 @@ export default async function GrowthReport() {
   const user = await pageUser("/admin/growth");
   if (!user || !isAdmin(user.id)) notFound();
   const db = adminDb();
-  const [{ data, error }, invoiceResult] = await Promise.all([
+  const [{ data, error }, invoiceResult,brandResult] = await Promise.all([
     db.rpc("wearit_growth_report"),
     db.rpc("wearit_provider_cost_summary"),
+    db.rpc("brand_growth_report"),
   ]);
+  const brandReport=brandResult.data as {events:Record<string,number>;sources:{source:string|null;medium:string|null;campaign:string|null;referral:string|null;sessions:number;test_purchases:number}[]}|null;
   const report: Report | null = error ? null : data;
   const invoiceCosts: InvoicedCost[] = invoiceResult.error ? [] : invoiceResult.data ?? [];
   const clusters = new Map<
@@ -205,6 +207,13 @@ export default async function GrowthReport() {
           </section>
         </>
       )}
+      <section className="member-panel">
+        <h2>WearIt for Brands acquisition</h2>
+        {brandReport ? <><p>Consented business funnel activity. Purchases here use Stripe test mode.</p>
+          <dl>{Object.entries(brandReport.events).map(([name,count])=><div key={name}><dt>{name.replaceAll("_"," ")}</dt><dd>{count}</dd></div>)}</dl>
+          {brandReport.sources.length>0&&<><h3>Campaign and referral attribution</h3><ul>{brandReport.sources.map((s,i)=><li key={i}>{[s.source,s.medium,s.campaign,s.referral].filter(Boolean).join(" · ")} — {s.sessions} sessions, {s.test_purchases} test purchases</li>)}</ul></>}
+        </>:<p>Business acquisition data is unavailable.</p>}
+      </section>
       <section className="member-panel">
         <h2>Invoiced provider costs</h2>
         <p>These monthly USD totals cover WearIt across all acquisition channels. Each row includes only months with imported invoices.</p>

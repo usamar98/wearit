@@ -4,6 +4,7 @@ import { searchSite } from "./src/lib/seo/environment";
 const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
 const privateAreas = [
   "account",
+  ...["dashboard","intelligence","studio","campaigns","products","brand-kit","assets","billing","settings"].map(p=>"brands/"+p),
   "admin",
   "api",
   "auth",

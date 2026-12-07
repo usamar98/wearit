@@ -1,0 +1,117 @@
+# Business billing and spend operations
+
+WearIt for Brands uses Stripe test mode. The business webhook, orders, customers, one-year entitlements and credit ledger are separate from consumer subscriptions and wallets. A checkout redirect displays the workspace. Only the verified payment webhook can grant a package.
+
+## Configure an isolated environment
+
+Use a local or staging Supabase project for initial validation. Apply the repository’s pending migrations in filename order. The business core migration depends on the existing Auth and platform schema, and must precede the brand content, research and growth migrations. Check the intended project reference and pending migration list before applying changes to a hosted database. On a disposable local Supabase stack, `supabase migration up --local` applies outstanding local migrations. Use the staging database’s normal backup and migration process for a shared project.
+
+| Server setting | Value |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Canonical origin of this deployment. Checkout returns to its `/brands/billing` route. |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | The existing project URL, browser publishable key and server secret for this environment. |
+| `STRIPE_BRANDS_SECRET_KEY` | Stripe sandbox/test API key. A test-mode `STRIPE_SECRET_KEY` can be reused. Live keys are rejected. |
+| `STRIPE_BRANDS_WEBHOOK_SECRET` | Endpoint signing secret for this business test webhook. Local CLI forwarding has its own signing secret. |
+| `STRIPE_BRAND_STARTER_PRICE_ID`, `STRIPE_BRAND_PRO_PRICE_ID`, `STRIPE_BRAND_MAX_PRICE_ID` | IDs of three active, one-time, per-unit USD prices in the same Stripe test account. |
+| `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs. Hosted checkout, including Vercel Preview and Production, requires an allowlisted workspace owner. An empty value closes hosted checkout. |
+
+Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. Configure genuine Stripe test promotion codes with a positive final payment. A zero-total order does not grant paid credits. The business Checkout flow uses USD. Adaptive local-currency pricing and automatic tax are disabled for this test offer.
+
+The public pricing page and checkout read the following server defaults. An administrator can override them with `BRAND_{STARTER,PRO,MAX}_{PRICE_CENTS,GENERATION_CREDITS,RESEARCH_CREDITS,WORKSPACES}`. Use positive integers and change the Stripe price ID alongside a price change. Each checkout order stores its offer before redirecting, so a later configuration change cannot alter an already issued order.
+
+| Package | One-time USD | Generation credits | Research credits | Workspaces |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | 199 | 150 | 100 | 1 |
+| Pro | 299 | 350 | 500 | 3 |
+| Max | 499 | 800 | 1,500 | 10 |
+
+Each paid package lasts 365 days from confirmed payment. Available credit lots are pooled across the owner’s workspaces and spent in expiry order. An active qualifying plan and a workspace within that plan’s allowance are required for paid jobs. A free account can create one workspace and has zero provider credits.
+
+## Test Stripe fulfillment
+
+Configure a Stripe sandbox webhook destination for `https://YOUR-STAGING-HOST/api/brands/billing/webhook`. Select these five events.
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `charge.refunded`
+- `charge.dispute.created`
+- `charge.dispute.funds_withdrawn`
+
+For a local sandbox exercise, use the Stripe CLI in test mode. These commands authenticate with Stripe and start forwarding test events to the local app. Copy the listener’s signing secret into the local server environment and restart the app. [Stripe CLI forwarding](https://docs.stripe.com/cli/listen) and [webhook verification](https://docs.stripe.com/webhooks).
+
+```powershell
+stripe login
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,charge.refunded,charge.dispute.created,charge.dispute.funds_withdrawn --forward-to http://localhost:3000/api/brands/billing/webhook
+```
+
+Create a workspace with a test user, select a package on the business billing page, then complete the app-created test Checkout Session with Stripe’s published success test card (`4242 4242 4242 4242`). A generic CLI-generated Checkout fixture has no WearIt order ID. It cannot validate package fulfillment. Verify the paid test session against the staged order, its one entitlement and its two grant entries. Retry delivery from the sandbox Events dashboard. Both delivery attempts must resolve to the same entitlement and ledger grants. For a registered sandbox endpoint the CLI can redeliver the same event using the command below. [Stripe testing](https://docs.stripe.com/testing), [Checkout fulfillment](https://docs.stripe.com/payments/checkout/fulfill-orders), [event resend](https://docs.stripe.com/cli/events/resend).
+
+```powershell
+stripe events resend evt_REPLACE --webhook-endpoint=we_REPLACE
+```
+
+The local automated fixtures verify signed and tampered payloads, paid and unpaid sessions, exact price/amount checks, coupons, duplicate fulfillment, out-of-order refunds, workspace isolation and concurrent spend. These commands use local test data.
+
+```powershell
+node --import tsx --test tests/brand-billing.test.mjs tests/brand-ledger.test.mjs tests/brand-growth.test.mjs
+$env:WEARIT_PG_BIN='C:\Program Files\PostgreSQL\17\bin'
+node --test tests/platform-concurrency.test.mjs
+```
+
+## Budget and balance configuration
+
+| Setting | Meaning |
+| --- | --- |
+| `BRAND_PROVIDER_PAUSED` | Set to `true` to pause new reservations immediately after the server configuration takes effect. |
+| `FAL_APPLICATION_BUDGET_USD`, `SCRAPECREATORS_APPLICATION_BUDGET_USD`, `GEMINI_BRAND_APPLICATION_BUDGET_USD` | Independent cumulative business spending ceilings. Missing or zero pauses the provider. The proposed initial fal ceiling is $25. |
+| `FAL_VERIFIED_BALANCE_USD`, `FAL_BALANCE_VERIFIED_AT`, `FAL_MINIMUM_RESERVE_USD` | Actual provider balance checked by the administrator, the UTC ISO timestamp of that check and a reserve of at least $8. Snapshots expire after 24 hours. |
+| `BRAND_DAILY_GENERATION_JOBS`, `BRAND_DAILY_RESEARCH_JOBS` | Per-user rolling 24-hour operation limits. Defaults are 10 for each category. |
+| `BRAND_DAILY_GENERATION_USD`, `BRAND_DAILY_RESEARCH_USD` | Per-user rolling 24-hour cost limits. Defaults are $1 for each category. |
+| `BRAND_MAX_CONCURRENT_JOBS` | Per-user concurrent queued, processing and unresolved reservations. Default is 2. |
+| `ENABLE_LIVE_GENERATION_TESTS`, `FAL_LIVE_TEST_BUDGET_USD` | Leave disabled and zero until separately authorized. When enabled, the test ceiling is also bounded by the application ceiling and $3. |
+
+The reported $33 starting balance is never used as a verified reading. Check the real remaining balance before enabling paid generation. Pending jobs, actual costs where available and conservative estimates count toward limits. The consumer fitting room uses FASHN. If another service uses the same fal account, account for its outstanding commitments when setting the verified available balance and refresh the snapshot after external spend. Provider capabilities, price verification and feature switches are described in the [fal guide](BRANDS-FAL.md) and [AdRadar guide](BRANDS-ADRADAR.md).
+
+## Read-only operator checks
+
+Use a trusted administrator database session. Browser roles have no ledger mutation or payment-review permission. Provider totals below are in USD. A value with an estimated-cost basis can differ from the eventual provider invoice.
+
+```sql
+select provider, state, count(*) as jobs,
+       sum(coalesce(actual_micros,estimate_micros))/1000000.0 as accounted_usd
+from public.brand_jobs
+where state <> 'failed'
+group by provider,state order by provider,state;
+
+select provider, job_id, reserved_micros/1000000.0 as committed_usd,
+       ceiling_micros/1000000.0 as ceiling_usd, created_at
+from public.brand_spend_alerts order by created_at desc limit 50;
+
+select id,workspace_id,provider,provider_request_id,operation,state,credits,
+       estimate_micros/1000000.0 as reserved_usd,created_at,updated_at
+from public.brand_jobs
+where state='requires_reconciliation'
+   or (state in ('queued','processing') and created_at<now()-interval '1 hour')
+order by created_at limit 100;
+
+select e.id as purchase,e.plan,e.state,e.amount_paid,e.generation,e.research,e.expires_at,
+       count(h.event_id) as hold_events
+from public.brand_entitlements e
+left join public.brand_payment_holds h on h.payment_intent=e.payment_intent
+where e.state='on_hold'
+group by e.id order by e.purchased_at desc;
+
+select entitlement_id,kind,reason,count(*) as entries,sum(delta) as credit_change
+from public.brand_credit_ledger
+group by entitlement_id,kind,reason order by entitlement_id,kind,reason;
+```
+
+The alert table records reservations at or above 80 percent of a provider ceiling. No automatic top-up or paid retry runs. For an ambiguous job, use its stored provider request ID to compare provider status and billing evidence. Preserve an unresolved reservation while the outcome is unknown. A completed generation also requires the authorized output to be stored in WearIt. Confirmed unbilled failures may be closed through the service-only settlement function. Terminal settlements are idempotent. A failed settlement with a nonzero charge is rejected.
+
+## Refund and dispute review
+
+A confirmed refund or new dispute freezes the associated purchase and removes its spendable balance. Events arriving before payment fulfillment block its grant. Duplicate webhook deliveries cannot resurrect or repeatedly revoke the purchase. Other purchases retain their own balances.
+
+Review the payment in the Stripe test account, all associated hold events and the business job ledger. A service administrator can record the verified final outcome using `brand_review_payment(p_entitlement,p_review,p_expected_holds,p_retained_cents,p_operator,p_evidence)`. Supply a new review UUID, the current hold-event count, the actual USD cents retained, an operator identifier and a short non-sensitive evidence reference. A lost payment uses zero retained cents. A won dispute can use the original retained amount. A partial refund uses the verified remaining amount. Each hold set supports one final review. An unchanged retry reuses the same review UUID.
+
+For a positive retained amount, the procedure restores only the proportionate original credits left after spent and outstanding usage. The original access expiry continues to apply. Full losses restore zero credits. Reviews and ledger entries are retained for auditing. There is no public HTTP endpoint for operator review.

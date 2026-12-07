@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { schema, seedUsers, alice } from "./platform-fixture.mjs";
+import { assertCampaignSaveDeleteRace } from "./brand-design-race.mjs";
 
 const pgBin = process.env.WEARIT_PG_BIN || "";
 const executable = (name) =>
@@ -69,6 +70,10 @@ test(
           err = "";
         child.stdout.on("data", (x) => (out += x));
         child.stderr.on("data", (x) => (err += x));
+        child.stdin.on("error", (error) => {
+          // psql may exit on a SQL error before it consumes the entire schema.
+          if (!["EPIPE","EOF"].includes(error.code)) fail(error);
+        });
         child.on("error", fail);
         child.on("close", (code) =>
           code === 0 ? ok(out.trim()) : fail(new Error(err)),
@@ -120,6 +125,22 @@ test(
         ),
         "3",
       );
+      // Each request uses its own connection. Hold the SQL transaction open to
+      // overlap competing global spend reservations and duplicate-key retries.
+      const workspace=await query(`select brand_create_workspace('${alice}','Concurrent brand')`);
+      const order=await query(`insert into brand_checkout_orders(owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit)
+        values('${alice}','${workspace}',gen_random_uuid(),'starter','price_fixture',19900,3,100,1) returning id`);
+      await query(`select brand_confirm_payment('${order}','cs_fixture','pi_fixture','cus_fixture',19900,now())`);
+      const brandReserve=(key)=>query(`begin;select brand_reserve_job('${workspace}','${alice}','${key}','image','fal','generation',1,50000,'{}',
+        'starter',25000000,100,10,1000000,33000000,now(),8000000)->>'fresh';select pg_sleep(.04);commit;`);
+      const duplicate=await Promise.all(Array.from({length:4},()=>brandReserve("same")));
+      assert.equal(duplicate.filter(value=>value==="true").length,1);
+      const others=await Promise.allSettled(Array.from({length:6},(_,i)=>brandReserve("other-"+i)));
+      assert.equal(others.filter(result=>result.status==="fulfilled").length,2);
+      assert.match(others.find(result=>result.status==="rejected").reason.message,/Insufficient brand credits/);
+      assert.equal(await query(`select generation from brand_entitlements where id='${order}'`),"0");
+      assert.equal(await query(`select count(*) from brand_credit_ledger where reason='reserve'`),"3");
+      await assertCampaignSaveDeleteRace(query,workspace,alice);
     } finally {
       if (running || existsSync(join(data, "postmaster.pid")))
         await command("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);

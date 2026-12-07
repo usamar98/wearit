@@ -184,9 +184,15 @@ async function send(
     referrerPolicy: "no-referrer",
     keepalive: true,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, key: eventId, page: page || null, channel }),
+    body: JSON.stringify({ name, key: eventId, page: page || null, channel,
+      ...(name==="landing_visit" && page===location.pathname && (page==="/brands"||page.startsWith("/brands/")) ? {attribution:brandAttribution(location.search)} : {}) }),
   });
   return response.ok;
+}
+function brandAttribution(query:string) {
+  const params=new URLSearchParams(query);
+  const code=(key:string)=>{const raw=params.get(key);return raw&&/^[A-Za-z0-9_-]{1,80}$/.test(raw)?raw:null;};
+  return {source:code("utm_source"),medium:code("utm_medium"),campaign:code("utm_campaign"),referral:code("ref")};
 }
 export function trackGrowth(name: BrowserEvent, key?: string) {
   if (!mayMeasure()) return;

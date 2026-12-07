@@ -6,6 +6,8 @@ import { browserEvents, channels } from "@/lib/growth/events";
 import { growthIdentity, sendGA } from "@/lib/growth/server";
 import { publicPages } from "@/lib/seo/registry";
 import { keywordCluster } from "@/lib/seo/clusters";
+import { brandPublicPaths,brandResource } from "@/lib/brands/marketing";
+const label=z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).nullable();
 
 const event = z
   .object({
@@ -13,6 +15,7 @@ const event = z
     key: z.string().regex(/^[0-9a-f]{64}$/),
     page: z.string().max(120).nullable(),
     channel: z.enum(channels),
+    attribution:z.object({source:label,medium:label,campaign:label,referral:label}).strict().optional(),
   })
   .strict();
 const reply = (status: number) =>
@@ -38,20 +41,30 @@ export async function POST(req: NextRequest) {
     return reply(400);
   }
   const { name, page, channel, key } = payload;
-  const entry = page ? publicPages.get(page) : undefined;
+  const brandPage=Boolean(page&&brandPublicPaths.includes(page));
+  const entry = page ? (publicPages.get(page) || brandPage) : undefined;
   if ((page && !entry) || (name === "landing_visit" && !entry))
     return reply(400);
   try {
+    if(name==="brand_campaign_exported"){
+      const saved=await adminDb().rpc("brand_record_growth",{p_visitor:identity.visitor,p_session:identity.session,p_name:name,p_context:key});
+      if(saved.error) return reply(503);
+      if(saved.data===true) await sendGA(identity.visitor,name);
+      return reply(204);
+    }
     const { data, error } = await adminDb().rpc("wearit_growth_event", {
       p_visitor: identity.visitor,
       p_session: identity.session,
       p_name: name,
       p_key: key,
       p_page: page,
-      p_cluster: page ? keywordCluster(page) : null,
+      p_cluster: page ? (brandPage?"Brands · "+(brandResource(page)?.category??"Studio"):keywordCluster(page)) : null,
       p_channel: channel,
     });
     if (error) return reply(503);
+    const a=payload.attribution;
+    if(brandPage && name==="landing_visit" && a && Object.values(a).some(Boolean))
+      await adminDb().rpc("brand_record_source",{p_visitor:identity.visitor,p_session:identity.session,p_source:a.source,p_medium:a.medium,p_campaign:a.campaign,p_ref:a.referral});
     if (data === true) await sendGA(identity.visitor, name, page);
     return reply(204);
   } catch {

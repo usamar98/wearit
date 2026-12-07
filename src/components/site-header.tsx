@@ -23,6 +23,7 @@ const nav = [
   { href: "/try-on", label: "Virtual Try-On" },
   { href: "/builder", label: "Find an Outfit" },
   { href: "/stylist", label: "AI Stylist" },
+  { href: "/brands", label: "For Brands" },
   { href: "/pricing", label: "Pricing" },
 ];
 const mobile = [

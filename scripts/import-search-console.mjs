@@ -2,6 +2,7 @@
 import fs from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { publicPages } from "../src/lib/seo/registry.ts";
+import { brandPublicPaths } from "../src/lib/brands/marketing.ts";
 import { discoverability } from "../src/lib/seo/environment.ts";
 const [day, file, mode] = process.argv.slice(2);
 const site = discoverability(
@@ -57,7 +58,7 @@ for (const line of lines) {
     url = new URL(values[pageCol]);
   if (url.origin !== site.origin)
     throw Error("The export includes a different origin.");
-  if (url.search || url.hash || !publicPages.has(url.pathname)) continue;
+  if (url.search || url.hash || !(publicPages.has(url.pathname)||brandPublicPaths.includes(url.pathname))) continue;
   const number = (s) => {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s)) throw Error("Invalid count.");
     return Number(s.replaceAll(",", ""));

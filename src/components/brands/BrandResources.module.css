@@ -1,0 +1,147 @@
+.wrap {
+  max-width: 1180px;
+  margin: auto;
+  padding: 2rem clamp(1.2rem, 5vw, 5rem) 5rem;
+  color: var(--ink, #262722);
+}
+.crumb,
+.related a {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+}
+.crumb {
+  font-size: 0.88rem;
+  margin-bottom: 1.8rem;
+}
+.hero,
+.columns {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+.hero {
+  grid-template-columns: 1.15fr 1fr;
+  border-bottom: 1px solid #cfcdc6;
+  padding-bottom: 2.5rem;
+}
+.hero h1,
+.wrap h2 {
+  font-family: var(--wearit-serif), Georgia, serif;
+  font-weight: 400;
+  line-height: 1.05;
+}
+.hero h1 {
+  font-size: clamp(2.7rem, 5.8vw, 5.6rem);
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.hero p,
+.columns p,
+.columns li {
+  line-height: 1.65;
+}
+.image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.55;
+  object-fit: cover;
+}
+.columns {
+  grid-template-columns: 1.4fr 1fr;
+  align-items: start;
+  padding-block: 2.3rem;
+}
+.wrap h2 {
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  margin: 0 0 1rem;
+}
+.columns ol {
+  padding-left: 1.25rem;
+}
+.columns li {
+  padding-left: 0.35rem;
+  margin: 0.8rem 0;
+}
+.columns aside,
+.tool {
+  padding: clamp(1.2rem, 3vw, 2.2rem);
+  background: #f1efe8;
+}
+.tool {
+  margin-top: 2rem;
+}
+.tool form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.tool label {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+}
+.tool input,
+.tool select {
+  padding: 0.65rem;
+  background: white;
+  border: 1px solid #86857c;
+  border-radius: 0.2rem;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.tool button {
+  justify-self: start;
+}
+.tool output {
+  display: block;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.tool .check {
+  display: flex;
+  align-items: baseline;
+  margin: 0.8rem 0;
+}
+.check input {
+  width: 1rem;
+  height: 1rem;
+}
+.result {
+  white-space: pre-line;
+  line-height: 1.7;
+  margin-bottom: 1rem;
+}
+.canvas {
+  background: #39463a;
+  color: white;
+  display: grid;
+  place-items: center;
+  margin-top: 1rem;
+}
+.related {
+  border-top: 1px solid #cfcdc6;
+  padding-top: 1.5rem;
+}
+.related a {
+  width: fit-content;
+  margin: 0.7rem 0;
+}
+.related summary {
+  cursor: pointer;
+  margin-top: 1rem;
+}
+@media (max-width: 700px) {
+  .hero,
+  .columns,
+  .tool form {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    gap: 1rem;
+  }
+  .columns {
+    gap: 1.3rem;
+  }
+}

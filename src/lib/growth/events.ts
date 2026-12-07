@@ -8,6 +8,7 @@ export const browserEvents = [
   "outfit_builder_used",
   "outfit_saved",
   "outfit_shared",
+  "brand_campaign_exported",
 ] as const;
 export type BrowserEvent = (typeof browserEvents)[number];
 export const channels = ["organic", "campaign", "referral", "direct"] as const;

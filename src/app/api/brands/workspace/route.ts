@@ -1,0 +1,321 @@
+import { z } from "zod";
+import { createHash } from "node:crypto";
+import { parse } from "csv-parse/sync";
+import {
+  adminDb,
+  PlatformError,
+  requireUser,
+  verifyOrigin,
+} from "@/lib/platform/server";
+import {
+  brandError,
+  limitBrandWrite,
+  readBrandJson,
+  requireBrandWriter,
+} from "@/lib/brands/server";
+import {
+  briefSchema,
+  designSchema,
+  kitSchema,
+  productSchema,
+} from "@/lib/brands/content";
+import { readBrandWallet } from "@/lib/brands/credits";
+
+const command = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("export"),
+    workspace: z.uuid(),
+    id: z.uuid(),
+    revision: z.int().nonnegative(),
+    format: z.enum(["png", "jpeg", "zip"]),
+  }),
+  z.object({
+    action: z.literal("create"),
+    name: z.string().trim().min(1).max(120),
+  }),
+  z.object({ action: z.literal("kit"), workspace: z.uuid(), data: kitSchema }),
+  z.object({
+    action: z.literal("product"),
+    workspace: z.uuid(),
+    id: z.uuid(),
+    data: productSchema,
+  }),
+  z.object({
+    action: z.literal("csv"),
+    workspace: z.uuid(),
+    id: z.uuid(),
+    csv: z.string().min(1).max(120000),
+  }),
+  z.object({
+    action: z.literal("campaign"),
+    workspace: z.uuid(),
+    id: z.uuid(),
+    name: z.string().trim().min(1).max(140),
+    product: z.uuid(),
+    brief: briefSchema,
+  }),
+  z.object({
+    action: z.literal("design"),
+    workspace: z.uuid(),
+    id: z.uuid(),
+    revision: z.number().int().nonnegative(),
+    approved: z.boolean(),
+    design: designSchema,
+  }),
+]);
+function csvProducts(csv: string) {
+  let rows: Record<string, string>[];
+  try {
+    rows = parse(csv, {
+      columns: true,
+      bom: true,
+      trim: true,
+      skip_empty_lines: true,
+      max_record_size: 8000,
+    });
+  } catch {
+    throw new PlatformError(
+      400,
+      "Check your CSV headers, quotes and column counts.",
+    );
+  }
+  if (!rows.length || rows.length > 200)
+    throw new PlatformError(400, "Import between 1 and 200 products at once.");
+  return rows.map((row) =>
+    productSchema.parse({
+      ...row,
+      asset_id: null,
+      price_cents: row.price
+        ? /^\d+(\.\d{1,2})?$/.test(row.price)
+          ? Math.round(Number(row.price) * 100)
+          : NaN
+        : null,
+      currency: row.currency || "USD",
+    }),
+  );
+}
+function rowId(key: string, i: number) {
+  const hex = createHash("sha256")
+    .update(key + ":" + i)
+    .digest("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    "4" + hex.slice(13, 16),
+    "a" + hex.slice(17, 20),
+    hex.slice(20, 32),
+  ].join("-");
+}
+export async function POST(req: Request) {
+  try {
+    verifyOrigin(req);
+    const input = command.parse(await readBrandJson(req));
+    if (input.action === "create") {
+      const user = await requireUser();
+      const db = adminDb();
+      const created = await db.rpc("brand_create_workspace", {
+        p_name: input.name,
+        p_user: user.id,
+      });
+      if (created.error)
+        throw new PlatformError(
+          409,
+          "Workspace creation is unavailable. Check your workspace allowance.",
+        );
+      return Response.json({ id: created.data });
+    }
+    const { db, user } = await requireBrandWriter(input.workspace);
+    const workspaceId = input.workspace;
+    await limitBrandWrite(db, input.workspace, user.id);
+    async function allowedAsset(id: string, kinds: string[], approved = false) {
+      const { data, error } = await db
+        .from("brand_assets")
+        .select("kind,approved")
+        .eq("workspace_id", workspaceId)
+        .eq("id", id)
+        .maybeSingle();
+      if (
+        error ||
+        !data ||
+        !kinds.includes(data.kind) ||
+        (approved && !data.approved)
+      )
+        throw new PlatformError(
+          400,
+          "Select an eligible asset from this workspace.",
+        );
+    }
+    if (input.action === "export") {
+      const wallet = await readBrandWallet(workspaceId, user.id);
+      if (!wallet.plan || (input.format === "zip" && wallet.plan === "starter"))
+        throw new PlatformError(
+          403,
+          "This export requires an active founding package with the selected format.",
+        );
+      const row = await db
+        .from("brand_campaigns")
+        .select("approved,revision,design")
+        .eq("workspace_id", workspaceId)
+        .eq("id", input.id)
+        .maybeSingle();
+      if (
+        row.error ||
+        !row.data?.approved ||
+        row.data.revision !== input.revision
+      )
+        throw new PlatformError(
+          409,
+          "Reload and approve the current campaign before exporting.",
+        );
+      if (
+        (row.data.design?.cards?.length || 0) > 1 &&
+        wallet.plan === "starter"
+      )
+        throw new PlatformError(
+          403,
+          "Carousel exports require Brand Pro or Max.",
+        );
+      return Response.json({ approved: true });
+    }
+    if (input.action === "kit") {
+      if (input.data.logo_id) await allowedAsset(input.data.logo_id, ["logo"]);
+      const { error } = await db.from("brand_kits").upsert({
+        workspace_id: input.workspace,
+        data: input.data,
+        logo_id: input.data.logo_id,
+      });
+      if (error) throw error;
+    } else if (input.action === "product" || input.action === "csv") {
+      const products =
+        input.action === "product" ? [input.data] : csvProducts(input.csv);
+      if (input.action === "product" && input.data.asset_id)
+        await allowedAsset(input.data.asset_id, ["product"]);
+      const batchKey =
+        input.action === "csv"
+          ? createHash("sha256")
+              .update(workspaceId)
+              .update(input.csv)
+              .digest("hex")
+          : input.id;
+      const rows = products.map((p, i) => ({
+        ...p,
+        id: input.action === "product" ? input.id : rowId(batchKey, i),
+        workspace_id: input.workspace,
+      }));
+      // Scope edits separately. A client-supplied ID must never upsert across tenants.
+      if (input.action === "product") {
+        const { data, error } = await db
+          .from("brand_products")
+          .update(input.data)
+          .eq("workspace_id", input.workspace)
+          .eq("id", input.id)
+          .select("id");
+        if (error) throw error;
+        if (!data.length) {
+          const saved = await db.from("brand_products").insert(rows);
+          if (saved.error) throw saved.error;
+        }
+      } else {
+        const saved = await db
+          .from("brand_products")
+          .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+        if (saved.error) throw saved.error;
+      }
+      return Response.json({ id: input.id, count: rows.length });
+    } else if (input.action === "campaign") {
+      const { error } = await db.from("brand_campaigns").insert({
+        id: input.id,
+        workspace_id: input.workspace,
+        name: input.name,
+        product_id: input.product,
+        brief: input.brief,
+      });
+      if (error)
+        throw new PlatformError(
+          409,
+          "Choose a product from this workspace and try again.",
+        );
+      return Response.json({ id: input.id });
+    } else {
+      const design = input.design;
+      if (design.cards.length === 2)
+        throw new PlatformError(
+          400,
+          "A carousel requires at least three cards.",
+        );
+      if (input.approved || design.cards.length > 1 || design.videoIds.length) {
+        const wallet = await readBrandWallet(input.workspace, user.id);
+        if (input.approved && !wallet.plan)
+          throw new PlatformError(
+            403,
+            "An active founding package is required to approve a private campaign for export.",
+          );
+        if (
+          (design.cards.length > 1 || design.videoIds.length) &&
+          wallet.plan !== "pro" &&
+          wallet.plan !== "max"
+        )
+          throw new PlatformError(
+            403,
+            "Carousel and video campaign exports require Brand Pro or Max.",
+          );
+      }
+      const sources = [
+        ...new Set(
+          design.cards
+            .map((c) => c.photo)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ];
+      await Promise.all(
+        sources.map((id) =>
+          allowedAsset(
+            z.uuid().parse(id),
+            ["product", "image", "design"],
+            input.approved,
+          ),
+        ),
+      );
+      if (design.logo)
+        await allowedAsset(design.logo, ["logo"], input.approved);
+      await Promise.all(
+        [...new Set(design.videoIds)].map((id) =>
+          allowedAsset(id, ["video"], true),
+        ),
+      );
+      if (input.approved && design.cards.some((c) => !c.photo))
+        throw new PlatformError(
+          400,
+          "Choose an approved source photograph for every card.",
+        );
+      const { data, error } = await db.rpc("brand_save_design", {
+        p_workspace: input.workspace,
+        p_campaign: input.id,
+        p_user: user.id,
+        p_revision: input.revision,
+        p_approved: input.approved,
+        p_design: design,
+      });
+      if (error?.message === "Stale campaign revision")
+        throw new PlatformError(
+          409,
+          "Another version was saved. Reload the campaign before making further edits.",
+        );
+      if (error?.message === "Editing access is required")
+        throw new PlatformError(403, "Editing access is required.");
+      if (
+        error?.message === "Design asset unavailable" ||
+        error?.message === "Invalid design references"
+      )
+        throw new PlatformError(
+          409,
+          "A selected asset changed. Reload the campaign and choose an available source.",
+        );
+      if (error) throw error;
+      return Response.json({ revision: data });
+    }
+    return Response.json({ ok: true });
+  } catch (error) {
+    return brandError(error);
+  }
+}

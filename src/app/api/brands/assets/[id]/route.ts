@@ -1,0 +1,95 @@
+import { z } from "zod";
+import { PlatformError, verifyOrigin } from "@/lib/platform/server";
+import {
+  brandError,
+  limitBrandWrite,
+  requireBrandWorkspace,
+  requireBrandWriter,
+} from "@/lib/brands/server";
+type Context = { params: Promise<{ id: string }> };
+async function asset(req: Request, ctx: Context) {
+  const workspace = new URL(req.url).searchParams.get("workspace") || "";
+  const { db, user } = await (
+    req.method === "GET" ? requireBrandWorkspace : requireBrandWriter
+  )(workspace);
+  const id = z.uuid().parse((await ctx.params).id);
+  const { data, error } = await db
+    .from("brand_assets")
+    .select("id,storage_path,kind,mime,approved")
+    .eq("workspace_id", workspace)
+    .eq("id", id)
+    .maybeSingle();
+  if (error || !data) throw new PlatformError(404, "Asset unavailable.");
+  return { workspace, user, db, data };
+}
+export async function GET(req: Request, ctx: Context) {
+  try {
+    const { db, data } = await asset(req, ctx);
+    const download = new URL(req.url).searchParams.has("download");
+    if (download && !data.approved)
+      throw new PlatformError(409, "Approve the result before downloading.");
+    const { data: signed, error } = await db.storage
+      .from("brand-media")
+      .createSignedUrl(data.storage_path, 90, { download });
+    if (error || !signed)
+      throw new PlatformError(503, "Media temporarily unavailable.");
+    return new Response(null, {
+      status: 307,
+      headers: {
+        location: signed.signedUrl,
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
+  } catch (e) {
+    return brandError(e);
+  }
+}
+export async function PATCH(req: Request, ctx: Context) {
+  try {
+    verifyOrigin(req);
+    const { db, data, user, workspace } = await asset(req, ctx);
+    await limitBrandWrite(db, workspace, user.id);
+    const { error } = await db
+      .from("brand_assets")
+      .update({ approved: true })
+      .eq("id", data.id)
+      .eq("workspace_id", workspace);
+    if (error) throw error;
+    return Response.json({ approved: true });
+  } catch (e) {
+    return brandError(e);
+  }
+}
+export async function DELETE(req: Request, ctx: Context) {
+  try {
+    verifyOrigin(req);
+    const workspace = new URL(req.url).searchParams.get("workspace") || "";
+    const { db, user } = await requireBrandWriter(workspace);
+    await limitBrandWrite(db, workspace, user.id);
+    const id = z.uuid().parse((await ctx.params).id);
+    const deleted = await db.rpc("brand_detach_asset", {
+      p_workspace: workspace,
+      p_asset: id,
+      p_user: user.id,
+    });
+    if (deleted.error)
+      throw new PlatformError(409, "Could not detach this asset.");
+    const bucket = db.storage.from("brand-media");
+    if (deleted.data) {
+      const removed = await bucket.remove([deleted.data]);
+      if (removed.error)
+        throw new PlatformError(503, "Storage removal failed. Retry deletion.");
+      const { error } = await db
+        .from("brand_media_removals")
+        .delete()
+        .eq("workspace_id", workspace)
+        .eq("asset_id", id);
+      if (error) throw error;
+    }
+    return Response.json({ deleted: true });
+  } catch (e) {
+    return brandError(e);
+  }
+}

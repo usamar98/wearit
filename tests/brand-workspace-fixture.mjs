@@ -1,0 +1,359 @@
+// Loopback-only integration fixture. The Next app still uses its regular Auth,
+// PostgREST and Storage clients. No hosted services or merchant accounts are used.
+import { createServer } from "node:http";
+import { randomUUID, createHmac } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { PGlite } from "@electric-sql/pglite";
+import { alice, schema, seedUsers } from "./platform-fixture.mjs";
+
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+export async function startMerchantFixture() {
+  const db = new PGlite();
+  await db.exec(schema + seedUsers);
+  const password = randomUUID(),
+    adminKey = "sb_secret_" + randomUUID(),
+    publicKey = "sb_publishable_" + randomUUID();
+  const email = "buyer@example.test",
+    assets = new Map(),
+    signed = new Map(),
+    uploads = new Map(),
+    errors = [];
+  const user = {
+    id: alice,
+    email,
+    role: "authenticated",
+    aud: "authenticated",
+    app_metadata: { provider: "email" },
+    user_metadata: {},
+    created_at: new Date().toISOString(),
+  };
+  const encode = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const unsigned =
+    encode({ alg: "HS256", typ: "JWT" }) +
+    "." +
+    encode({
+      sub: alice,
+      aud: "authenticated",
+      role: "authenticated",
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+  const token =
+    unsigned +
+    "." +
+    createHmac("sha256", randomUUID()).update(unsigned).digest("base64url");
+  const tables = new Set([
+    "brand_members",
+    "brand_workspaces",
+    "brand_entitlements",
+    "brand_products",
+    "brand_kits",
+    "brand_jobs",
+    "brand_assets",
+    "brand_campaigns",
+    "brand_ad_references",
+    "brand_ad_observations",
+    "brand_competitors",
+    "brand_competitor_snapshots",
+  ]);
+  const col = (v) => {
+    if (!/^[a-z_][a-z_0-9]*$/.test(v))
+      throw new Error("Unknown fixture column");
+    return '"' + v + '"';
+  };
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1"),
+      path = url.pathname,
+      method = req.method;
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    const json = (data, status = 200) => {
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(data));
+    };
+    try {
+      if (path.startsWith("/storage/v1/object/sign/") && method === "GET") {
+        const key = path.slice("/storage/v1/object/sign/".length);
+        if (
+          signed.get(url.searchParams.get("token")) !== key ||
+          !assets.has(key)
+        )
+          return json({}, 404);
+        res.writeHead(200, { "Content-Type": "image/webp" });
+        return res.end(assets.get(key));
+      }
+      if (![adminKey, publicKey].includes(req.headers.apikey))
+        return json({}, 401);
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const bytes = Buffer.concat(chunks);
+      const body = () => (bytes.length ? JSON.parse(bytes.toString()) : {});
+      if (path === "/auth/v1/token" && method === "POST") {
+        const creds = body();
+        if (creds.email !== email || creds.password !== password)
+          return json({}, 401);
+        return json({
+          access_token: token,
+          token_type: "bearer",
+          expires_in: 3600,
+          refresh_token: randomUUID(),
+          user,
+        });
+      }
+      if (path === "/auth/v1/user")
+        return req.headers.authorization === "Bearer " + token
+          ? json(user)
+          : json({}, 401);
+      if (req.headers.apikey !== adminKey) return json({}, 403);
+      if (path.startsWith("/storage/v1/object/upload/sign/brand-media/")) {
+        const key = path.slice("/storage/v1/object/upload/sign/".length);
+        if (method === "POST") {
+          const grant = randomUUID();
+          uploads.set(grant, key);
+          return json({
+            url: "/object/upload/sign/" + key + "?token=" + grant,
+          });
+        }
+        const grant = url.searchParams.get("token");
+        if (method !== "PUT" || uploads.get(grant) !== key || assets.has(key))
+          return json({}, 403);
+        assets.set(key, bytes);
+        uploads.delete(grant);
+        return json({ Key: key });
+      }
+      if (path.startsWith("/storage/v1/object/sign/") && method === "POST") {
+        const key = path.slice("/storage/v1/object/sign/".length),
+          signature = randomUUID();
+        signed.set(signature, key);
+        return json({
+          signedURL: "/object/sign/" + key + "?token=" + signature,
+        });
+      }
+      if (
+        path.startsWith("/storage/v1/object/brand-media/") &&
+        method === "POST"
+      ) {
+        const key = path.slice("/storage/v1/object/".length);
+        assets.set(key, bytes);
+        return json({ Key: key });
+      }
+      if (path === "/rest/v1/rpc/brand_save_design") {
+        const v = body();
+        const result = await db.query(
+          "select brand_save_design(p_workspace=>$1,p_campaign=>$2,p_user=>$3,p_revision=>$4,p_approved=>$5,p_design=>$6) as revision",
+          [
+            v.p_workspace,
+            v.p_campaign,
+            v.p_user,
+            v.p_revision,
+            v.p_approved,
+            JSON.stringify(v.p_design),
+          ],
+        );
+        return json(result.rows[0].revision);
+      }
+      if (
+        path === "/rest/v1/rpc/brand_create_workspace" ||
+        path === "/rest/v1/rpc/brand_allow_write"
+      ) {
+        const v = body(),
+          create = path.endsWith("workspace");
+        const query = create
+          ? "select brand_create_workspace($1,$2) as result"
+          : "select brand_allow_write($1,$2) as result";
+        return json(
+          (
+            await db.query(
+              query,
+              create ? [v.p_user, v.p_name] : [v.p_workspace, v.p_user],
+            )
+          ).rows[0].result,
+        );
+      }
+      const table = path.slice("/rest/v1/".length);
+      if (!path.startsWith("/rest/v1/") || !tables.has(table))
+        return json({}, 404);
+      const p = url.searchParams,
+        values = [],
+        params = (v) => {
+          values.push(v);
+          return "$" + values.length;
+        },
+        filters = [];
+      for (const [k, v] of p)
+        if (
+          !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)
+        ) {
+          if (!v.startsWith("eq."))
+            throw new Error("Unknown fixture filter " + k);
+          filters.push(col(k) + "=" + params(v.slice(3)));
+        }
+      const where = filters.length ? " where " + filters.join(" and ") : "";
+      let rows;
+      if (method === "GET" || method === "HEAD") {
+        let selection = p.get("select") || "*";
+        if (selection.includes("brand_workspaces!inner")) {
+          const field = selection.match(
+            /brand_workspaces!inner\((name|owner_id)\)/,
+          )[1];
+          selection =
+            selection.split(",")[0] +
+            ",(select jsonb_build_object('" +
+            field +
+            "',w." +
+            field +
+            ") from brand_workspaces w where w.id=brand_members.workspace_id) as brand_workspaces";
+        } else if (selection !== "*")
+          selection = selection.split(",").map(col).join(",");
+        const order = p.get("order")?.split(".");
+        const limit = p.get("limit")
+          ? Number.parseInt(p.get("limit"), 10)
+          : 1000;
+        rows = (
+          await db.query(
+            "select " +
+              selection +
+              " from " +
+              col(table) +
+              where +
+              (order
+                ? " order by " +
+                  col(order[0]) +
+                  (order[1] === "desc" ? " desc" : " asc")
+                : "") +
+              " limit " +
+              params(limit) + " offset " + params(Number(p.get("offset") || 0)),
+            values,
+          )
+        ).rows;
+      } else if (method === "POST") {
+        const raw = body(),
+          batch = Array.isArray(raw) ? raw : [raw];
+        const keys = Object.keys(batch[0]);
+        const args = batch.map(
+          (r) => "(" + keys.map((k) => params(r[k])).join(",") + ")",
+        );
+        let conflict = "";
+        if (req.headers.prefer?.includes("ignore-duplicates"))
+          conflict = " on conflict do nothing";
+        else if (req.headers.prefer?.includes("merge-duplicates"))
+          conflict =
+            " on conflict (" +
+            col(p.get("on_conflict") || "workspace_id") +
+            ") do update set " +
+            keys.map((k) => col(k) + "=excluded." + col(k)).join(",");
+        rows = (
+          await db.query(
+            "insert into " +
+              col(table) +
+              "(" +
+              keys.map(col).join(",") +
+              ") values " +
+              args.join(",") +
+              conflict +
+              " returning *",
+            values,
+          )
+        ).rows;
+      } else if (method === "PATCH") {
+        const patch = body();
+        const assignments = Object.entries(patch).map(
+          ([k, v]) => col(k) + "=" + params(v),
+        );
+        rows = (
+          await db.query(
+            "update " +
+              col(table) +
+              " set " +
+              assignments.join(",") +
+              where +
+              " returning *",
+            values,
+          )
+        ).rows;
+      } else return json({}, 405);
+      res.setHeader(
+        "Content-Range",
+        rows.length ? "0-" + (rows.length - 1) + "/" + rows.length : "*/0",
+      );
+      return json(
+        req.headers.accept?.includes("vnd.pgrst.object")
+          ? rows[0] || null
+          : rows,
+        method === "POST" ? 201 : 200,
+      );
+    } catch (error) {
+      errors.push(path + " " + error.message);
+      return json({ message: error.message }, 400);
+    }
+  });
+  const providerPort = await listen(server);
+  const socket = createServer();
+  const port = await listen(socket);
+  await new Promise((done) => socket.close(done));
+  const origin = "http://127.0.0.1:" + port;
+  const child = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      "start",
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
+    {
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_APP_URL: origin,
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + providerPort,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey,
+        SUPABASE_SECRET_KEY: adminKey,
+        ENABLE_ADRADAR: "false",
+        BRAND_PROVIDER_PAUSED: "true",
+        FAL_KEY: "",
+        GEMINI_API_KEY: "",
+        SCRAPECREATORS_API_KEY: "",
+        STRIPE_SECRET_KEY: "",
+        STRIPE_BRANDS_SECRET_KEY: "",
+        NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: "false",
+        NEXT_TELEMETRY_DISABLED: "1",
+      },
+    },
+  );
+  let logs = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (s) => {
+      logs = (logs + String(s)).slice(-5000);
+    });
+  async function close() {
+    if (child.exitCode === null) {
+      const exit = once(child, "exit");
+      child.kill();
+      await exit;
+    }
+    server.closeAllConnections();
+    await new Promise((done) => server.close(done));
+    await db.close();
+  }
+  try {
+    for (let i = 0; i < 150; i++) {
+      if (child.exitCode !== null)
+        throw new Error("Local Next fixture exited. " + logs);
+      try {
+        const r = await fetch(origin + "/brands/pricing");
+        if (r.ok) return { origin, password, email, db, close, errors };
+      } catch {}
+      await new Promise((done) => setTimeout(done, 200));
+    }
+    throw new Error("Local Next fixture did not become ready. " + logs);
+  } catch (e) {
+    await close();
+    throw e;
+  }
+}
