@@ -291,7 +291,7 @@ async function crawl() {
           );
         }
         if (origin) {
-          assert.deepEqual(dom.ogUrl, [origin + path]);
+          assert.deepEqual(dom.ogUrl.map(href => new URL(href).href), [origin + path]);
           assert.deepEqual(dom.og, [origin + (business ? business.image : cardPath(path, "social"))]);
           assert.deepEqual(dom.twitterImage, dom.og);
           assert.deepEqual(dom.twitter, ["summary_large_image"]);
