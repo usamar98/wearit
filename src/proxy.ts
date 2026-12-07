@@ -28,6 +28,8 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
     key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (
+    // The status route verifies the user and can refresh its own cookies.
+    request.nextUrl.pathname === "/api/auth/status" ||
     !url ||
     !key ||
     !request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-"))
@@ -46,7 +48,22 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  if (
+    request.nextUrl.pathname === "/brands" &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/brands/dashboard";
+      const redirect = NextResponse.redirect(destination);
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      redirect.headers.set("Cache-Control", "private, no-store");
+      response = redirect;
+    }
+  } else {
+    await supabase.auth.getClaims();
+  }
   return finish();
 }
 export const config = {

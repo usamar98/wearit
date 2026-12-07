@@ -16,6 +16,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
   const db = new PGlite();
   await db.exec(schema + (signup ? "" : seedUsers));
   let registered=!signup;
+  let activeSession = false;
   const accountExit = { failPreflight: false, effects: [] };
   const password = randomUUID(),
     adminKey = "sb_secret_" + randomUUID(),
@@ -108,6 +109,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
           await db.query("insert into auth.users(id,raw_user_meta_data) values($1,$2)",[alice,JSON.stringify(creds.data || {})]);
           registered=true;
         }
+        activeSession = true;
         return json({
           access_token: token,
           token_type: "bearer",
@@ -117,7 +119,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
         });
       }
       if (path === "/auth/v1/user")
-        return req.headers.authorization === "Bearer " + token
+        return activeSession && req.headers.authorization === "Bearer " + token
           ? json(user)
           : json({}, 401);
       const ownSettingsRead=method==="GET" && req.headers.authorization==="Bearer "+token && ["/rest/v1/profiles","/rest/v1/brand_account_closures"].includes(path) && url.searchParams.get("user_id")==="eq."+alice;
@@ -395,7 +397,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false}={}
         throw new Error("Local Next fixture exited. " + logs);
       try {
         const r = await fetch(origin + "/brands/pricing");
-        if (r.ok) return { origin, password, email, db, close, errors, accountExit };
+        if (r.ok) return { origin, password, email, db, close, errors, accountExit, revokeSession() { activeSession = false; } };
       } catch {}
       await new Promise((done) => setTimeout(done, 200));
     }

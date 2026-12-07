@@ -14,7 +14,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
@@ -41,6 +41,45 @@ const businessMobile = [
   { href: "/brands/campaigns", label: "Create", icon: WandSparkles }, { href: "/brands/pricing", label: "Pricing", icon: ShoppingBag },
   { href: "/brands/dashboard", label: "Workspace", icon: UserRound },
 ];
+
+function useSignedIn(path: string) {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let pending: AbortController | undefined;
+    async function refresh() {
+      pending?.abort();
+      const request = new AbortController();
+      pending = request;
+      try {
+        const response = await fetch("/api/auth/status", {
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: request.signal,
+        });
+        const status = response.ok ? await response.json() : null;
+        if (!request.signal.aborted) setSignedIn(status?.signedIn === true);
+      } catch {
+        if (!request.signal.aborted) setSignedIn(false);
+      }
+    }
+    function onShow(event: PageTransitionEvent) {
+      if (event.persisted) void refresh();
+    }
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") void refresh();
+    }
+    void refresh();
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      pending?.abort();
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [path]);
+  return signedIn;
+}
+
 export function Wordmark() {
   return (
     <Link
@@ -62,11 +101,16 @@ export function SiteHeader({
   demo: boolean;
 }) {
   const path = usePathname();
+  const signedIn = useSignedIn(path);
+  const brandsHref = signedIn ? "/brands/dashboard" : "/brands";
   const business = path === "/brands" || path.startsWith("/brands/");
-  const links = business ? publicNavigation : nav;
+  const publicHeader = path === "/" || path === "/login" || path === "/signup" || publicNavigation.some(link => link.href === path);
+  const links = (publicHeader || business ? publicNavigation : nav).map(link =>
+    link.href === "/brands" ? { ...link, href: brandsHref } : link
+  );
   const [expanded, setExpanded] = useState(false);
-  if (path === "/" || path === "/login" || path === "/signup" || publicNavigation.some(link => link.href === path))
-    return <HomeHeader key={path} mark={<Wordmark />} path={path} />;
+  if (publicHeader)
+    return <HomeHeader key={path} mark={<Wordmark />} path={path} links={links} signedIn={signedIn} />;
   return (
     <>
       <a className="skip-link" href="#main">
@@ -100,7 +144,7 @@ export function SiteHeader({
             ))}
           </nav>
           <div className="header-actions">
-            {!business && !expanded && <Link className="mobile-for-brands" href="/brands">For Brands</Link>}
+            {!business && !expanded && <Link className="mobile-for-brands" href={brandsHref} prefetch={false}>For Brands</Link>}
             <Link
               prefetch={false}
               href={business ? "/brands/intelligence/saved" : "/saved"}
@@ -142,7 +186,7 @@ export function SiteHeader({
               <Link
                 prefetch={false}
                 href={n.href}
-                key={n.href}
+                key={n.label}
                 onClick={() => setExpanded(false)}
               >
                 {n.label}
@@ -155,7 +199,7 @@ export function SiteHeader({
         {(business ? businessMobile : mobile).map(({ href, label, icon: Icon }) => (
           <Link
             prefetch={false}
-            href={href}
+            href={href === "/brands" ? brandsHref : href}
             aria-current={path === href ? "page" : undefined}
             key={href}
           >

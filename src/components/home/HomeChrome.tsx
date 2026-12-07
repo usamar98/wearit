@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { Measurement } from "@/components/seo/Measurement";
-import { publicNavigation } from "@/lib/public-navigation";
 import { brand } from "@/lib/site";
 import { safeNext } from "@/lib/platform/auth-navigation";
 import styles from "./studio-home.module.css";
@@ -28,7 +27,12 @@ function AuthPageLinks({ path }: { path: string }) {
   return <AccountLinks path={path} next={safeNext(params.get("next"))} />;
 }
 
-export function HomeHeader({ mark, path }: { mark: ReactNode; path: string }) {
+export function HomeHeader({ mark, path, links, signedIn }: {
+  mark: ReactNode;
+  path: string;
+  links: readonly { href: string; label: string }[];
+  signedIn: boolean;
+}) {
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
   const merchant = path.startsWith("/brands") || path === "/adradar";
@@ -45,14 +49,16 @@ export function HomeHeader({ mark, path }: { mark: ReactNode; path: string }) {
         <div className={styles.mastInner}>
           {mark}
           <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
-            {publicNavigation.map((link) => (
+            {links.map((link) => (
               <Link key={link.href} href={link.href} prefetch={false} aria-current={path === link.href ? "page" : undefined}>
                 {link.label}
               </Link>
             ))}
           </nav>
           <div className={`${styles.mastActions} ${navStyles.accountActions}`}>
-            {path === "/login" || path === "/signup" ? (
+            {signedIn ? (
+              <Link href="/account" className={styles.brandsLink} prefetch={false}>Account</Link>
+            ) : path === "/login" || path === "/signup" ? (
               <Suspense fallback={<AccountLinks path={path} />}>
                 <AuthPageLinks path={path} />
               </Suspense>
@@ -72,7 +78,7 @@ export function HomeHeader({ mark, path }: { mark: ReactNode; path: string }) {
                 {open ? <X size={22} /> : <Menu size={22} />}
               </summary>
               <nav aria-label="More navigation">
-                {publicNavigation.map((link) => (
+                {links.map((link) => (
                   <Link
                     href={link.href}
                     key={link.href}
