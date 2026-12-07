@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { VerificationHead } from "./verification-head";
 import { brand, description } from "@/lib/site";
 import { searchSite } from "@/lib/seo/environment";
 import { getCampaign } from "@/lib/platform/campaign";
@@ -70,13 +71,7 @@ export default async function RootLayout({
   const campaign = campaigns[await getCampaign()];
   return (
     <html lang="en" className={bodyFont.variable + " " + headlineFont.variable}>
-      <head>
-        <script
-          defer
-          src="https://www.ship-or-die.com/hackathon/verify.js"
-          data-site="270936ca83d6b2c6758f99ab9d87fe64a2dc2b08"
-        />
-      </head>
+      <VerificationHead />
       <body>
         <SiteHeader
           campaign={campaign}
