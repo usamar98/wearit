@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { PersonalTools } from "@/components/home/PersonalTools";
 import StudioStories from "@/components/home/StudioStories";
-import CampaignReel from "@/components/home/CampaignReel";
+import CampaignHero from "@/components/home/CampaignHero";
 import styles from "@/components/home/studio-home.module.css";
 import { EditorialHero } from "@/components/editorial-hero";
 import { ExampleSlider } from "@/components/example-slider";
@@ -34,37 +34,7 @@ export default async function Home() {
   return (
     <div className={styles.home}>
       <Structured path="/" />
-      <section className={styles.hero} aria-labelledby="studio-home-title">
-        <div className={styles.heroCopy}>
-          <p className={styles.heroLabel}>
-            Fashion intelligence &amp; creative studio
-          </p>
-          <h1 id="studio-home-title">
-            One product photo. <em>An entire campaign.</em>
-          </h1>
-          <p className={styles.heroDeck}>
-            Research fashion ads, create AI product photography and turn your
-            collection into an original campaign.
-          </p>
-          <div className={styles.heroActions}>
-            <Link
-              className={styles.primary}
-              href="/brands/campaigns"
-              prefetch={false}
-            >
-              Create Your Campaign <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link
-              className={styles.secondary}
-              href="/adradar"
-              prefetch={false}
-            >
-              Explore AdRadar <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-        <CampaignReel />
-      </section>
+      <CampaignHero />
       <StudioStories />
       <section
         id="personal"

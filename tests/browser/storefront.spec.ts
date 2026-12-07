@@ -5,7 +5,7 @@ test("browse an event look, inspect its pieces and start a search", async ({
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "One product photo. An entire campaign.",
+    "A fashion campaign from one photo.",
   );
   await expect(page.getByRole("heading", { name: /Outfit ideas for your next event/i, level: 2 })).toBeVisible();
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
