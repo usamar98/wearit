@@ -11,6 +11,7 @@ import {
 import { PersonalTools } from "@/components/home/PersonalTools";
 import StudioStories from "@/components/home/StudioStories";
 import CampaignHero from "@/components/home/CampaignHero";
+import StudioSequence from "@/components/home/StudioSequence";
 import styles from "@/components/home/studio-home.module.css";
 import { EditorialHero } from "@/components/editorial-hero";
 import { ExampleSlider } from "@/components/example-slider";
@@ -35,6 +36,7 @@ export default async function Home() {
     <div className={styles.home}>
       <Structured path="/" />
       <CampaignHero />
+      <StudioSequence />
       <StudioStories />
       <section
         id="personal"
