@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
 
@@ -67,6 +68,7 @@ export function SiteHeader({
   const business = path === "/brands" || path.startsWith("/brands/");
   const links = business ? businessNav : nav;
   const [expanded, setExpanded] = useState(false);
+  if (path === "/") return <HomeHeader mark={<Wordmark />} />;
   return (
     <>
       <a className="skip-link" href="#main">
@@ -168,6 +170,8 @@ export function SiteHeader({
   );
 }
 export function SiteFooter() {
+  const path = usePathname();
+  if (path === "/") return <HomeFooter mark={<Wordmark />} />;
   return (
     <footer className="site-footer">
       <div className="wrap">

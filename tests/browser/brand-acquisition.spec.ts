@@ -6,8 +6,8 @@ test("merchant can discover Brands from home, compare pricing, register and reta
 }) => {
   await page.goto("/");
   await page
-    .locator("header a:visible")
-    .filter({ hasText: /^For Brands$/ })
+    .getByRole("banner")
+    .getByRole("link", { name: "For Brands", exact: true })
     .click();
   await expect(
     page.getByRole("heading", {

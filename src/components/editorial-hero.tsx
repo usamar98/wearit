@@ -102,7 +102,7 @@ function EventCarousel({ looks }: { looks: HeroLook[] }) {
             alt={look.photo.alt}
             fill
             sizes="(max-width: 760px) calc(100vw - 2rem), (min-width: 1668px) 800px, 48vw"
-            preload={position === 0}
+            loading="lazy"
           />
         </div>
       ))}
@@ -216,11 +216,11 @@ export function EditorialHero({
       <div className="hero-copy">
         <p className="kicker">
           <span />
-          {campaign.journal} <b>/</b> {campaign.edition}
+          Personal WearIt <b>/</b> {campaign.edition}
         </p>
-        <h1>
+        <h2>
           Outfit ideas for <i>your next event.</i>
-        </h1>
+        </h2>
         <p className="hero-deck">
           From garden weddings to birthday dinners, build a look around the
           clothes you own and a budget that fits.

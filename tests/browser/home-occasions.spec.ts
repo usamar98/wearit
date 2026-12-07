@@ -51,6 +51,7 @@ test("reduced motion keeps the opening look still and every event photo is brows
   await page.goto("/");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   const slide = carousel.getByRole("group");
+  await carousel.scrollIntoViewIfNeeded();
   await expect(
     carousel.getByRole("button", { name: "Play slideshow" }),
   ).toBeVisible();
@@ -122,11 +123,12 @@ test("start a free outfit plan with the homepage budget", async ({ page }) => {
 test.describe("homepage content without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the first calendar occasion leads the hero and opens its planner without JavaScript", async ({
+  test("the personal carousel leads with the next calendar occasion and opens its planner without JavaScript", async ({
     page,
   }) => {
     const response = await page.goto("/");
     const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
+    await page.locator("summary").filter({ hasText: "Occasion calendar & invitation outfits" }).click();
     const calendar = page.getByRole("region", { name: "Upcoming occasions." });
     const date = await calendar.locator("time").first().getAttribute("datetime");
     await expect(carousel.locator("time")).toHaveAttribute("datetime", date!);
@@ -144,10 +146,10 @@ test.describe("homepage content without JavaScript", () => {
         link.getAttribute("imagesrcset") || link.getAttribute("href") || "",
       ));
     const preloads = decodeURIComponent([response?.headers().link, ...preloadLinks].join(" "));
-    expect(preloads).toContain(images[0]);
-    for (const image of images.filter((path) => path !== images[0])) {
+    for (const image of images) {
       expect(preloads).not.toContain(image);
     }
+    await expect(active.getByRole("img")).toHaveAttribute("loading", "lazy");
     const shop = carousel.getByRole("button", { name: "Shop this look", exact: true });
     const look = await shop.getAttribute("value");
     expect(look).toBeTruthy();
@@ -165,6 +167,9 @@ test.describe("homepage content without JavaScript", () => {
       name: "For your next invitation.",
     });
     for (const event of ["Wedding guest", "Cocktail party", "Birthday dinner"]) {
+      if (!(await invitations.isVisible())) {
+        await page.locator("summary").filter({ hasText: "Occasion calendar & invitation outfits" }).click();
+      }
       const card = invitations.getByRole("article").filter({
         has: page.getByRole("heading", { name: event + " outfits" }),
       });
@@ -194,6 +199,7 @@ test.describe("homepage content without JavaScript", () => {
       await expect(card.getByRole("link")).toHaveAttribute("href", /^\//);
     }
     const faq = page.getByRole("region", { name: "Outfit planning FAQs." });
+    await page.getByText("Outfit planning FAQs", { exact: true }).click();
     await faq
       .getByText("How can I put together a party outfit for under $100?", {
         exact: true,

@@ -1,0 +1,1254 @@
+{
+  "url": "http://127.0.0.1:3195/",
+  "date": "2026-12-07T16:26:56.137Z",
+  "checks": [
+    {
+      "profile": "desktop",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "title": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "deployment": null,
+      "metaDescription": "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
+      "socialTitle": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "schemaBlocks": 0,
+      "documentHeight": 6649,
+      "overflowPx": 0,
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "One product photo. An entire campaign.",
+          "top": 171
+        },
+        {
+          "tag": "H2",
+          "text": "Before & after.",
+          "top": 1265
+        },
+        {
+          "tag": "H2",
+          "text": "Read the ads behind the campaign.",
+          "top": 1923
+        },
+        {
+          "tag": "H2",
+          "text": "Direct the shoot. Design the ad.",
+          "top": 2618
+        },
+        {
+          "tag": "H2",
+          "text": "YOUR CAMPAIGN WORKFLOW",
+          "top": 3618
+        },
+        {
+          "tag": "H2",
+          "text": "Find your brief.",
+          "top": 4045
+        },
+        {
+          "tag": "H2",
+          "text": "The campaign edits.",
+          "top": 4427
+        },
+        {
+          "tag": "H2",
+          "text": "Outfit ideas for your next event.",
+          "top": 5312
+        },
+        {
+          "tag": "H2",
+          "text": "Start with your garment.",
+          "top": 6299
+        }
+      ],
+      "firstScreenControls": [
+        {
+          "name": "WearIt home",
+          "box": [
+            65,
+            15,
+            85,
+            46
+          ],
+          "href": "/"
+        },
+        {
+          "name": "The studio",
+          "box": [
+            462,
+            16,
+            68,
+            44
+          ],
+          "href": "#studio"
+        },
+        {
+          "name": "AdRadar",
+          "box": [
+            568,
+            16,
+            55,
+            44
+          ],
+          "href": "#adradar"
+        },
+        {
+          "name": "Showcase",
+          "box": [
+            660,
+            16,
+            65,
+            44
+          ],
+          "href": "#showcase"
+        },
+        {
+          "name": "Pricing",
+          "box": [
+            763,
+            16,
+            44,
+            44
+          ],
+          "href": "/brands/pricing"
+        },
+        {
+          "name": "Personal WearIt",
+          "box": [
+            1119,
+            16,
+            101,
+            44
+          ],
+          "href": "#personal"
+        },
+        {
+          "name": "For Brands",
+          "box": [
+            1244,
+            17,
+            131,
+            42
+          ],
+          "href": "/brands"
+        },
+        {
+          "name": "Create Your Campaign",
+          "box": [
+            507,
+            427,
+            228,
+            48
+          ],
+          "href": "/brands/campaigns"
+        },
+        {
+          "name": "Explore AdRadar",
+          "box": [
+            745,
+            427,
+            189,
+            48
+          ],
+          "href": "/brands/intelligence/ads"
+        },
+        {
+          "name": "View sample: Garment detail",
+          "box": [
+            46,
+            537,
+            239,
+            346
+          ],
+          "href": "/brands/ai-fashion-photography"
+        },
+        {
+          "name": "View sample: Model photography",
+          "box": [
+            301,
+            537,
+            261,
+            346
+          ],
+          "href": "/brands/demo?example=street"
+        },
+        {
+          "name": "View sample: Lifestyle editorial",
+          "box": [
+            579,
+            529,
+            282,
+            362
+          ],
+          "href": "/brands/studio/photography"
+        },
+        {
+          "name": "View sample: Finished creative",
+          "box": [
+            877,
+            537,
+            261,
+            346
+          ],
+          "href": "/brands/demo?example=winter"
+        },
+        {
+          "name": "View sample: Motion preview",
+          "box": [
+            1155,
+            537,
+            239,
+            346
+          ],
+          "href": "/brands/fashion-video-generator"
+        }
+      ],
+      "images": [
+        {
+          "alt": "Brown buttons and ribbed hem of a burgundy knit cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "Model wearing a black jacket, cream knit and tailored trousers on a stone-lined street",
+          "loaded": true
+        },
+        {
+          "alt": "Model in an olive satin dress photographed in a winter garden",
+          "loaded": true
+        },
+        {
+          "alt": "Sample winter campaign layout featuring a camel coat on a city street",
+          "loaded": true
+        },
+        {
+          "alt": "Poster frame from WearIt’s five-second motion layout",
+          "loaded": true
+        },
+        {
+          "alt": "Front view of a woman in a white T-shirt and jeans",
+          "loaded": true
+        },
+        {
+          "alt": "The same woman in the same pose wearing a buttoned burgundy cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "WearIt AdRadar’s fashion ad library with a velvet dress search in the United Kingdom",
+          "loaded": true
+        },
+        {
+          "alt": "Fashion study of a silver sequin dress and its draped neckline in evening light",
+          "loaded": true
+        },
+        {
+          "alt": "The Evening Edit, a static dress advertisement exported from WearIt",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a camel wool coat on a stone-lined city street",
+          "loaded": true
+        },
+        {
+          "alt": "A man in a dark jacket and sand-colored trousers outside a townhouse",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a velvet evening dress in a candlelit room",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        }
+      ],
+      "brokenAnchors": [],
+      "linkTargets": [
+        "#main",
+        "/",
+        "#studio",
+        "#adradar",
+        "#showcase",
+        "/brands/pricing",
+        "#personal",
+        "/brands",
+        "/brands/campaigns",
+        "/brands/intelligence/ads",
+        "/brands/ai-fashion-photography",
+        "/brands/demo?example=street",
+        "/brands/studio/photography",
+        "/brands/demo?example=winter",
+        "/brands/fashion-video-generator",
+        "/brands/demo",
+        "/home-studio/adradar-preview.webp",
+        "/brands/studio/image-ads",
+        "/brands/industries/clothing-boutiques",
+        "/brands/fashion-campaign-generator",
+        "/brands/shopify-fashion-photography",
+        "/brands/industries/clothing-manufacturers",
+        "/brands/demo?example=evening",
+        "#upcoming-occasions",
+        "/virtual-try-on",
+        "/find-clothes-from-picture",
+        "/outfit-budget-calculator",
+        "/discover",
+        "/closet",
+        "/stylist",
+        "/saved",
+        "/account",
+        "/about",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/refunds"
+      ],
+      "unnamedControls": [],
+      "mainCount": 1,
+      "documentLanguage": "en",
+      "accessibility": {
+        "tool": "axe-core 4.14.1",
+        "passes": 27,
+        "violations": [],
+        "manualReview": [
+          "color-contrast",
+          "video-caption"
+        ]
+      },
+      "interactions": {
+        "sampleDialogs": [
+          {
+            "name": "The knit, up close.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Tailoring in daylight.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Satin in the garden.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "The winter edition.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Five seconds in motion.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          }
+        ],
+        "comparisons": [
+          {
+            "label": "Outerwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                360,
+                240
+              ],
+              [
+                359,
+                449
+              ]
+            ]
+          },
+          {
+            "label": "Eveningwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                360,
+                480
+              ],
+              [
+                359,
+                449
+              ]
+            ]
+          },
+          {
+            "label": "Knitwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                359,
+                359
+              ],
+              [
+                359,
+                359
+              ]
+            ]
+          }
+        ],
+        "motion": {
+          "preload": "none",
+          "controls": true,
+          "duration": 5,
+          "played": true
+        },
+        "internalLinkChecks": [
+          {
+            "destination": "/brands/pricing",
+            "status": 200
+          },
+          {
+            "destination": "/brands",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo",
+            "status": 200
+          },
+          {
+            "destination": "/brands/campaigns",
+            "status": 200
+          },
+          {
+            "destination": "/brands/intelligence/ads",
+            "status": 200
+          },
+          {
+            "destination": "/brands/ai-fashion-photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=street",
+            "status": 200
+          },
+          {
+            "destination": "/brands/studio/photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=winter",
+            "status": 200
+          },
+          {
+            "destination": "/brands/fashion-video-generator",
+            "status": 200
+          },
+          {
+            "destination": "/home-studio/adradar-preview.webp",
+            "status": 200
+          },
+          {
+            "destination": "/brands-examples/motion.webm",
+            "status": 200
+          },
+          {
+            "destination": "/brands/studio/image-ads",
+            "status": 200
+          },
+          {
+            "destination": "/brands/industries/clothing-boutiques",
+            "status": 200
+          },
+          {
+            "destination": "/brands/fashion-campaign-generator",
+            "status": 200
+          },
+          {
+            "destination": "/brands/shopify-fashion-photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/industries/clothing-manufacturers",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=evening",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=burgundy%20velvet%20dress",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=forest-green%20sweater",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=charcoal%20tailored%20trousers",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=low%20ankle%20boots",
+            "status": 200
+          },
+          {
+            "destination": "/virtual-try-on",
+            "status": 200
+          },
+          {
+            "destination": "/find-clothes-from-picture",
+            "status": 200
+          },
+          {
+            "destination": "/outfit-budget-calculator",
+            "status": 200
+          },
+          {
+            "destination": "/discover",
+            "status": 200
+          },
+          {
+            "destination": "/closet",
+            "status": 200
+          },
+          {
+            "destination": "/stylist",
+            "status": 200
+          },
+          {
+            "destination": "/saved",
+            "status": 200
+          },
+          {
+            "destination": "/account",
+            "status": 200
+          },
+          {
+            "destination": "/occasions",
+            "status": 200
+          },
+          {
+            "destination": "/occasions/christmas-dinner-outfits",
+            "status": 200
+          },
+          {
+            "destination": "/guides/new-years-eve-outfits-under-150",
+            "status": 200
+          },
+          {
+            "destination": "/outfits/under-100",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Garden+wedding+guest+outfit+inspired+by+a+raspberry+dress+or+a+sage+suit%2C+with+shoes+that+work+on+grass.",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Cocktail+party+outfit+inspired+by+a+silver+dress+or+a+dark+suit%2C+with+polished+black+shoes.",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Birthday+dinner+outfit+inspired+by+teal+with+gold+jewelry+or+a+rust+jacket+with+dark+trousers.",
+            "status": 200
+          },
+          {
+            "destination": "/builder",
+            "status": 200
+          },
+          {
+            "destination": "/clothing-price-comparison",
+            "status": 200
+          },
+          {
+            "destination": "/pricing",
+            "status": 200
+          },
+          {
+            "destination": "/occasions/office-holiday-party-outfits",
+            "status": 200
+          },
+          {
+            "destination": "/find-outfits-from-screenshot",
+            "status": 200
+          },
+          {
+            "destination": "/privacy",
+            "status": 200
+          },
+          {
+            "destination": "/about",
+            "status": 200
+          },
+          {
+            "destination": "/contact",
+            "status": 200
+          },
+          {
+            "destination": "/terms",
+            "status": 200
+          },
+          {
+            "destination": "/refunds",
+            "status": 200
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "serverErrors": [],
+      "mutations": []
+    },
+    {
+      "profile": "mobile",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "deployment": null,
+      "metaDescription": "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
+      "socialTitle": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "schemaBlocks": 0,
+      "documentHeight": 7000,
+      "overflowPx": 0,
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "One product photo. An entire campaign.",
+          "top": 132
+        },
+        {
+          "tag": "H2",
+          "text": "Before & after.",
+          "top": 767
+        },
+        {
+          "tag": "H2",
+          "text": "Read the ads behind the campaign.",
+          "top": 1435
+        },
+        {
+          "tag": "H2",
+          "text": "Direct the shoot. Design the ad.",
+          "top": 2126
+        },
+        {
+          "tag": "H2",
+          "text": "YOUR CAMPAIGN WORKFLOW",
+          "top": 3403
+        },
+        {
+          "tag": "H2",
+          "text": "Find your brief.",
+          "top": 3901
+        },
+        {
+          "tag": "H2",
+          "text": "The campaign edits.",
+          "top": 4428
+        },
+        {
+          "tag": "H2",
+          "text": "Outfit ideas for your next event.",
+          "top": 5515
+        },
+        {
+          "tag": "H2",
+          "text": "Start with your garment.",
+          "top": 6406
+        }
+      ],
+      "firstScreenControls": [
+        {
+          "name": "WearIt home",
+          "box": [
+            20,
+            12,
+            74,
+            40
+          ],
+          "href": "/"
+        },
+        {
+          "name": "For Brands",
+          "box": [
+            190,
+            10,
+            125,
+            44
+          ],
+          "href": "/brands"
+        },
+        {
+          "name": "Open menu",
+          "box": [
+            327,
+            10,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "Create Your Campaign",
+          "box": [
+            22,
+            301,
+            188,
+            46
+          ],
+          "href": "/brands/campaigns"
+        },
+        {
+          "name": "Explore AdRadar",
+          "box": [
+            217,
+            301,
+            151,
+            46
+          ],
+          "href": "/brands/intelligence/ads"
+        },
+        {
+          "name": "View sample: Garment detail",
+          "box": [
+            20,
+            377,
+            119,
+            215
+          ],
+          "href": "/brands/ai-fashion-photography"
+        },
+        {
+          "name": "View sample: Model photography",
+          "box": [
+            147,
+            377,
+            119,
+            215
+          ],
+          "href": "/brands/demo?example=street"
+        },
+        {
+          "name": "View sample: Lifestyle editorial",
+          "box": [
+            275,
+            377,
+            119,
+            215
+          ],
+          "href": "/brands/studio/photography"
+        },
+        {
+          "name": "View sample: Finished creative",
+          "box": [
+            403,
+            377,
+            119,
+            215
+          ],
+          "href": "/brands/demo?example=winter"
+        },
+        {
+          "name": "View sample: Motion preview",
+          "box": [
+            531,
+            377,
+            119,
+            215
+          ],
+          "href": "/brands/fashion-video-generator"
+        },
+        {
+          "name": "Open sample editor",
+          "box": [
+            20,
+            617,
+            140,
+            44
+          ],
+          "href": "/brands/demo"
+        },
+        {
+          "name": "Scroll campaign studies left",
+          "box": [
+            283,
+            610,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "Scroll campaign studies right",
+          "box": [
+            327,
+            610,
+            44,
+            44
+          ]
+        }
+      ],
+      "images": [
+        {
+          "alt": "Brown buttons and ribbed hem of a burgundy knit cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "Model wearing a black jacket, cream knit and tailored trousers on a stone-lined street",
+          "loaded": true
+        },
+        {
+          "alt": "Model in an olive satin dress photographed in a winter garden",
+          "loaded": true
+        },
+        {
+          "alt": "Sample winter campaign layout featuring a camel coat on a city street",
+          "loaded": false
+        },
+        {
+          "alt": "Poster frame from WearIt’s five-second motion layout",
+          "loaded": false
+        },
+        {
+          "alt": "Front view of a woman in a white T-shirt and jeans",
+          "loaded": true
+        },
+        {
+          "alt": "The same woman in the same pose wearing a buttoned burgundy cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "WearIt AdRadar’s fashion ad library with a velvet dress search in the United Kingdom",
+          "loaded": true
+        },
+        {
+          "alt": "Fashion study of a silver sequin dress and its draped neckline in evening light",
+          "loaded": true
+        },
+        {
+          "alt": "The Evening Edit, a static dress advertisement exported from WearIt",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a camel wool coat on a stone-lined city street",
+          "loaded": true
+        },
+        {
+          "alt": "A man in a dark jacket and sand-colored trousers outside a townhouse",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a velvet evening dress in a candlelit room",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        }
+      ],
+      "brokenAnchors": [],
+      "linkTargets": [
+        "#main",
+        "/",
+        "/brands",
+        "/brands/campaigns",
+        "/brands/intelligence/ads",
+        "/brands/ai-fashion-photography",
+        "/brands/demo?example=street",
+        "/brands/studio/photography",
+        "/brands/demo?example=winter",
+        "/brands/fashion-video-generator",
+        "/brands/demo",
+        "/home-studio/adradar-preview.webp",
+        "/brands/studio/image-ads",
+        "/brands/industries/clothing-boutiques",
+        "/brands/fashion-campaign-generator",
+        "/brands/shopify-fashion-photography",
+        "/brands/industries/clothing-manufacturers",
+        "/brands/demo?example=evening",
+        "#upcoming-occasions",
+        "/virtual-try-on",
+        "/find-clothes-from-picture",
+        "/outfit-budget-calculator",
+        "/discover",
+        "/closet",
+        "/stylist",
+        "/saved",
+        "/account",
+        "/brands/pricing",
+        "#personal",
+        "/about",
+        "/contact",
+        "/privacy",
+        "/terms",
+        "/refunds"
+      ],
+      "unnamedControls": [],
+      "mainCount": 1,
+      "documentLanguage": "en",
+      "accessibility": {
+        "tool": "axe-core 4.14.1",
+        "passes": 28,
+        "violations": [],
+        "manualReview": [
+          "color-contrast",
+          "video-caption"
+        ]
+      },
+      "interactions": {
+        "sampleDialogs": [
+          {
+            "name": "The knit, up close.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Tailoring in daylight.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Satin in the garden.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "The winter edition.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          },
+          {
+            "name": "Five seconds in motion.",
+            "thumbnailLoaded": true,
+            "focusRestored": true
+          }
+        ],
+        "comparisons": [
+          {
+            "label": "Outerwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                179,
+                119
+              ],
+              [
+                179,
+                224
+              ]
+            ]
+          },
+          {
+            "label": "Eveningwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                179,
+                238
+              ],
+              [
+                179,
+                224
+              ]
+            ]
+          },
+          {
+            "label": "Knitwear",
+            "checked": true,
+            "imagePanelVisible": true,
+            "imageSizes": [
+              [
+                179,
+                179
+              ],
+              [
+                179,
+                179
+              ]
+            ]
+          }
+        ],
+        "motion": {
+          "preload": "none",
+          "controls": true,
+          "duration": 5,
+          "played": true
+        },
+        "mobileMenuOpens": true,
+        "mobileMenuNavigates": true,
+        "mobileStudioPosition": 80,
+        "mobileMenuCloses": true,
+        "internalLinkChecks": [
+          {
+            "destination": "/brands/pricing",
+            "status": 200
+          },
+          {
+            "destination": "/brands",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo",
+            "status": 200
+          },
+          {
+            "destination": "/brands/campaigns",
+            "status": 200
+          },
+          {
+            "destination": "/brands/intelligence/ads",
+            "status": 200
+          },
+          {
+            "destination": "/brands/ai-fashion-photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=street",
+            "status": 200
+          },
+          {
+            "destination": "/brands/studio/photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=winter",
+            "status": 200
+          },
+          {
+            "destination": "/brands/fashion-video-generator",
+            "status": 200
+          },
+          {
+            "destination": "/home-studio/adradar-preview.webp",
+            "status": 200
+          },
+          {
+            "destination": "/brands-examples/motion.webm",
+            "status": 200
+          },
+          {
+            "destination": "/brands/studio/image-ads",
+            "status": 200
+          },
+          {
+            "destination": "/brands/industries/clothing-boutiques",
+            "status": 200
+          },
+          {
+            "destination": "/brands/fashion-campaign-generator",
+            "status": 200
+          },
+          {
+            "destination": "/brands/shopify-fashion-photography",
+            "status": 200
+          },
+          {
+            "destination": "/brands/industries/clothing-manufacturers",
+            "status": 200
+          },
+          {
+            "destination": "/brands/demo?example=evening",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=burgundy%20velvet%20dress",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=forest-green%20sweater",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=charcoal%20tailored%20trousers",
+            "status": 200
+          },
+          {
+            "destination": "/discover?q=low%20ankle%20boots",
+            "status": 200
+          },
+          {
+            "destination": "/virtual-try-on",
+            "status": 200
+          },
+          {
+            "destination": "/find-clothes-from-picture",
+            "status": 200
+          },
+          {
+            "destination": "/outfit-budget-calculator",
+            "status": 200
+          },
+          {
+            "destination": "/discover",
+            "status": 200
+          },
+          {
+            "destination": "/closet",
+            "status": 200
+          },
+          {
+            "destination": "/stylist",
+            "status": 200
+          },
+          {
+            "destination": "/saved",
+            "status": 200
+          },
+          {
+            "destination": "/account",
+            "status": 200
+          },
+          {
+            "destination": "/occasions",
+            "status": 200
+          },
+          {
+            "destination": "/occasions/christmas-dinner-outfits",
+            "status": 200
+          },
+          {
+            "destination": "/guides/new-years-eve-outfits-under-150",
+            "status": 200
+          },
+          {
+            "destination": "/outfits/under-100",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Garden+wedding+guest+outfit+inspired+by+a+raspberry+dress+or+a+sage+suit%2C+with+shoes+that+work+on+grass.",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Cocktail+party+outfit+inspired+by+a+silver+dress+or+a+dark+suit%2C+with+polished+black+shoes.",
+            "status": 200
+          },
+          {
+            "destination": "/builder?q=Birthday+dinner+outfit+inspired+by+teal+with+gold+jewelry+or+a+rust+jacket+with+dark+trousers.",
+            "status": 200
+          },
+          {
+            "destination": "/builder",
+            "status": 200
+          },
+          {
+            "destination": "/clothing-price-comparison",
+            "status": 200
+          },
+          {
+            "destination": "/pricing",
+            "status": 200
+          },
+          {
+            "destination": "/occasions/office-holiday-party-outfits",
+            "status": 200
+          },
+          {
+            "destination": "/find-outfits-from-screenshot",
+            "status": 200
+          },
+          {
+            "destination": "/privacy",
+            "status": 200
+          },
+          {
+            "destination": "/about",
+            "status": 200
+          },
+          {
+            "destination": "/contact",
+            "status": 200
+          },
+          {
+            "destination": "/terms",
+            "status": 200
+          },
+          {
+            "destination": "/refunds",
+            "status": 200
+          }
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "serverErrors": [],
+      "mutations": []
+    }
+  ],
+  "responsive": [
+    {
+      "width": 320,
+      "height": 700,
+      "overflowPx": 0,
+      "heroCtaVisible": true,
+      "heroCtaDimensions": [
+        188,
+        46
+      ]
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "overflowPx": 0,
+      "heroCtaVisible": true,
+      "heroCtaDimensions": [
+        188,
+        46
+      ]
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflowPx": 0,
+      "heroCtaVisible": true,
+      "heroCtaDimensions": [
+        228,
+        48
+      ]
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "overflowPx": 0,
+      "heroCtaVisible": true,
+      "heroCtaDimensions": [
+        228,
+        48
+      ]
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflowPx": 0,
+      "heroCtaVisible": true,
+      "heroCtaDimensions": [
+        228,
+        48
+      ]
+    }
+  ]
+}

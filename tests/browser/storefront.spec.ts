@@ -5,8 +5,9 @@ test("browse an event look, inspect its pieces and start a search", async ({
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    /Outfit ideas for your next event/i,
+    "One product photo. An entire campaign.",
   );
+  await expect(page.getByRole("heading", { name: /Outfit ideas for your next event/i, level: 2 })).toBeVisible();
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   await carousel.getByRole("button", { name: "Next editorial look" }).click();
   await carousel.getByRole("button", { name: "Previous editorial look" }).click();
@@ -64,6 +65,13 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
       .getByRole("link", { name: "Pricing" })
       .click();
   }
+  await expect(page).toHaveURL(/\/brands\/pricing$/);
+  await expect(page.getByRole("heading", { name: "Brand Starter", exact: true })).toBeVisible();
+  await page.goto("/");
+  const personal = page.getByRole("region", { name: "Personal WearIt" });
+  await personal.locator("summary").filter({ hasText: "Fitting room, shopping guides & personal plans" }).click();
+  await personal.getByRole("link", { name: "Compare plans", exact: true }).click();
+  await expect(page).toHaveURL(/\/pricing$/);
   await expect(
     page.getByRole("heading", { name: "Style Pass", exact: true }),
   ).toBeVisible();

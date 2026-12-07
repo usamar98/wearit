@@ -1,0 +1,736 @@
+{
+  "url": "https://wearit-weld.vercel.app/",
+  "date": "2026-12-07T16:14:04.579Z",
+  "checks": [
+    {
+      "profile": "desktop",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "title": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "deployment": null,
+      "metaDescription": "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
+      "canonical": "https://wearit-weld.vercel.app/",
+      "socialTitle": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "schemaBlocks": 1,
+      "documentHeight": 5348,
+      "overflowPx": 0,
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Outfit ideas for your next event.",
+          "top": 246
+        },
+        {
+          "tag": "H2",
+          "text": "Upcoming occasions.",
+          "top": 874
+        },
+        {
+          "tag": "H2",
+          "text": "For your next invitation.",
+          "top": 1768
+        },
+        {
+          "tag": "H2",
+          "text": "See the look on you.",
+          "top": 2759
+        },
+        {
+          "tag": "H2",
+          "text": "From a screenshot to a shopping list.",
+          "top": 3269
+        },
+        {
+          "tag": "H2",
+          "text": "Outfit planning FAQs.",
+          "top": 3677
+        },
+        {
+          "tag": "H2",
+          "text": "Your own fitting room.",
+          "top": 4247
+        },
+        {
+          "tag": "H2",
+          "text": "Have a photo of the look?",
+          "top": 4733
+        }
+      ],
+      "firstScreenControls": [
+        {
+          "name": "The Holiday Edit is here",
+          "box": [
+            576,
+            5,
+            144,
+            19
+          ],
+          "href": "/occasions/christmas-party-outfits"
+        },
+        {
+          "name": "Explore occasion looks",
+          "box": [
+            748,
+            5,
+            139,
+            19
+          ],
+          "href": "/occasions/new-years-eve-outfits"
+        },
+        {
+          "name": "WearIt home",
+          "box": [
+            57,
+            47,
+            79,
+            42
+          ],
+          "href": "/"
+        },
+        {
+          "name": "Discover",
+          "box": [
+            380,
+            48,
+            58,
+            42
+          ],
+          "href": "/discover"
+        },
+        {
+          "name": "Virtual Try-On",
+          "box": [
+            473,
+            48,
+            96,
+            42
+          ],
+          "href": "/try-on"
+        },
+        {
+          "name": "Find an Outfit",
+          "box": [
+            603,
+            48,
+            92,
+            42
+          ],
+          "href": "/builder"
+        },
+        {
+          "name": "AI Stylist",
+          "box": [
+            730,
+            48,
+            59,
+            42
+          ],
+          "href": "/stylist"
+        },
+        {
+          "name": "For Brands",
+          "box": [
+            823,
+            48,
+            72,
+            42
+          ],
+          "href": "/brands"
+        },
+        {
+          "name": "Pricing",
+          "box": [
+            930,
+            48,
+            46,
+            42
+          ],
+          "href": "/pricing"
+        },
+        {
+          "name": "Saved Looks",
+          "box": [
+            1220,
+            49,
+            30,
+            38
+          ],
+          "href": "/saved"
+        },
+        {
+          "name": "Account",
+          "box": [
+            1271,
+            49,
+            112,
+            39
+          ],
+          "href": "/account"
+        },
+        {
+          "name": "",
+          "box": [
+            825,
+            517,
+            93,
+            48
+          ]
+        },
+        {
+          "name": "Plan my outfit",
+          "box": [
+            942,
+            516,
+            171,
+            50
+          ]
+        },
+        {
+          "name": "Browse upcoming occasions",
+          "box": [
+            796,
+            609,
+            211,
+            22
+          ],
+          "href": "#upcoming-occasions"
+        },
+        {
+          "name": "Play slideshow",
+          "box": [
+            685,
+            156,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "See styling notes for Christmas dinner",
+          "box": [
+            89,
+            572,
+            266,
+            49
+          ]
+        },
+        {
+          "name": "Shop this look",
+          "box": [
+            89,
+            628,
+            153,
+            44
+          ]
+        },
+        {
+          "name": "Previous editorial look",
+          "box": [
+            619,
+            628,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "Next editorial look",
+          "box": [
+            670,
+            628,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "Virtual fitting room Preview a garment on your photo",
+          "box": [
+            57,
+            724,
+            442,
+            55
+          ],
+          "href": "/virtual-try-on"
+        },
+        {
+          "name": "Find it from a photo Search clothing from a screenshot",
+          "box": [
+            499,
+            724,
+            442,
+            55
+          ],
+          "href": "/find-clothes-from-picture"
+        },
+        {
+          "name": "Style within budget Recreate the look for less",
+          "box": [
+            941,
+            724,
+            442,
+            55
+          ],
+          "href": "/outfit-budget-calculator"
+        }
+      ],
+      "images": [
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a rose silk dress and a man in a charcoal blazer and black turtleneck at a candlelit dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        },
+        {
+          "alt": "Illustrative outfit with a burgundy cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "Original styling with a white tee",
+          "loaded": true
+        }
+      ],
+      "brokenAnchors": [],
+      "linkTargets": [
+        "#main",
+        "/occasions/christmas-party-outfits",
+        "/occasions/new-years-eve-outfits",
+        "/",
+        "/discover",
+        "/try-on",
+        "/builder",
+        "/stylist",
+        "/brands",
+        "/pricing",
+        "/saved",
+        "/account",
+        "#upcoming-occasions",
+        "/virtual-try-on",
+        "/find-clothes-from-picture",
+        "/outfit-budget-calculator",
+        "/occasions",
+        "/occasions/christmas-dinner-outfits",
+        "/guides/new-years-eve-outfits-under-150",
+        "/outfits/under-100",
+        "/builder?q=Garden+wedding+guest+outfit+inspired+by+a+raspberry+dress+or+a+sage+suit%2C+with+shoes+that+work+on+grass.",
+        "/builder?q=Cocktail+party+outfit+inspired+by+a+silver+dress+or+a+dark+suit%2C+with+polished+black+shoes.",
+        "/builder?q=Birthday+dinner+outfit+inspired+by+teal+with+gold+jewelry+or+a+rust+jacket+with+dark+trousers.",
+        "/clothing-price-comparison",
+        "/find-outfits-from-screenshot",
+        "/tools",
+        "/styles",
+        "/outfits",
+        "/guides",
+        "/closet",
+        "/about",
+        "/methodology",
+        "/contact",
+        "/usage",
+        "/privacy",
+        "/terms",
+        "/refunds"
+      ],
+      "unnamedControls": [],
+      "mainCount": 1,
+      "documentLanguage": "en",
+      "accessibility": {
+        "tool": "axe-core 4.14.1",
+        "passes": 27,
+        "violations": [],
+        "manualReview": [
+          "color-contrast"
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "serverErrors": [],
+      "mutations": []
+    },
+    {
+      "profile": "mobile",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "deployment": null,
+      "metaDescription": "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
+      "canonical": "https://wearit-weld.vercel.app/",
+      "socialTitle": "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "schemaBlocks": 1,
+      "documentHeight": 7944,
+      "overflowPx": 0,
+      "headings": [
+        {
+          "tag": "H1",
+          "text": "Outfit ideas for your next event.",
+          "top": 450
+        },
+        {
+          "tag": "H2",
+          "text": "Upcoming occasions.",
+          "top": 1000
+        },
+        {
+          "tag": "H2",
+          "text": "For your next invitation.",
+          "top": 2078
+        },
+        {
+          "tag": "H2",
+          "text": "See the look on you.",
+          "top": 4407
+        },
+        {
+          "tag": "H2",
+          "text": "From a screenshot to a shopping list.",
+          "top": 4828
+        },
+        {
+          "tag": "H2",
+          "text": "Outfit planning FAQs.",
+          "top": 5675
+        },
+        {
+          "tag": "H2",
+          "text": "Your own fitting room.",
+          "top": 6386
+        },
+        {
+          "tag": "H2",
+          "text": "Have a photo of the look?",
+          "top": 6966
+        }
+      ],
+      "firstScreenControls": [
+        {
+          "name": "The Holiday Edit is here",
+          "box": [
+            67,
+            5,
+            129,
+            17
+          ],
+          "href": "/occasions/christmas-party-outfits"
+        },
+        {
+          "name": "Explore occasion looks",
+          "box": [
+            219,
+            5,
+            125,
+            17
+          ],
+          "href": "/occasions/new-years-eve-outfits"
+        },
+        {
+          "name": "WearIt home",
+          "box": [
+            16,
+            40,
+            71,
+            38
+          ],
+          "href": "/"
+        },
+        {
+          "name": "For Brands",
+          "box": [
+            151,
+            37,
+            69,
+            44
+          ],
+          "href": "/brands"
+        },
+        {
+          "name": "Account",
+          "box": [
+            231,
+            41,
+            102,
+            36
+          ],
+          "href": "/account"
+        },
+        {
+          "name": "Open menu",
+          "box": [
+            344,
+            40,
+            30,
+            38
+          ]
+        },
+        {
+          "name": "Discover",
+          "box": [
+            19,
+            799,
+            45,
+            39
+          ],
+          "href": "/discover"
+        },
+        {
+          "name": "Search",
+          "box": [
+            97,
+            799,
+            44,
+            39
+          ],
+          "href": "/search"
+        },
+        {
+          "name": "Try On",
+          "box": [
+            173,
+            799,
+            44,
+            39
+          ],
+          "href": "/try-on"
+        },
+        {
+          "name": "Saved",
+          "box": [
+            250,
+            799,
+            44,
+            39
+          ],
+          "href": "/saved"
+        },
+        {
+          "name": "Profile",
+          "box": [
+            327,
+            799,
+            44,
+            39
+          ],
+          "href": "/account"
+        },
+        {
+          "name": "",
+          "box": [
+            65,
+            707,
+            80,
+            48
+          ]
+        },
+        {
+          "name": "Plan my outfit",
+          "box": [
+            164,
+            706,
+            171,
+            50
+          ]
+        },
+        {
+          "name": "Browse upcoming occasions",
+          "box": [
+            41,
+            799,
+            211,
+            22
+          ],
+          "href": "#upcoming-occasions"
+        },
+        {
+          "name": "Play slideshow",
+          "box": [
+            314,
+            123,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "See styling notes for Christmas dinner",
+          "box": [
+            32,
+            281,
+            207,
+            44
+          ]
+        },
+        {
+          "name": "Shop this look",
+          "box": [
+            32,
+            332,
+            153,
+            44
+          ]
+        },
+        {
+          "name": "Previous editorial look",
+          "box": [
+            263,
+            332,
+            44,
+            44
+          ]
+        },
+        {
+          "name": "Next editorial look",
+          "box": [
+            314,
+            332,
+            44,
+            44
+          ]
+        }
+      ],
+      "images": [
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a burgundy velvet dress and a man in a forest-green sweater and charcoal trousers at Christmas dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a champagne sequin dress and a man in a midnight-blue dinner jacket and black trousers at a New Year’s Eve party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a rose silk dress and a man in a charcoal blazer and black turtleneck at a candlelit dinner",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a raspberry dress and a man in a sage suit at a garden wedding",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in a silver dress and a man in a tuxedo at a cocktail party",
+          "loaded": true
+        },
+        {
+          "alt": "A woman in teal and a man in rust at a birthday dinner",
+          "loaded": true
+        },
+        {
+          "alt": "Illustrative outfit with a burgundy cardigan",
+          "loaded": true
+        },
+        {
+          "alt": "Original styling with a white tee",
+          "loaded": true
+        }
+      ],
+      "brokenAnchors": [],
+      "linkTargets": [
+        "#main",
+        "/occasions/christmas-party-outfits",
+        "/occasions/new-years-eve-outfits",
+        "/",
+        "/brands",
+        "/account",
+        "/discover",
+        "/search",
+        "/try-on",
+        "/saved",
+        "#upcoming-occasions",
+        "/virtual-try-on",
+        "/find-clothes-from-picture",
+        "/outfit-budget-calculator",
+        "/occasions",
+        "/occasions/christmas-dinner-outfits",
+        "/guides/new-years-eve-outfits-under-150",
+        "/outfits/under-100",
+        "/builder?q=Garden+wedding+guest+outfit+inspired+by+a+raspberry+dress+or+a+sage+suit%2C+with+shoes+that+work+on+grass.",
+        "/builder?q=Cocktail+party+outfit+inspired+by+a+silver+dress+or+a+dark+suit%2C+with+polished+black+shoes.",
+        "/builder?q=Birthday+dinner+outfit+inspired+by+teal+with+gold+jewelry+or+a+rust+jacket+with+dark+trousers.",
+        "/builder",
+        "/clothing-price-comparison",
+        "/pricing",
+        "/find-outfits-from-screenshot",
+        "/tools",
+        "/styles",
+        "/outfits",
+        "/guides",
+        "/stylist",
+        "/closet",
+        "/about",
+        "/methodology",
+        "/contact",
+        "/usage",
+        "/privacy",
+        "/terms",
+        "/refunds"
+      ],
+      "unnamedControls": [],
+      "mainCount": 1,
+      "documentLanguage": "en",
+      "accessibility": {
+        "tool": "axe-core 4.14.1",
+        "passes": 27,
+        "violations": [],
+        "manualReview": [
+          "color-contrast"
+        ]
+      },
+      "errors": [],
+      "failures": [],
+      "serverErrors": [],
+      "mutations": []
+    }
+  ]
+}
