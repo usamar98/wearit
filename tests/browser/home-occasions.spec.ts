@@ -189,7 +189,7 @@ test.describe("homepage content without JavaScript", () => {
   }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(
-      "Occasion Outfit Ideas & Free Outfit Planner | WearIt",
+      "Fashion Ad Research & AI Campaign Studio | WearIt",
     );
     await page.getByRole("link", { name: "Browse upcoming occasions" }).click();
     const calendar = page.getByRole("region", { name: "Upcoming occasions." });

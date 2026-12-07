@@ -63,6 +63,8 @@ The main suite uses isolated fixtures and Postgres-compatible PGlite. The indepe
 
 ## Deploy on Vercel Pro
 
+Set `NEXT_PUBLIC_APP_URL=https://www.wearbrief.com` in Vercel Production. Use the same host for Supabase Auth and Stripe's event destinations. The domain migration checklist includes the exact callbacks and search-engine submissions. [Production domain checklist](./SEO-LAUNCH-CHECKLIST.md)
+
 1. Create a separate Supabase staging project and Stripe test setup. Review the three integration guides. Set the staging URL in Supabase Auth, Stripe and `NEXT_PUBLIC_APP_URL`.
 2. Import the repository into a Vercel **Next.js** project with its root at this directory and a supported Node 22 runtime. Use the committed npm lockfile, install development dependencies for the build, and run `npm run build`. Set server secrets in the project environment. Use different credentials across Preview and Production.
 3. Apply the database migrations **before** serving traffic. Configure an HTTPS staging origin and the webhook at `/api/billing/webhook`. Register the supported events listed in the billing guide. Authorize the provider callback origin and the two cron endpoints with `CRON_SECRET` as described in the fitting and shopping guides.

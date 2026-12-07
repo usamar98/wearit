@@ -113,7 +113,7 @@ if (!["before", "after"].includes(stage))
 const url = new URL(address);
 if (
   url.pathname !== "/" ||
-  !["wearit-weld.vercel.app", "localhost", "127.0.0.1"].includes(url.hostname)
+  !["www.wearbrief.com", "localhost", "127.0.0.1"].includes(url.hostname)
 ) {
   throw new Error(
     "Only the public WearIt homepage or its local checkout is supported.",

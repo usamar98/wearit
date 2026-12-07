@@ -1,3 +1,3 @@
 export const brand = "WearIt";
 export const description =
-  "Discover clothes you love, see how they look on you, and find the best available options within your budget.";
+  "Research fashion ads with AdRadar and turn product photos into campaigns. Plan personal outfits with your closet, shopping budget and virtual fitting room.";

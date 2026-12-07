@@ -1,14 +1,14 @@
 # WearIt SEO launch checklist
 
-**Handoff on 6 December 2026.** WearIt’s public site is deployed at `https://wearit-weld.vercel.app`. Webmaster ownership verification, hosted account credentials and search performance reporting still require the site operator. Submit the sitemap for the canonical production domain.
+WearIt's canonical production origin is **`https://www.wearbrief.com`**. The bare domain and public URLs at the former Vercel hostname should permanently redirect to the corresponding paths on the www host. [Production sitemap](https://www.wearbrief.com/sitemap.xml)
 
 ## Release status
 
 | Item | Status | Evidence or release action |
 | --- | --- | --- |
-| SEO page inventory, metadata and migration | Implemented | Compare the production site against the [37 canonical paths and nine redirects](./SEO-ARCHITECTURE.md). |
+| SEO page inventory, metadata and migration | Implemented | Check personal and business pages against the current production sitemap. The original personal inventory is documented in [SEO architecture](./SEO-ARCHITECTURE.md). |
 | Local test and performance evidence | Recorded separately | Use [SEO testing](./SEO-TESTING.md) for the build, route, privacy, interaction and Lighthouse results. |
-| Canonical production domain and hosting | WearIt’s Vercel production domain is configured for discovery | A custom domain needs its own DNS, TLS, redirect and application origin settings. |
+| Canonical production domain and hosting | `https://www.wearbrief.com` | Keep both custom-domain aliases attached to production. Verify HTTPS, permanent redirects, and the application origin on each release. |
 | Legal and support information | Requires owner input | Set a monitored support address, identify the operator and complete the draft policy fields, jurisdiction, dates and refund terms. |
 | Google and Bing ownership | Verification and sitemap submission pending | Complete the steps below from the organization's own accounts. |
 | Supabase, shopping, AI and Stripe | Live service acceptance pending | Confirm the target projects, credentials, migration, test account and operating limits. Live spend, billing and user photos need the actual deployment. |
@@ -18,8 +18,8 @@
 
 ## Configure production and staging
 
-- [ ] Set `NEXT_PUBLIC_APP_URL` in the production build environment to the exact HTTPS origin with no path, username, query or fragment. Its hostname must be owned and routable. Rebuild after changing public variables, verification tokens or consent settings. The same origin also affects app redirects and public links.
-- On WearIt’s Vercel production project, the SEO metadata, robots file and sitemap can use `https://wearit-weld.vercel.app` when the app URL is empty and the platform supplies that exact production hostname. Set the app URL explicitly when switching to a custom domain or configuring login and checkout. Keep Vercel system environment variables enabled. [Vercel system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables#vercel_project_production_url)
+- [ ] Set `NEXT_PUBLIC_APP_URL=https://www.wearbrief.com` in Vercel Production and redeploy. Update the Supabase Auth Site URL and callback allowlist, and the Google OAuth web client’s authorized JavaScript origin. Google's provider redirect URI remains the one shown by Supabase. [Database and Google setup](./docs/DATABASE.md)
+- [ ] Configure the personal Stripe event destination as `https://www.wearbrief.com/api/billing/webhook` and the business destination as `https://www.wearbrief.com/api/brands/billing/webhook`. Check each destination's signing secret and verify delivery in the intended mode. [Personal billing](./docs/BILLING.md) · [Business billing](./docs/BRANDS-BILLING.md)
 - [ ] Vercel sets `VERCEL_ENV=production` for production and `preview` for previews. A self-hosted release running `NODE_ENV=production` with a valid origin and no Vercel environment is indexable. On a self-hosted preview, explicitly configure `WEARIT_DEPLOYMENT_ENV=preview` when the build needs a real origin for account workflows. Keep previews protected as appropriate and confirm a noindex response.
 - [ ] Set `WEARIT_SUPPORT_EMAIL`. Review public copy and media rights. The included editorial illustrations and local spending examples are labeled. Publish a first-party provider-generated example only with rights-cleared inputs, real output and an accurate caption.
 - [ ] Follow the linked database setup for the intended Supabase project. Review pending migrations including `20261206143634_consented_growth.sql`; confirm backups and run the project's migration procedure in staging before production. Configure the public project URL, publishable key, private server secret and `ADMIN_USER_IDS`. Verify private storage, auth redirect allowlists and email delivery. [Database setup](./docs/DATABASE.md)
@@ -48,16 +48,17 @@ npm run test:browser
 
 ## Google Search Console
 
-1. Sign in with the organization account and choose **Add property**. For a Domain property enter the bare domain and verify through the DNS record Google supplies. For a URL-prefix property use the exact production HTTPS origin, including the correct subdomain. A Domain property covers protocols and subdomains. DNS verification is the method for that property type. [Ownership verification](https://support.google.com/webmasters/answer/9008080)
+1. Add the **Domain property** `wearbrief.com` and verify the DNS record supplied by Google. A URL-prefix property for `https://www.wearbrief.com/` is useful for reporting on the canonical host. [Ownership verification](https://support.google.com/webmasters/answer/9008080)
 2. For the URL-prefix HTML tag method, copy only the supplied verification tag's content value into `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`. Deploy the production build, view the homepage source for `google-site-verification`, then click **Verify**. Keep the token or DNS record in place to retain verified ownership.
-3. Under **Sitemaps**, submit `/sitemap.xml` on the verified canonical host and watch its fetch status and discovered URLs. For a Domain property the submission may require the full HTTPS sitemap URL. Use URL Inspection on the homepage, a tool and the Christmas campaign. Record response, indexability, rendered HTML and the reported canonical when Google has indexed the page. [Sitemaps report](https://support.google.com/webmasters/answer/7451001) · [URL Inspection](https://support.google.com/webmasters/answer/9012289)
+3. Under **Sitemaps**, submit `https://www.wearbrief.com/sitemap.xml` and watch its fetch status. Inspect the homepage, a guide and a business page. Check Google's selected canonical after recrawling. [Sitemaps report](https://support.google.com/webmasters/answer/7451001) · [URL Inspection](https://support.google.com/webmasters/answer/9012289)
 4. Check **Page indexing** for redirects, exclusions and duplicate canonical decisions; some exclusions are intentional. Under **Performance → Search results**, review Web and Image search separately. Use query and country views for content planning. Only the daily **Web / Pages** export feeds the current admin report. [Performance report](https://support.google.com/webmasters/answer/7576553)
+5. Once representative public URLs on `wearit-weld.vercel.app` permanently redirect to their matching www URLs, open **Settings → Change of address** on the former property. Use the same verified owner account for both properties. Keep verification in place and monitor indexed URLs and search traffic on both hosts throughout the move. [Change of Address](https://support.google.com/webmasters/answer/9370220)
 
 ## Bing Webmaster Tools
 
-1. Sign in with the organization's Bing Webmaster Tools account. Import the verified site from Google Search Console if the owner chooses to authorize the connection, or add the canonical HTTPS site manually.
+1. Add `https://www.wearbrief.com/` to Bing Webmaster Tools or import the verified site from Google Search Console.
 2. For manual HTML meta verification, copy the content value for `msvalidate.01` into `NEXT_PUBLIC_BING_SITE_VERIFICATION`. Rebuild and redeploy, inspect the meta tag in the homepage HTML and select **Verify**. Alternatively, use the DNS or file-based method Bing offers for that site. [Bing site verification](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)
-3. In **Sitemaps** submit the full production sitemap URL and monitor the processing status. Inspect the home, a guide and one tool with Bing's URL Inspection, then compare crawl dates and indexed URLs with the expected inventory. [Bing sitemaps](https://www.bing.com/webmasters/help/sitemaps-3b5cf6ed) · [URL Inspection](https://www.bing.com/webmasters/help/url-inspection-55a30305)
+3. Submit `https://www.wearbrief.com/sitemap.xml` under **Sitemaps** and monitor its processing status. Use URL Inspection on the homepage and a guide to confirm Bing can fetch the new URLs. [Bing sitemaps](https://www.bing.com/webmasters/help/sitemaps-3b5cf6ed) · [URL Inspection](https://www.bing.com/webmasters/help/url-inspection-55a30305)
 4. Export Bing traffic separately for later analysis. The Google import schema has no engine column, so inserting Bing observations there would mix incompatible reporting surfaces. `INDEXNOW_KEY` is reserved. Setting it alone does not publish a key file or submit URLs. A future approved IndexNow integration needs the protocol's host verification and an event tied to changed public URLs. [IndexNow protocol](https://www.indexnow.org/documentation)
 
 ## Import daily search performance

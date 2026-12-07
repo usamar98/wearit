@@ -40,6 +40,7 @@ export function BrandResourcePage({
           {
             "@type": "WebPage",
             url: origin + r.path,
+            isPartOf: { "@id": origin + "/#website" },
             name: r.title,
             description: r.description,
             primaryImageOfPage: origin + r.image,

@@ -1,3 +1,4 @@
+import { description } from "../site";
 import { entries, type SeoEntry } from "./content";
 
 export const hubs = {
@@ -64,9 +65,8 @@ export const keyPages = {
     image: "off-duty",
   },
   "/": {
-    title: "Occasion Outfit Ideas & Free Outfit Planner",
-    description:
-      "Find outfit ideas for upcoming occasions. Build a look with clothes you own, set a budget for missing pieces, and preview a garment in WearIt’s virtual fitting room.",
+    title: "Fashion Ad Research & AI Campaign Studio",
+    description,
     image: "winter-edit",
   },
   "/pricing": {
@@ -78,7 +78,7 @@ export const keyPages = {
 } as const;
 export const dates = {
   "/personal": "2026-12-07",
-  "/": "2026-12-06",
+  "/": "2026-12-07",
   "/pricing": "2026-12-06",
   "/about": "2026-12-06",
   "/methodology": "2026-12-06",

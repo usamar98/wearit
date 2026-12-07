@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { searchSite } from "./src/lib/seo/environment";
+import { canonicalOrigin, migratedHosts, searchSite } from "./src/lib/seo/environment";
 
 const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
 // Chrome includes the origin on native POSTs from these first-party forms.
@@ -39,7 +39,7 @@ const config: NextConfig = {
   devIndicators: false,
   experimental: { inlineCss: true },
   async redirects() {
-    return Object.entries({
+    const aliases = Object.entries({
       "/compare-clothing-prices": "/clothing-price-comparison",
       "/affordable-designer-alternatives": "/designer-alternatives",
       "/christmas-party-outfits": "/occasions/christmas-party-outfits",
@@ -51,9 +51,18 @@ const config: NextConfig = {
       "/outfits-under-150": "/outfits/under-150",
     }).map(([source, destination]) => ({
       source,
-      destination,
+      destination: searchSite.origin === canonicalOrigin && searchSite.indexable
+        ? canonicalOrigin + destination
+        : destination,
       permanent: true,
     }));
+    return [...aliases, ...migratedHosts.map(host => ({
+      // Keep signed webhooks, in-flight Auth callbacks and deployment assets on their original host.
+      source: "/:path((?!api(?:/|$)|auth(?:/|$)|_next(?:/|$)).*)",
+      has: [{ type: "host" as const, value: host.replaceAll(".", "\\.") }],
+      destination: canonicalOrigin + "/:path",
+      permanent: true,
+    }))];
   },
   async headers() {
     return [
@@ -77,14 +86,12 @@ const config: NextConfig = {
             {
               source: "/:path*",
               missing: [
-                {
-                  type: "host" as const,
-                  value: new URL(searchSite.origin).hostname.replaceAll(
-                    ".",
-                    "\\.",
-                  ),
-                },
-              ],
+                new URL(searchSite.origin).hostname,
+                ...(searchSite.origin === canonicalOrigin ? migratedHosts : []),
+              ].map(host => ({
+                type: "host" as const,
+                value: host.replaceAll(".", "\\."),
+              })),
               headers: [noIndex],
             },
           ]

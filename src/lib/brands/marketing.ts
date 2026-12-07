@@ -433,7 +433,7 @@ export function brandMetadata(path: string): Metadata {
     alternates: url ? { canonical: url } : undefined,
     openGraph: {
       type: "website",
-      siteName: "WearIt for Brands",
+      siteName: "WearIt",
       title,
       description: page.description,
       url,

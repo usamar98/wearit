@@ -1,6 +1,6 @@
 /**
  * Crawl an already-running release from the repository root.
- * node scripts/check-seo.mjs --base http://127.0.0.1:3185 --origin https://your-production-domain.tld
+ * node scripts/check-seo.mjs --base http://127.0.0.1:3185 --origin https://www.wearbrief.com
  * node scripts/check-seo.mjs --base http://127.0.0.1:3186 --preview
  * A preview configured with a production origin also takes --origin.
  *
@@ -83,7 +83,11 @@ async function crawl() {
     "../src/lib/seo/registry.ts",
     import.meta.url,
   );
-  const expected = [...publicPages.keys()];
+  const { brandPublicPages } = await tsImport(
+    "../src/lib/brands/marketing.ts", import.meta.url,
+  );
+  const businessPages = new Map(brandPublicPages.map(page => [page.path, page]));
+  const expected = [...publicPages.keys(), ...businessPages.keys()];
   const errors = [],
     browserAttempts = new Set(),
     links = new Map(),
@@ -128,6 +132,7 @@ async function crawl() {
       return Array.from(doc.getElementsByTagName("url"), (row) => ({
         url: row.getElementsByTagName("loc")[0]?.textContent,
         modified: row.getElementsByTagName("lastmod")[0]?.textContent,
+        images: Array.from(row.getElementsByTagNameNS("http://www.google.com/schemas/sitemap-image/1.1", "loc"), el => el.textContent),
       }));
     }, xml);
     sitemapUrls = sitemapRows.length;
@@ -136,11 +141,13 @@ async function crawl() {
         sitemapRows.map((row) => row.url).sort(),
         values.preview ? [] : expected.map((p) => origin + p).sort(),
       );
-      for (const row of sitemapRows)
+      for (const row of sitemapRows) {
         assert.equal(
           row.modified?.slice(0, 10),
           publicPages.get(new URL(row.url).pathname)?.updated,
         );
+        assert.ok(row.images.length && row.images.every(image => new URL(image).origin === origin), "Sitemap image origin: " + row.url);
+      }
     });
     await check("robots.txt", async () => {
       const robots = await request("/robots.txt");
@@ -170,7 +177,8 @@ async function crawl() {
     }
     for (const path of expected)
       await check(path, async () => {
-        const meta = publicPages.get(path),
+        const business = businessPages.get(path),
+          meta = business ?? publicPages.get(path),
           entry = catalogue.get(path);
         const response = await page.goto(urlFor(path).href, {
           waitUntil: "domcontentloaded",
@@ -191,6 +199,8 @@ async function crawl() {
             canonical: attrs('link[rel="canonical"]', "href"),
             robots: attrs('meta[name="robots"]', "content").join(","),
             og: attrs('meta[property="og:image"]', "content"),
+            ogUrl: attrs('meta[property="og:url"]', "content"),
+            twitterImage: attrs('meta[name="twitter:image"]', "content"),
             twitter: attrs('meta[name="twitter:card"]', "content"),
             structured: text('script[type="application/ld+json"]').flatMap(
               (v) => {
@@ -209,7 +219,7 @@ async function crawl() {
             missingAlt: document.querySelectorAll("main img:not([alt])").length,
           };
         });
-        assert.deepEqual(dom.titles, [meta.title + " | WearIt"]);
+        assert.deepEqual(dom.titles, [meta.title + (business ? " | WearIt for Brands" : " | WearIt")]);
         assert.deepEqual(dom.descriptions, [meta.description]);
         assert.ok(
           dom.h1.length === 1 && dom.h1[0].length > 0,
@@ -271,17 +281,19 @@ async function crawl() {
           );
           const key = target.pathname + target.search;
           links.set(key, path);
-          if (publicPages.has(key)) neighbors.add(key);
+          if (publicPages.has(key) || businessPages.has(key)) neighbors.add(key);
         }
         graph.set(path, neighbors);
-        if (path !== "/") {
+        if (!business && path !== "/") {
           assert.ok(
             dom.crumbs.includes("/") && dom.current.length === 1,
             "Missing visible breadcrumb",
           );
         }
         if (origin) {
-          assert.deepEqual(dom.og, [origin + cardPath(path, "social")]);
+          assert.deepEqual(dom.ogUrl, [origin + path]);
+          assert.deepEqual(dom.og, [origin + (business ? business.image : cardPath(path, "social"))]);
+          assert.deepEqual(dom.twitterImage, dom.og);
           assert.deepEqual(dom.twitter, ["summary_large_image"]);
           const types = new Map(
             dom.structured.map((node) => [node["@type"], node]),
@@ -296,7 +308,7 @@ async function crawl() {
               types.has("WebApplication") || types.has("SoftwareApplication"),
               "Missing app schema",
             );
-          if (path !== "/") {
+          if (!business && path !== "/") {
             const crumbs = types.get("BreadcrumbList")?.itemListElement;
             assert.ok(
               crumbs?.length > 1 &&
@@ -342,7 +354,8 @@ async function crawl() {
       );
     });
     for (const [key, from] of links) {
-      if (publicPages.has(key) || key.startsWith("/editorial-cards/")) continue;
+      const linkedPage = new URL(key, base).pathname;
+      if (publicPages.has(linkedPage) || businessPages.has(linkedPage) || key.startsWith("/editorial-cards/")) continue;
       await check(from + " → " + key, async () => {
         assert.ok(
           !paidApi.test(new URL(key, base).pathname),
@@ -370,7 +383,7 @@ async function crawl() {
           );
       });
     }
-    for (const path of expected)
+    for (const path of publicPages.keys())
       for (const format of ["social", "pin"]) {
         await check(cardPath(path, format), async () => {
           const card = await request(cardPath(path, format));

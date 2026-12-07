@@ -1,3 +1,5 @@
+import { applicationOrigin } from "../seo/environment";
+
 /** Validate the HTTP Host that the browser addressed when Next normalizes a local URL. */
 export function sameOrigin(request: Request) {
   const source = request.headers.get("origin");
@@ -12,7 +14,7 @@ export function sameOrigin(request: Request) {
       return false;
     const host = request.headers.get("host") || target.host;
     return (
-      source === process.env.NEXT_PUBLIC_APP_URL ||
+      source === applicationOrigin() ||
       (origin.protocol === target.protocol && origin.host === host)
     );
   } catch {

@@ -1,18 +1,43 @@
+export const canonicalOrigin = "https://www.wearbrief.com";
+export const migratedHosts = ["wearbrief.com", "wearit-weld.vercel.app"];
+const productionHosts = [new URL(canonicalOrigin).hostname, ...migratedHosts];
+
+function resolveApplicationOrigin(
+  value: string | undefined,
+  deployment: string | undefined,
+  vercelProductionHost: string | undefined,
+) {
+  // Vercel exposes the production hostname on previews as well.
+  if (deployment !== "production") return value;
+  if (!value) {
+    return productionHosts.includes(vercelProductionHost ?? "") ? canonicalOrigin : undefined;
+  }
+  const configured = URL.parse(value);
+  if (
+    configured?.protocol === "https:" &&
+    configured.href === configured.origin + "/" &&
+    productionHosts.includes(configured.host)
+  ) return canonicalOrigin;
+  return value;
+}
+
+export function applicationOrigin() {
+  return resolveApplicationOrigin(
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.VERCEL_ENV || process.env.WEARIT_DEPLOYMENT_ENV,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  );
+}
+
 export function discoverability(
   value: string | undefined,
   deployment: string | undefined,
   mode: string | undefined,
   vercelProductionHost?: string,
 ) {
-  // Vercel supplies the production hostname on preview deployments too.
-  const knownProductionOrigin =
-    deployment === "production" &&
-    vercelProductionHost === "wearit-weld.vercel.app"
-      ? "https://" + vercelProductionHost
-      : "";
   let origin: string | null = null;
   try {
-    const url = new URL(value || knownProductionOrigin);
+    const url = new URL(resolveApplicationOrigin(value, deployment, vercelProductionHost) ?? "");
     if (
       url.protocol === "https:" &&
       !url.username &&
@@ -38,7 +63,5 @@ export const searchSite = discoverability(
   process.env.NEXT_PUBLIC_APP_URL,
   process.env.VERCEL_ENV || process.env.WEARIT_DEPLOYMENT_ENV,
   process.env.NODE_ENV,
-  process.env.VERCEL_ENV === "production"
-    ? process.env.VERCEL_PROJECT_PRODUCTION_URL
-    : undefined,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
 );

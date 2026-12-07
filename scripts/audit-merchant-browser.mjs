@@ -16,7 +16,7 @@ const local = ["before", "after"].includes(mode);
 const sampleOnly = local && process.argv[4] === "--sample-only";
 const origin = new URL(
   process.argv[3] ||
-    (local ? "http://127.0.0.1:3183" : "https://wearit-weld.vercel.app"),
+    (local ? "http://127.0.0.1:3183" : "https://www.wearbrief.com"),
 ).origin;
 if (local && !["localhost", "127.0.0.1"].includes(new URL(origin).hostname))
   throw new Error("Local measurements require loopback.");

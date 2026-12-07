@@ -13,7 +13,7 @@ export function publicMetadata(path: string): Metadata {
           url: origin + cardPath(path, "social"),
           width: 1200,
           height: 630,
-          alt: page.title + " — WearIt style journal",
+          alt: title,
         },
       ]
     : [];

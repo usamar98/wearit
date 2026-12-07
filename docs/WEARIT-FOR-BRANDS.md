@@ -44,7 +44,7 @@ Start with the committed `.env.example`. These are **server variables** unless p
 
 | Variable | Value to enter |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Canonical HTTPS origin of the environment. The existing production origin is `https://wearit-weld.vercel.app`. |
+| `NEXT_PUBLIC_APP_URL` | Canonical HTTPS origin of the environment. The existing production origin is `https://www.wearbrief.com`. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Corresponding project URL and publishable API key from Supabase. |
 | `SUPABASE_SECRET_KEY` | The same project's secret server key with service-role access. |
 | `CRON_SECRET` | An independently generated random secret of at least 32 bytes, used to authenticate the existing scheduled endpoints. |

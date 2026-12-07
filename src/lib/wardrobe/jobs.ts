@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { z } from "zod";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { reserveCredit, settleCredit } from "@/lib/platform/credits";
+import { applicationOrigin } from "@/lib/seo/environment";
 import { startSchema } from "./rules";
 import { readFitting, submitFitting } from "./fashn";
 import { thumbnailData } from "./thumbnail";
@@ -187,7 +188,7 @@ export async function startJob(userId: string, input: Input) {
   }
   job.reservation_id = reservation.id;
   const secret = callbackKey(job.id);
-  const site = process.env.NEXT_PUBLIC_APP_URL;
+  const site = applicationOrigin();
   const callback =
     site?.startsWith("https://") && secret
       ? new URL("/api/try-on/callback/" + job.id + "?key=" + secret, site).href

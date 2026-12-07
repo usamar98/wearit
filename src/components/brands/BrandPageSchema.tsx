@@ -1,31 +1,33 @@
 import { searchSite } from "@/lib/seo/environment";
+const names = {
+  "/adradar": "AdRadar",
+  "/brands": "WearIt for Brands",
+  "/brands/demo": "WearIt sample campaign editor",
+  "/brands/pricing": "WearIt business packages",
+} as const;
+
 export function BrandPageSchema({
   page,
 }: {
-  page: "/brands" | "/brands/demo" | "/brands/pricing";
+  page: keyof typeof names;
 }) {
-  const name =
-    page === "/brands"
-      ? "WearIt for Brands"
-      : page.endsWith("demo")
-        ? "WearIt sample campaign editor"
-        : "WearIt business packages";
+  const name = names[page];
   const origin = searchSite.origin;
   const data: Record<string, unknown>[] = [
     {
       "@type": page.endsWith("pricing") ? "WebPage" : "WebApplication",
       name,
-      ...(origin ? { url: origin + page } : {}),
+      ...(origin ? { url: origin + page, isPartOf: { "@id": origin + "/#website" } } : {}),
       ...(!page.endsWith("pricing")
         ? {
             applicationCategory: "BusinessApplication",
             operatingSystem: "Web browser",
           }
         : {}),
-      ...(page.endsWith("demo") ? { isAccessibleForFree: true } : {}),
+      ...(page === "/brands/demo" || page === "/adradar" ? { isAccessibleForFree: true } : {}),
     },
   ];
-  if (origin && page !== "/brands")
+  if (origin && page.startsWith("/brands/"))
     data.push({
       "@type": "BreadcrumbList",
       itemListElement: [

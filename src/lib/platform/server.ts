@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { sameOrigin } from "./origin";
+import { applicationOrigin } from "../seo/environment";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -94,7 +95,7 @@ export function formError(error: unknown, request: Request, path: string) {
 }
 export function appUrl(path: string) {
   const base =
-    process.env.NEXT_PUBLIC_APP_URL ||
+    applicationOrigin() ||
     (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
   if (!base)
     throw new PlatformError(

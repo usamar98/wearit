@@ -15,26 +15,28 @@ export function Structured({
     "@type": "Organization",
     "@id": origin + "/#organization",
     name: "WearIt",
-    url: origin + "/about",
+    url: origin + "/",
   };
   const website = {
     "@type": "WebSite",
     "@id": origin + "/#website",
     url: origin + "/",
     name: "WearIt",
+    alternateName: new URL(origin).hostname.replace(/^www\./, ""),
     publisher: { "@id": publisher["@id"] },
   };
   const graph: Record<string, unknown>[] = [];
   if (path === "/" || path === "/about") graph.push(publisher, website);
-  if (path === "/")
+  if (path === "/" || path === "/personal")
     graph.push({
       "@type": "WebApplication",
-      name: "WearIt",
-      applicationCategory: "LifestyleApplication",
+      name: path === "/" ? "WearIt" : "Personal WearIt",
+      applicationCategory: path === "/" ? ["BusinessApplication", "LifestyleApplication"] : "LifestyleApplication",
       operatingSystem: "Web browser",
-      url: origin + "/",
+      url: origin + path,
       description: page.description,
       publisher: { "@id": publisher["@id"] },
+      isPartOf: { "@id": website["@id"] },
     });
   if (crumbs.length > 1)
     graph.push({

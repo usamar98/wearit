@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { PublicRadarSearch } from "@/components/brands/PublicRadarSearch";
 import { PublicRadarNotebook } from "@/components/brands/PublicRadarNotebook";
+import { BrandPageSchema } from "@/components/brands/BrandPageSchema";
 import css from "@/components/brands/PublicRadar.module.css";
 import { brandMetadata } from "@/lib/brands/marketing";
 import { publicMarket } from "@/lib/brands/public-radar";
@@ -17,6 +18,7 @@ export default async function AdRadarPage({ searchParams }: {
   const market = publicMarket(params.country);
   return (
     <div className={css.page}>
+      <BrandPageSchema page="/adradar" />
       <section className={css.intro} aria-labelledby="adradar-title">
         <div>
           <h1 id="adradar-title">AdRadar</h1>

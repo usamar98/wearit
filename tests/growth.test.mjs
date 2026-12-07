@@ -35,13 +35,18 @@ test("only an explicitly configured production host allows indexing", () => {
     true,
   );
 });
-test("the verified Vercel project can publish its canonical origin without an application URL", () => {
+test("the production domain moves old, apex and unset production URLs to www", () => {
   const host = "wearit-weld.vercel.app";
   const production = "production";
-  assert.deepEqual(discoverability("", production, production, host), {
-    origin: "https://" + host,
-    indexable: true,
-  });
+  const canonical = "https://www.wearbrief.com";
+  for (const domain of [host, "wearbrief.com", "www.wearbrief.com"]) {
+    for (const configured of ["", "https://" + domain + "/"]) {
+      assert.deepEqual(discoverability(configured, production, production, domain), {
+        origin: canonical,
+        indexable: true,
+      });
+    }
+  }
   for (const stage of ["preview", "development", undefined])
     assert.equal(discoverability("", stage, production, host).indexable, false);
   for (const other of [
