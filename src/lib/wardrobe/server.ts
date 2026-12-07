@@ -35,7 +35,7 @@ export function check(error: { message: string } | null) {
   if (error.message.includes("invalid_option"))
     throw new RoomError("This vote is unavailable.", 404);
   throw new RoomError(
-    "WearIt could not access your wardrobe. Please try again.",
+    "WearBrief could not access your wardrobe. Please try again.",
     503,
   );
 }
@@ -52,7 +52,7 @@ export function failure(error: unknown) {
 export function ensureOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && !sameOrigin(request))
-    throw new RoomError("Open WearIt to complete this action.", 403);
+    throw new RoomError("Open WearBrief to complete this action.", 403);
 }
 export async function member(
   request: Request,
@@ -112,7 +112,7 @@ export async function serveImage(path: string, download = false) {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       ...(download
-        ? { "Content-Disposition": 'attachment; filename="WearIt-look.jpg"' }
+        ? { "Content-Disposition": 'attachment; filename="WearBrief-look.jpg"' }
         : {}),
     },
   });

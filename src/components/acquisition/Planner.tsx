@@ -143,7 +143,7 @@ function ShoppingList({ result }: { result: Result }) {
       <div className="acquisition-share">
         <a
           className="acquisition-link"
-          download="wearit-outfit-plan.txt"
+          download="wearbrief-outfit-plan.txt"
           href={"data:text/plain;charset=utf-8," + encodeURIComponent(summary)}
         >
           Download plan
@@ -355,7 +355,7 @@ export function LookPlanner({ path }: { path: string }) {
         }}
       >
         <p>
-          Start with a WearIt editorial outfit. Choose the pieces you need to
+          Start with a WearBrief editorial outfit. Choose the pieces you need to
           see individual spending caps.
         </p>
         <div className="acquisition-fields">

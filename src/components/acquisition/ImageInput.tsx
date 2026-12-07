@@ -91,7 +91,7 @@ export function ImageInput({
           void prepare(example(), crop);
         }}
       >
-        Try a WearIt example
+        Try a WearBrief example
       </button>
       {variant === "screenshot" && (
         <label>

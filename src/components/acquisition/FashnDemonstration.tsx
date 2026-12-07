@@ -8,7 +8,7 @@ export function FashnDemonstration() {
       <h2>See FASHN try on a dress</h2>
       <p>
         In this demonstration, FASHN Agent puts a blue dress on a model and adds
-        accessories. WearIt’s fitting room creates a preview from your portrait
+        accessories. WearBrief’s fitting room creates a preview from your portrait
         and one garment.
       </p>
       {loaded ? (

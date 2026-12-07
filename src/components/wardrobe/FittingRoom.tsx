@@ -314,7 +314,7 @@ export default function FittingRoom({
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>
-              I have permission to use these photos and agree to let WearIt and
+              I have permission to use these photos and agree to let WearBrief and
               FASHN process them for this fitting.
             </span>
           </label>

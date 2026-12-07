@@ -246,7 +246,7 @@ export default function StudioStories() {
                 <div className={styles.proofSheet}>
                   <Image
                     src="/home-studio/evening-campaign.webp"
-                    alt="The Evening Edit, a static dress advertisement exported from WearIt"
+                    alt="The Evening Edit, a static dress advertisement exported from WearBrief"
                     width={864}
                     height={1080}
                     sizes="(max-width: 680px) 45vw, 23vw"

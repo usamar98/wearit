@@ -8,7 +8,7 @@ export const generateMetadata = () => brandMetadata("/brands");
 const faqs = [
   [
     "Can I try the studio before opening a workspace?",
-    "Yes. Open the sample campaign, choose a template, edit the copy and export an image or carousel. The interactive demo uses preloaded WearIt imagery.",
+    "Yes. Open the sample campaign, choose a template, edit the copy and export an image or carousel. The interactive demo uses preloaded WearBrief imagery.",
   ],
   [
     "Where do the competitor advertisements come from?",
@@ -137,7 +137,7 @@ export default function Brands() {
             <h2>Review the garment side by side.</h2>
             <p>
               Compare color, shape, fastenings and fabric before approving an
-              image. This WearIt styling illustration shows a white tee and a
+              image. This WearBrief styling illustration shows a white tee and a
               burgundy cardigan on the same figure.
             </p>
           </div>
@@ -215,7 +215,7 @@ export default function Brands() {
               />
             </label>
             <button className="brand-primary">Explore the ad library</button>
-            <small>View campaign images and videos in WearIt.</small>
+            <small>View campaign images and videos in WearBrief.</small>
           </form>
         </div>
       </section>

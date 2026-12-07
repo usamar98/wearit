@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import { cardPath, publicPages } from "@/lib/seo/registry";
+import { brand } from "@/lib/site";
 
 const assets = new Map(
   [...publicPages].flatMap(([path, page]) =>
@@ -58,7 +59,7 @@ export async function GET(
       width +
       '" height="' +
       panel +
-      '"><rect width="100%" height="100%" fill="#f8f7f4"/><text x="52" y="53" font-family="Georgia,serif" font-style="italic" font-size="31" fill="#742e40">WearIt.</text>' +
+      `"><rect width="100%" height="100%" fill="#f8f7f4"/><text x="52" y="53" font-family="Georgia,serif" font-style="italic" font-size="31" fill="#742e40">${escape(brand)}.</text>` +
       rows
         .map(
           (line, i) =>

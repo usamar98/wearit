@@ -1,6 +1,6 @@
 # Earned links and editorial outreach
 
-Prepared 6 December 2026. All messages below are unsent. They use the existing WearIt product, a zero advertising budget and public editorial or submission channels. Before an approved send, substitute the working production URL, the sender's real name and the recipient's current editorial contact. Use one helpful, tested destination per pitch.
+Prepared 6 December 2026. All messages below are unsent. They use the existing WearBrief product, a zero advertising budget and public editorial or submission channels. Before an approved send, substitute the working production URL, the sender's real name and the recipient's current editorial contact. Use one helpful, tested destination per pitch.
 
 ## What an editor can use
 
@@ -11,7 +11,7 @@ Prepared 6 December 2026. All messages below are unsent. They use the existing W
 | Could a preview show whether this jacket is the right size? | Fitting-room accuracy guide (`/guides/how-accurate-are-virtual-fitting-rooms`) and the linked try-on (`/virtual-try-on`) | Use a rights-cleared public demonstration with an accurate caption. Distinguish illustrative editorial imagery and actual generated results. Include the retailer's size-chart step. |
 | Is the lowest ticket price the cheapest offer? | Clothing price guide (`/guides/compare-clothing-prices-online`) | Illustrate a matched size, material and color. A $64 item with $8 shipping costs $72 before tax. A $69 item with free shipping costs $69 before tax. Label these figures as worked arithmetic. |
 
-The paths above refer to the app. Generate the full canonical URL from the confirmed production origin when preparing a message. Link editorial partners to public assets. Use only imagery WearIt has rights to share, and obtain separate permission for any partner or customer media. Share aggregate shopping insights only after there is sufficient real data to explain the period, sample, exclusions and privacy treatment.
+The paths above refer to the app. Generate the full canonical URL from the confirmed production origin when preparing a message. Link editorial partners to public assets. Use only imagery WearBrief has rights to share, and obtain separate permission for any partner or customer media. Share aggregate shopping insights only after there is sufficient real data to explain the period, sample, exclusions and privacy treatment.
 
 ## Prospect list
 
@@ -38,7 +38,7 @@ Your budget-fashion readers may already own the most expensive part of a holiday
 
 You can try the calculator at [approved calculator URL]. If it fits an upcoming budget column, readers can use it with their own numbers.
 
-[Sender name], WearIt
+[Sender name], WearBrief
 
 ### Shopping newsletter
 
@@ -50,7 +50,7 @@ The Mom Edit's Weekly Sales Report gives readers plenty of options. One detail t
 
 The checklist at [approved comparison-guide URL] covers size, color, condition and delivery. Would the short calculation work as a reader tip for a future issue?
 
-[Sender name], WearIt
+[Sender name], WearBrief
 
 ### Fashion creator
 
@@ -58,11 +58,11 @@ The checklist at [approved comparison-guide URL] covers size, color, condition a
 
 Hi Dianna,
 
-A viewer who likes just the jacket in a full outfit has a different problem from someone who wants to copy the entire look. WearIt's public guide shows how to crop the jacket, check the collar and closure, and recognize a visually similar result.
+A viewer who likes just the jacket in a full outfit has a different problem from someone who wants to copy the entire look. WearBrief's public guide shows how to crop the jacket, check the collar and closure, and recognize a visually similar result.
 
 If that suits a future Budget Babe segment, you can try the exercise at [approved photo-guide URL]. You can use your own outfit or ask us for a rights-cleared example. We would label any approximation as a similar style.
 
-[Sender name], WearIt
+[Sender name], WearBrief
 
 ### Personal styling website
 
@@ -74,7 +74,7 @@ Your closet-editing series starts with what readers already own. Our office-part
 
 You can see the public exercise at [approved office-party URL]. If it suits your readers, would you try it with a blazer or pair of shoes from a recent wardrobe reset?
 
-[Sender name], WearIt
+[Sender name], WearBrief
 
 ### Technology publication
 
@@ -82,21 +82,21 @@ You can see the public exercise at [approved office-party URL]. If it suits your
 
 Hi [reporter],
 
-Your reporting on [article title and date] described [specific, checked finding]. WearIt has just [verified release or change and date]. We can demonstrate [one precise product behavior] with a garment image, a consented reference photo and the resulting preview, and walk through where the garment detail changes.
+Your reporting on [article title and date] described [specific, checked finding]. WearBrief has just [verified release or change and date]. We can demonstrate [one precise product behavior] with a garment image, a consented reference photo and the resulting preview, and walk through where the garment detail changes.
 
 The test method and limits are at [approved methodology or guide URL]. If you are investigating this buying decision, I can provide the rights and source details for the public demonstration.
 
-[Sender name and real role], WearIt
+[Sender name and real role], WearBrief
 
 Use this draft only when the bracketed news and evidence exist.
 
 ### Startup directory
 
-**Listing name** WearIt
+**Listing name** WearBrief
 
 **Tagline** Plan an outfit budget, find pieces and preview a look.
 
-**Maker introduction** I’m [actual maker name and role]. WearIt helps shoppers take an outfit reference or spending limit and decide what to buy. Start with the public calculator, then compare candidate pieces. The fitting-room page explains what a preview can show and states the generation requirements. Purchases of garments take place at the selected retailer.
+**Maker introduction** I’m [actual maker name and role]. WearBrief helps shoppers take an outfit reference or spending limit and decide what to buy. Start with the public calculator, then compare candidate pieces. The fitting-room page explains what a preview can show and states the generation requirements. Purchases of garments take place at the selected retailer.
 
 **Product URL** [approved production URL]
 
@@ -104,7 +104,7 @@ Check the live plan names and credit allowances before completing the directory'
 
 ### Consumer tool directory
 
-**Proposed product description** WearIt is a web-based fashion shopping application. It provides an outfit budget calculator, visual clothing discovery, comparison tools and a virtual fitting-room workflow. Shoppers can allocate a total across categories and follow offers to external retailers. Availability and credit requirements vary by action and are explained in the app.
+**Proposed product description** WearBrief is a web-based fashion shopping application. It provides an outfit budget calculator, visual clothing discovery, comparison tools and a virtual fitting-room workflow. Shoppers can allocate a total across categories and follow offers to external retailers. Availability and credit requirements vary by action and are explained in the app.
 
 **Website** [approved production URL]
 
@@ -120,9 +120,9 @@ Use this draft only in a group whose published rules invite organizers to sugges
 
 Hi [organizer],
 
-Your [specific resource thread or workshop] asks for ways to help members plan occasion outfits within a set budget. I work on WearIt. I can contribute a short, text-only exercise on splitting a $100 outfit budget and allowing for delivery. Members can do the arithmetic on paper.
+Your [specific resource thread or workshop] asks for ways to help members plan occasion outfits within a set budget. I work on WearBrief. I can contribute a short, text-only exercise on splitting a $100 outfit budget and allowing for delivery. Members can do the arithmetic on paper.
 
-Would this fit your next [named event or resource thread]? I can provide the exercise in your preferred format and disclose my connection to WearIt.
+Would this fit your next [named event or resource thread]? I can provide the exercise in your preferred format and disclose my connection to WearBrief.
 
 [Sender name]
 
@@ -135,4 +135,4 @@ Would this fit your next [named event or resource thread]? I can provide the exe
 
 The outreach log starts empty. Track approvals, messages actually sent, responses, independently verified linking pages, referred sessions, useful tool completions, signups and verified payments. Keep earned referral visits separate from organic search visits. Publisher analytics and link attributes may be unavailable, so leave those cells blank until verified.
 
-Preserve the publisher's editorial control over wording and links. For commercial links WearIt publishes, use `rel="sponsored"` for affiliate or compensated placements where appropriate. Avoid paid backlink offers, exchanges, private blog networks, templated comments, fake reviews and promises of coverage. [Google link qualification guidance](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links)
+Preserve the publisher's editorial control over wording and links. For commercial links WearBrief publishes, use `rel="sponsored"` for affiliate or compensated placements where appropriate. Avoid paid backlink offers, exchanges, private blog networks, templated comments, fake reviews and promises of coverage. [Google link qualification guidance](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links)

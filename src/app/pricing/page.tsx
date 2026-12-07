@@ -78,7 +78,7 @@ export default function Pricing() {
           Billing. Recurring credits refresh monthly and expire at the end of
           each allowance period. Style Pass is a one-time purchase. Purchased
           credits are tracked separately. Retailer purchases, taxes and shipping
-          are separate from WearIt membership.
+          are separate from WearBrief membership.
         </p>
         <Link href="/refunds" className="line-link">
           Review refund terms

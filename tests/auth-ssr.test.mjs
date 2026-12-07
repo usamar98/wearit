@@ -218,7 +218,7 @@ function requestHarness() {
   return { browser, dispatch };
 }
 
-test("WearIt signup, PKCE callback, password login, verified private session, and signout use SSR cookies", async () => {
+test("WearBrief signup, PKCE callback, password login, verified private session, and signout use SSR cookies", async () => {
   const fixture = localAuthFixture();
   fixture.server.listen(0, "127.0.0.1");
   await once(fixture.server, "listening");

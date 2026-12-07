@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { searchSite } from "@/lib/seo/environment";
+import { brand, businessBrand } from "@/lib/site";
 
 export type BrandTool =
   | "brief"
@@ -36,7 +37,7 @@ const workflows: Entry[] = [
     "Plan product images and campaign crops for an apparel store where each colorway and size needs a clear, accurate reference.",
     "Shoot the variant a shopper will receive",
     [
-      "Keep an original front view for each colorway. Put its SKU and actual color in your WearIt product record so a green variant cannot inherit the navy product shot.",
+      `Keep an original front view for each colorway. Put its SKU and actual color in your ${brand} product record so a green variant cannot inherit the navy product shot.`,
       "Use a consistent first-image crop across the collection. Create a second close-up for the weave or fastening, then reserve full-length and editorial crops for the gallery.",
       "Match exported images to the correct variants in your store. Write alt text describing the garment and view. Check the collection grid and each product page on a phone before publishing.",
     ],
@@ -389,19 +390,19 @@ const core = [
     path: "/adradar",
     title: "AdRadar fashion ad research",
     description:
-      "Search fashion advertisements by brand, keyword and market. View ad images, play campaign videos and keep creative notes inside WearIt.",
+      `Search fashion advertisements by brand, keyword and market. View ad images, play campaign videos and keep creative notes inside ${brand}.`,
     image: "/editorial/off-duty.webp",
   },
   {
     path: "/brands",
     title: "Fashion intelligence and AI creative studio",
     description:
-      "Research fashion ads, plan original campaigns and create product-led fashion photography and editable advertising in a WearIt brand workspace.",
+      `Research fashion ads, plan original campaigns and create product-led fashion photography and editable advertising in a ${brand} brand workspace.`,
     image: "/editorial/winter-edit.webp",
   },
   {
     path: "/brands/pricing",
-    title: "WearIt for Brands founding packages",
+    title: "Founding packages and business pricing",
     description:
       "Compare one-time founding packages, included generation and research credits, workspace limits and one year of software access.",
     image: "/editorial/off-duty.webp",
@@ -410,7 +411,7 @@ const core = [
     path: "/brands/demo",
     title: "Fashion campaign demonstration gallery",
     description:
-      "Explore labeled demonstration assets and product-led campaign examples before starting a WearIt brand workspace.",
+      `Explore labeled demonstration assets and product-led campaign examples before starting a ${brand} brand workspace.`,
     image: "/editorial/holiday-party.webp",
   },
 ];
@@ -421,7 +422,7 @@ export const brandResource = (path: string) =>
 export function brandMetadata(path: string): Metadata {
   const page = brandPublicPages.find((p) => p.path === path);
   if (!page) return { robots: { index: false, follow: false } };
-  const title = page.title + " | WearIt for Brands",
+  const title = `${page.title} | ${businessBrand}`,
     { origin, indexable } = searchSite;
   const url = origin ? origin + path : undefined,
     images = origin ? [{ url: origin + page.image, alt: page.title }] : [];
@@ -433,7 +434,7 @@ export function brandMetadata(path: string): Metadata {
     alternates: url ? { canonical: url } : undefined,
     openGraph: {
       type: "website",
-      siteName: "WearIt",
+      siteName: brand,
       title,
       description: page.description,
       url,

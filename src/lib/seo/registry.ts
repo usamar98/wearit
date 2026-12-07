@@ -40,19 +40,19 @@ export const hubs = {
 } as const;
 export const info = {
   "/about": {
-    title: "About WearIt",
+    title: "About WearBrief",
     description:
-      "Learn how WearIt helps shoppers find clothing, explore a fitting and assemble looks at a chosen budget.",
+      "Learn how WearBrief helps shoppers find clothing, explore a fitting and assemble looks at a chosen budget.",
     image: "winter-edit",
   },
   "/contact": {
-    title: "Contact WearIt",
+    title: "Contact WearBrief",
     description:
-      "Get help with WearIt membership, credits, private images and product listings. Find the right contact for a retailer order.",
+      "Get help with WearBrief membership, credits, private images and product listings. Find the right contact for a retailer order.",
     image: "off-duty",
   },
   "/methodology": {
-    title: "How WearIt matches clothes and compares prices",
+    title: "How WearBrief matches clothes and compares prices",
     description:
       "See how photo search, currency, delivery reports, budget boards and single-garment fitting previews work.",
     image: "fitting-after",
@@ -60,7 +60,7 @@ export const info = {
 } as const;
 export const keyPages = {
   "/personal": {
-    title: "Personal WearIt — outfit planner, closet and virtual fitting room",
+    title: "Personal WearBrief — outfit planner, closet and virtual fitting room",
     description: "Plan an outfit around your closet and budget. Explore upcoming occasions, try a garment on your photo and shop the pieces you still need.",
     image: "off-duty",
   },
@@ -70,7 +70,7 @@ export const keyPages = {
     image: "winter-edit",
   },
   "/pricing": {
-    title: "WearIt pricing for virtual try-on and shopping",
+    title: "WearBrief pricing for virtual try-on and shopping",
     description:
       "Compare the free shopping allowance, $9 monthly Basic membership, one-time Style Pass and annual plan. See how search and fitting credits renew.",
     image: "fitting-after",

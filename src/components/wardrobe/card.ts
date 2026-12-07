@@ -30,7 +30,7 @@ export async function exportCard(look: Look, format: "square" | "story") {
     ctx.fillRect(0, 0, 1080, h);
     ctx.fillStyle = "#171717";
     ctx.font = "italic 50px Georgia";
-    ctx.fillText("WearIt", 54, 75);
+    ctx.fillText("WearBrief", 54, 75);
     const items = look.products;
     const footer = Math.min(410, 193 + Math.min(items.length, 5) * 32);
     const photoHeight = h - 112 - footer;
@@ -88,7 +88,7 @@ export async function exportCard(look: Look, format: "square" | "story") {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "WearIt-" + format + ".png";
+    anchor.download = "WearBrief-" + format + ".png";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } finally {

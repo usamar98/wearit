@@ -19,6 +19,7 @@ import { OutfitQuestions } from "@/components/home/OutfitQuestions";
 import { plans } from "@/lib/platform/plans";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
+import { brand } from "@/lib/site";
 import { homepageOccasions } from "@/lib/upcoming-occasions";
 
 import { publicMetadata } from "@/lib/seo/metadata";
@@ -68,7 +69,7 @@ export default async function Home() {
       <section
         id="personal"
         className={styles.personal}
-        aria-label="Personal WearIt"
+        aria-label={`Personal ${brand}`}
       >
         <div className={styles.personalInner}>
           <EditorialHero campaign={campaign} looks={looks} />
@@ -233,7 +234,7 @@ export default async function Home() {
       <section className={styles.closing} aria-labelledby="closing-title">
         <div className={styles.closingInner}>
           <div>
-            <p className={styles.label}>WearIt for Brands</p>
+            <p className={styles.label}>{brand} for Brands</p>
             <h2 id="closing-title">
               Start with <em>your garment.</em>
             </h2>

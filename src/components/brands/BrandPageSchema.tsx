@@ -1,9 +1,10 @@
 import { searchSite } from "@/lib/seo/environment";
+import { brand, businessBrand } from "@/lib/site";
 const names = {
   "/adradar": "AdRadar",
-  "/brands": "WearIt for Brands",
-  "/brands/demo": "WearIt sample campaign editor",
-  "/brands/pricing": "WearIt business packages",
+  "/brands": businessBrand,
+  "/brands/demo": `${brand} sample campaign editor`,
+  "/brands/pricing": `${brand} business packages`,
 } as const;
 
 export function BrandPageSchema({
@@ -34,7 +35,7 @@ export function BrandPageSchema({
         {
           "@type": "ListItem",
           position: 1,
-          name: "WearIt for Brands",
+          name: businessBrand,
           item: origin + "/brands",
         },
         { "@type": "ListItem", position: 2, name, item: origin + page },

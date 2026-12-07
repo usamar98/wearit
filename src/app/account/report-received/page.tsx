@@ -6,7 +6,7 @@ export default function ReportReceived() {
     <AccountShell label="Community" title="Report received">
       <p>Reported shared looks are queued for review.</p>
       <Link href="/" className="button secondary">
-        Return to WearIt
+        Return to WearBrief
       </Link>
     </AccountShell>
   );

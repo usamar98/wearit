@@ -107,7 +107,7 @@ export function appUrl(path: string) {
 export function verifyOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && !sameOrigin(request))
-    throw new PlatformError(403, "This form must be submitted from WearIt.");
+    throw new PlatformError(403, "This form must be submitted from WearBrief.");
 }
 export function isAdmin(id: string) {
   return (process.env.ADMIN_USER_IDS || "")

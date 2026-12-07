@@ -66,7 +66,7 @@ test("screenshot example is usable locally and sends only the selected crop afte
   });
   await page.goto("/find-outfits-from-screenshot");
   const tool = page.locator(".acquisition-widget");
-  await tool.getByRole("button", { name: "Try a WearIt example" }).click();
+  await tool.getByRole("button", { name: "Try a WearBrief example" }).click();
   const preview = tool.getByRole("img", {
     name: "Selected portion of the outfit screenshot",
   });
@@ -171,7 +171,7 @@ test("public outfit edits and AI tools each generate a local plan in their own p
     await expect(tool.locator(".acquisition-result li")).toHaveCount(3);
     await expect(
       tool.getByRole("link", { name: "Download plan" }),
-    ).toHaveAttribute("download", "wearit-outfit-plan.txt");
+    ).toHaveAttribute("download", "wearbrief-outfit-plan.txt");
     expect(
       await page.evaluate(
         () => document.body.scrollWidth <= window.innerWidth + 1,

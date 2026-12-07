@@ -8,7 +8,7 @@ export default function Pricing() {
   return (
     <div className="brand-wrap brand-section">
       <BrandPageSchema page="/brands/pricing" />
-      <Link href="/brands">WearIt for Brands</Link>
+      <Link href="/brands">WearBrief for Brands</Link>
       <header className="brand-intro">
         <p className="brand-kicker">Founding packages</p>
         <h1>Choose your campaign package.</h1>
@@ -52,7 +52,7 @@ export default function Pricing() {
           ],
           [
             "Are there monitoring or advertising fees?",
-            "Competitors refresh only when requested. The workspace quotes paid research and generation before you confirm. WearIt does not buy media or publish paid ads for you.",
+            "Competitors refresh only when requested. The workspace quotes paid research and generation before you confirm. WearBrief does not buy media or publish paid ads for you.",
           ],
           [
             "Which files will I receive?",

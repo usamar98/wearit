@@ -73,7 +73,7 @@ export default async function Billing({
       <section className="member-panel">
         <h2>
           {sub
-            ? `${plans.find((p) => p.id === sub.plan)?.name || "WearIt"} membership`
+            ? `${plans.find((p) => p.id === sub.plan)?.name || "WearBrief"} membership`
             : "Your membership"}
         </h2>
         <p>
@@ -147,7 +147,7 @@ export default async function Billing({
             ))}
           </ul>
         ) : (
-          <p>You have no recorded WearIt payments.</p>
+          <p>You have no recorded WearBrief payments.</p>
         )}
       </section>
     </AccountShell>

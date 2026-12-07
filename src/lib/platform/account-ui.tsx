@@ -51,7 +51,7 @@ export async function pageUser(next: string) {
 export function SetupNote() {
   return (
     <p className="member-note" role="status">
-      WearIt accounts are awaiting setup. You can explore the seasonal edits
+      WearBrief accounts are awaiting setup. You can explore the seasonal edits
       while account access is being configured.
     </p>
   );
@@ -92,7 +92,7 @@ export async function LoginForm({
       </div>
       <div className={styles.formColumn}>
         <div className={styles.formInner}>
-          {business && <p className={styles.kicker}>WearIt for Brands</p>}
+          {business && <p className={styles.kicker}>WearBrief for Brands</p>}
           <h1 id="account-heading">{heading}</h1>
           <p className={styles.description}>{description}</p>
           {typeof query.notice === "string" && (
@@ -102,7 +102,7 @@ export async function LoginForm({
             <p className={styles.notice} role="status">
               Account access is awaiting setup.{" "}
               <Link href={business ? "/brands/demo" : "/discover"}>
-                {business ? "Open the sample campaign editor" : "Explore WearIt as a guest"}
+                {business ? "Open the sample campaign editor" : "Explore WearBrief as a guest"}
               </Link>
             </p>
           )}

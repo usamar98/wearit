@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
-import { description } from "@/lib/site";
+import { brand, description } from "@/lib/site";
 import { searchSite } from "@/lib/seo/environment";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
@@ -51,12 +51,12 @@ export const metadata: Metadata = {
       : {},
   },
   title: {
-    default: "WearIt — See it. Wear it. Shop it.",
-    template: "%s | WearIt",
+    default: `${brand} — See it. Wear it. Shop it.`,
+    template: `%s | ${brand}`,
   },
   description,
   openGraph: {
-    siteName: "WearIt",
+    siteName: brand,
     type: "website",
     images: searchSite.origin
       ? [searchSite.origin + "/editorial-cards/social/home.jpg"]

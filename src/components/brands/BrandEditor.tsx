@@ -290,7 +290,7 @@ export default function BrandEditor({
       new Blob([new Uint8Array(zipSync(files, { level: 0 })).buffer], {
         type: "application/zip",
       }),
-      "wearit-campaign.zip",
+      "wearbrief-campaign.zip",
     );
     if (campaign)
       trackGrowth("brand_campaign_exported", campaign + "-" + rev + "-zip");
@@ -732,7 +732,7 @@ export default function BrandEditor({
                 await authorizeExport(type);
                 download(
                   await cardFile(design, active, workspace, type),
-                  "wearit-card-" + (active + 1) + "." + type,
+                  "wearbrief-card-" + (active + 1) + "." + type,
                 );
                 if (campaign)
                   trackGrowth(

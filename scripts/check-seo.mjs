@@ -200,6 +200,11 @@ async function crawl() {
             robots: attrs('meta[name="robots"]', "content").join(","),
             og: attrs('meta[property="og:image"]', "content"),
             ogUrl: attrs('meta[property="og:url"]', "content"),
+            siteName: attrs('meta[property="og:site_name"]', "content"),
+            ogTitle: attrs('meta[property="og:title"]', "content"),
+            ogDescription: attrs('meta[property="og:description"]', "content"),
+            twitterTitle: attrs('meta[name="twitter:title"]', "content"),
+            twitterDescription: attrs('meta[name="twitter:description"]', "content"),
             twitterImage: attrs('meta[name="twitter:image"]', "content"),
             twitter: attrs('meta[name="twitter:card"]', "content"),
             structured: text('script[type="application/ld+json"]').flatMap(
@@ -219,8 +224,21 @@ async function crawl() {
             missingAlt: document.querySelectorAll("main img:not([alt])").length,
           };
         });
-        assert.deepEqual(dom.titles, [meta.title + (business ? " | WearIt for Brands" : " | WearIt")]);
+        assert.equal(dom.titles.length, 1);
+        assert.ok(dom.titles[0].startsWith(meta.title), "Missing page title");
+        assert.equal(dom.titles[0].match(/\bWearBrief\b/g)?.length, 1, "Expected the brand once per title");
+        if (business) assert.ok(dom.titles[0].endsWith(" | WearBrief for Brands"));
         assert.deepEqual(dom.descriptions, [meta.description]);
+        assert.deepEqual(dom.siteName, ["WearBrief"]);
+        assert.deepEqual(dom.ogTitle, dom.titles);
+        assert.deepEqual(dom.twitterTitle, dom.titles);
+        assert.deepEqual(dom.ogDescription, dom.descriptions);
+        assert.deepEqual(dom.twitterDescription, dom.descriptions);
+        assert.doesNotMatch(
+          [dom.titles[0], dom.descriptions[0], JSON.stringify(dom.structured)].join("\n"),
+          /\b(?:WearIt|WEARIT)\b/,
+          "Retired brand in search or structured data",
+        );
         assert.ok(
           dom.h1.length === 1 && dom.h1[0].length > 0,
           "Expected one main H1",
@@ -298,11 +316,10 @@ async function crawl() {
           const types = new Map(
             dom.structured.map((node) => [node["@type"], node]),
           );
-          if (path === "/" || path === "/about")
-            assert.ok(
-              types.has("WebSite") && types.has("Organization"),
-              "Missing site identity",
-            );
+          if (path === "/" || path === "/about") {
+            assert.equal(types.get("WebSite")?.name, "WearBrief");
+            assert.equal(types.get("Organization")?.name, "WearBrief");
+          }
           if (path === "/")
             assert.ok(
               types.has("WebApplication") || types.has("SoftwareApplication"),

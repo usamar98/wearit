@@ -28,7 +28,7 @@ export function InfoContent({ path }: { path: string }) {
         <h2>Clothing orders</h2>
         <p>
           For order tracking, sizing, shipping or returns, contact the retailer
-          on your receipt. WearIt handles the shopping search and membership.
+          on your receipt. WearBrief handles the shopping search and membership.
         </p>
       </div>
     );
@@ -38,7 +38,7 @@ export function InfoContent({ path }: { path: string }) {
       <div className="editorial-prose">
         <h2>From inspiration to the retailer</h2>
         <p>
-          WearIt is a fashion shopping and virtual fitting room application.
+          WearBrief is a fashion shopping and virtual fitting room application.
           Start with a screenshot, a garment in mind or a total budget. Product
           matches link to the retailers that supply them.
         </p>
@@ -53,7 +53,7 @@ export function InfoContent({ path }: { path: string }) {
         </p>
         <h2>Our editorial work</h2>
         <p>
-          WearIt publishes practical shopping guides and illustrative fashion
+          WearBrief publishes practical shopping guides and illustrative fashion
           images. The illustrations show styling ideas. Live results identify
           their merchant, reported price and checking time.
         </p>
@@ -64,7 +64,7 @@ export function InfoContent({ path }: { path: string }) {
     );
   return (
     <div className="editorial-prose">
-      <h2>How does WearIt identify clothing?</h2>
+      <h2>How does WearBrief identify clothing?</h2>
       <p>
         Visual search uses the inspiration image you choose and the configured
         shopping provider’s Google image results. A similar shape or color can
@@ -73,7 +73,7 @@ export function InfoContent({ path }: { path: string }) {
       </p>
       <h2>What does the displayed price cover?</h2>
       <p>
-        WearIt stores the reported price, currency and checking time. Shipping
+        WearBrief stores the reported price, currency and checking time. Shipping
         contributes to a delivered amount when it is reported. Tax, member
         discounts, size and availability can change what you pay at checkout.
         Short-lived search caches can reuse an earlier report.
@@ -89,13 +89,13 @@ export function InfoContent({ path }: { path: string }) {
       <p>
         A single-garment preview simulates appearance using FASHN. It does not
         measure fabric stretch, comfort or physical fit. Compare your
-        measurements with the retailer’s size guide. WearIt keeps a personal
+        measurements with the retailer’s size guide. WearBrief keeps a personal
         fitting private unless you deliberately share it.
       </p>
       <p>
         Explore the <Link href="/virtual-try-on">fitting room</Link>,{" "}
         <Link href="/clothing-price-comparison">price comparison</Link> or{" "}
-        <Link href="/contact">contact WearIt</Link> about a listing.
+        <Link href="/contact">contact WearBrief</Link> about a listing.
       </p>
     </div>
   );

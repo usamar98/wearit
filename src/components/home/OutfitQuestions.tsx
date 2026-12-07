@@ -26,7 +26,7 @@ const questions = [
   {
     question: "How do I find one piece from an outfit screenshot?",
     answer:
-      "Choose your screenshot and move the selection frame over the jacket, dress or shoes you want. Preview the crop on your device. When you confirm and search, WearIt looks for similar pieces. Each new external search uses one search credit.",
+      "Choose your screenshot and move the selection frame over the jacket, dress or shoes you want. Preview the crop on your device. When you confirm and search, WearBrief looks for similar pieces. Each new external search uses one search credit.",
     href: "/find-outfits-from-screenshot",
     link: "Select a piece from a screenshot",
   },

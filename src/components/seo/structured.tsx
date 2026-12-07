@@ -1,4 +1,5 @@
 import { searchSite } from "@/lib/seo/environment";
+import { brand } from "@/lib/site";
 import { cardPath, catalogue, publicPages } from "@/lib/seo/registry";
 export type Crumb = { path: string; label: string };
 export function Structured({
@@ -14,14 +15,14 @@ export function Structured({
   const publisher = {
     "@type": "Organization",
     "@id": origin + "/#organization",
-    name: "WearIt",
+    name: brand,
     url: origin + "/",
   };
   const website = {
     "@type": "WebSite",
     "@id": origin + "/#website",
     url: origin + "/",
-    name: "WearIt",
+    name: brand,
     alternateName: new URL(origin).hostname.replace(/^www\./, ""),
     publisher: { "@id": publisher["@id"] },
   };
@@ -30,7 +31,7 @@ export function Structured({
   if (path === "/" || path === "/personal")
     graph.push({
       "@type": "WebApplication",
-      name: path === "/" ? "WearIt" : "Personal WearIt",
+      name: path === "/" ? brand : `Personal ${brand}`,
       applicationCategory: path === "/" ? ["BusinessApplication", "LifestyleApplication"] : "LifestyleApplication",
       operatingSystem: "Web browser",
       url: origin + path,

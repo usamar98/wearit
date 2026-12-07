@@ -317,7 +317,7 @@ export default async function BrandWorkspace({
       <div className="brand-ws">
         <aside>
           <Link href="/brands" className="brand-signature">
-            WearIt <i>for Brands</i>
+            WearBrief <i>for Brands</i>
           </Link>
           <p>{workspace.name}</p>
           <nav aria-label="Business workspace">

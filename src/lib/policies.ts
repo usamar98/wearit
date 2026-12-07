@@ -1,27 +1,27 @@
 export const policies = {
   privacy: {
     title: "Privacy policy",
-    lead: "How WearIt uses your photos, searches and account details.",
+    lead: "How WearBrief uses your photos, searches and account details.",
     sections: [
       [
-        "Who operates WearIt",
+        "Who operates WearBrief",
         "Operator: [legal business name]. Privacy contact: [email and mailing address]. Effective date: [date]. These fields require founder review before launch.",
       ],
       [
         "Accounts and billing",
-        "Supabase manages account authentication and private application records. Stripe processes payments. WearIt stores identifiers, fulfillment records, billing status and usage needed to provide your membership.",
+        "Supabase manages account authentication and private application records. Stripe processes payments. WearBrief stores identifiers, fulfillment records, billing status and usage needed to provide your membership.",
       ],
       [
         "Photos and fitting results",
-        "A fitting requires your permission to process the selected photos. WearIt sends them to FASHN for the requested garment preview and keeps inputs and completed results in private storage. You can delete uploaded photos in the fitting room and manage your account from Settings.",
+        "A fitting requires your permission to process the selected photos. WearBrief sends them to FASHN for the requested garment preview and keeps inputs and completed results in private storage. You can delete uploaded photos in the fitting room and manage your account from Settings.",
       ],
       [
         "Personal closet",
-        "WearIt stores garment names, categories and optional photos in your private closet. You choose which pieces to pin to a saved outfit. Shared looks include the selected shopping products and fittings. Closet pins and their photos stay private. You can remove a garment from My closet.",
+        "WearBrief stores garment names, categories and optional photos in your private closet. You choose which pieces to pin to a saved outfit. Shared looks include the selected shopping products and fittings. Closet pins and their photos stay private. You can remove a garment from My closet.",
       ],
       [
         "Provider retention",
-        "WearIt requests base64 results. FASHN makes these available for 60 minutes after completion and retains request metadata separately. Its policy describes processing copies, request history and deletion requests. Provider retention differs from deletion within WearIt.",
+        "WearBrief requests base64 results. FASHN makes these available for 60 minutes after completion and retains request metadata separately. Its policy describes processing copies, request history and deletion requests. Provider retention differs from deletion within WearBrief.",
       ],
       [
         "Visual search and styling",
@@ -29,11 +29,11 @@ export const policies = {
       ],
       [
         "Sharing",
-        "Anyone with an active share link can view the selected material and may save a copy. Revoking a link ends access through WearIt. Previously exported or downloaded copies remain with their recipients.",
+        "Anyone with an active share link can view the selected material and may save a copy. Revoking a link ends access through WearBrief. Previously exported or downloaded copies remain with their recipients.",
       ],
       [
         "Cookies and usage",
-        "WearIt uses session cookies, voting controls and operational records for credit accounting and abuse prevention. Optional measurement starts when you allow it in Privacy choices. It connects a random visitor identifier and the first public landing page with tool use, registration and verified membership payments. If configured, Google Analytics receives anonymous event names and public page labels. You can turn measurement off and erase the first-party visit history in the footer. Account deletion is available in Settings.",
+        "WearBrief uses session cookies, voting controls and operational records for credit accounting and abuse prevention. Optional measurement starts when you allow it in Privacy choices. It connects a random visitor identifier and the first public landing page with tool use, registration and verified membership payments. If configured, Google Analytics receives anonymous event names and public page labels. You can turn measurement off and erase the first-party visit history in the footer. Account deletion is available in Settings.",
       ],
       [
         "Your questions and rights",
@@ -43,11 +43,11 @@ export const policies = {
   },
   terms: {
     title: "Terms of service",
-    lead: "Terms for using the WearIt fitting room and shopping tools.",
+    lead: "Terms for using the WearBrief fitting room and shopping tools.",
     sections: [
       [
         "Agreement and eligibility",
-        "Operator: [legal business name and address]. Effective date: [date]. WearIt is intended for adults aged 18 and over. Contact [support email] with questions about an account or payment.",
+        "Operator: [legal business name and address]. Effective date: [date]. WearBrief is intended for adults aged 18 and over. Contact [support email] with questions about an account or payment.",
       ],
       [
         "Using photographs",
@@ -55,7 +55,7 @@ export const policies = {
       ],
       [
         "Retailer purchases",
-        "WearIt helps you discover products from supported stores. Merchants set final prices, stock levels, delivery terms, size charts and returns. Complete and verify your order directly with the merchant.",
+        "WearBrief helps you discover products from supported stores. Merchants set final prices, stock levels, delivery terms, size charts and returns. Complete and verify your order directly with the merchant.",
       ],
       [
         "Fitting and styling",
@@ -76,12 +76,12 @@ export const policies = {
     lead: "Membership billing, failed operations and retailer returns.",
     sections: [
       [
-        "Requests for WearIt payments",
+        "Requests for WearBrief payments",
         "Contact [billing support email] with your account email and invoice or receipt reference. Keep card numbers and personal photos out of support messages. Operator: [legal business name]. Effective date: [date].",
       ],
       [
         "Failed generations and searches",
-        "WearIt reserves a credit before an eligible provider request. A confirmed failed operation releases its reservation. A request with an uncertain submission can remain pending while the provider result is reconciled. Review the transaction in Usage.",
+        "WearBrief reserves a credit before an eligible provider request. A confirmed failed operation releases its reservation. A request with an uncertain submission can remain pending while the provider result is reconciled. Review the transaction in Usage.",
       ],
       [
         "Subscriptions and one-time purchases",

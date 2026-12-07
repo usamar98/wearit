@@ -1,4 +1,4 @@
-# WearIt for Brands acquisition
+# WearBrief for Brands acquisition
 
 The public entry points are `/brands`, `/brands/pricing` and `/brands/demo`. The resource directory in `src/lib/brands/marketing.ts` defines ten campaign workflows, seven industry guides and five interactive tools. Guides have stable canonical paths, social images, server-rendered copy, related links and breadcrumb structured data. The XML sitemap uses the existing production-origin check. Only the listed public brand routes enter the sitemap or the public measurement endpoint.
 

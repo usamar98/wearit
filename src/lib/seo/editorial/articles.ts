@@ -36,7 +36,7 @@ export const articles = [
     ],
     faqs: [
       {
-        q: "Does WearIt need access to my social account?",
+        q: "Does WearBrief need access to my social account?",
         a: "You choose the image file to use. A public post can still include private details, so crop usernames, messages and bystanders before consenting to the search.",
       },
       {
@@ -77,7 +77,7 @@ export const articles = [
       },
       {
         title: "Read the two images side by side",
-        text: "In WearIt’s public illustration, move the divider from the white tee to the burgundy cardigan. Follow the neckline and button line with your eyes, then check the waist. The illustration is a public example. Your own generation begins after you select both images, give consent and spend one available try-on credit.",
+        text: "In WearBrief’s public illustration, move the divider from the white tee to the burgundy cardigan. Follow the neckline and button line with your eyes, then check the waist. The illustration is a public example. Your own generation begins after you select both images, give consent and spend one available try-on credit.",
       },
       {
         title: "Take the decision back to the retailer",
@@ -87,7 +87,7 @@ export const articles = [
     faqs: [
       {
         q: "Can I fit several pieces at once?",
-        a: "WearIt’s fitting workflow is designed for one supported garment at a time. Use the outfit builder to plan several pieces and select a garment for a closer look.",
+        a: "WearBrief’s fitting workflow is designed for one supported garment at a time. Use the outfit builder to plan several pieces and select a garment for a closer look.",
       },
       {
         q: "Where is the result stored?",
@@ -192,7 +192,7 @@ export const articles = [
     faqs: [
       {
         q: "Should I compare across currencies?",
-        a: "Use one currency per comparison. In WearIt the shopping market selects a local currency. Verify any conversion fee and international shipping directly before comparing overseas offers.",
+        a: "Use one currency per comparison. In WearBrief the shopping market selects a local currency. Verify any conversion fee and international shipping directly before comparing overseas offers.",
       },
       {
         q: "Is a low search result a price guarantee?",
@@ -393,7 +393,7 @@ export const articles = [
       },
       {
         title: "Choose between two feasible boards",
-        text: "Once both fit the limit, compare how often you expect to wear each garment and whether returns are straightforward. WearIt can offer several complete boards when priced, linked candidates are available. Replacing one piece lets you check a new total without starting the whole search again.",
+        text: "Once both fit the limit, compare how often you expect to wear each garment and whether returns are straightforward. WearBrief can offer several complete boards when priced, linked candidates are available. Replacing one piece lets you check a new total without starting the whole search again.",
       },
     ],
     faqs: [
@@ -495,7 +495,7 @@ export const articles = [
       },
       {
         title: "A practical buying decision",
-        text: "Use the preview to shortlist colors or shapes, then read the material, size chart and returns policy. WearIt does not publish an accuracy percentage for fit. A quantitative claim would need a defined test, a disclosed garment sample and a meaningful comparison with real outcomes.",
+        text: "Use the preview to shortlist colors or shapes, then read the material, size chart and returns policy. WearBrief does not publish an accuracy percentage for fit. A quantitative claim would need a defined test, a disclosed garment sample and a meaningful comparison with real outcomes.",
       },
     ],
     faqs: [
@@ -505,7 +505,7 @@ export const articles = [
       },
       {
         q: "Are public fitting examples customer photos?",
-        a: "The public comparison uses WearIt’s AI-created editorial illustrations. Personal photos and real fitting results remain private unless the account owner explicitly shares selected content.",
+        a: "The public comparison uses WearBrief’s AI-created editorial illustrations. Personal photos and real fitting results remain private unless the account owner explicitly shares selected content.",
       },
     ],
     related: [

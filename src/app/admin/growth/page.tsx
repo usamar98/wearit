@@ -208,7 +208,7 @@ export default async function GrowthReport() {
         </>
       )}
       <section className="member-panel">
-        <h2>WearIt for Brands acquisition</h2>
+        <h2>WearBrief for Brands acquisition</h2>
         {brandReport ? <><p>Consented business funnel activity. Test checkouts and live purchases are counted separately.</p>
           <dl>{Object.entries(brandReport.events).map(([name,count])=><div key={name}><dt>{name.replaceAll("_"," ")}</dt><dd>{count}</dd></div>)}</dl>
           {brandReport.sources.length>0&&<><h3>Campaign and referral attribution</h3><ul>{brandReport.sources.map((s,i)=><li key={i}>{[s.source,s.medium,s.campaign,s.referral].filter(Boolean).join(" · ")} — {s.sessions} sessions, {s.live_purchases ?? 0} live purchases, {s.test_purchases} test purchases</li>)}</ul></>}
@@ -216,7 +216,7 @@ export default async function GrowthReport() {
       </section>
       <section className="member-panel">
         <h2>Invoiced provider costs</h2>
-        <p>These monthly USD totals cover WearIt across all acquisition channels. Each row includes only months with imported invoices.</p>
+        <p>These monthly USD totals cover WearBrief across all acquisition channels. Each row includes only months with imported invoices.</p>
         {invoiceCosts.length ? (
           <div style={{ overflowX: "auto" }}>
             <table>

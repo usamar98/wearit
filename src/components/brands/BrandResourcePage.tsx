@@ -6,6 +6,7 @@ import {
   type BrandResource,
 } from "@/lib/brands/marketing";
 import { searchSite } from "@/lib/seo/environment";
+import { businessBrand } from "@/lib/site";
 import { BrandResourceTool } from "./BrandResourceTool";
 import styles from "./BrandResources.module.css";
 
@@ -21,7 +22,7 @@ export function BrandResourcePage({
       p.category === r.category && p.path !== r.path && p.path !== r.related,
   );
   const crumbs = [
-    { name: "WearIt for Brands", path: "/brands" },
+    { name: businessBrand, path: "/brands" },
     { name: r.title, path: r.path },
   ];
   const data = origin
@@ -60,7 +61,7 @@ export function BrandResourcePage({
         />
       )}
       <nav aria-label="Breadcrumb" className={styles.crumb}>
-        <Link href="/brands">WearIt for Brands</Link>
+        <Link href="/brands">{businessBrand}</Link>
         <span aria-hidden="true">/</span>
         <span>{r.category}</span>
       </nav>

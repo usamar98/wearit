@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Layers, ScanFace, ScanSearch } from "lucide-react";
+import { brand } from "@/lib/site";
 import styles from "./studio-home.module.css";
 
 const tools = [
@@ -20,7 +21,7 @@ const wardrobeLinks = [
 export function PersonalTools() {
   return (
     <>
-      <nav className="tool-strip" aria-label="Ways to use WearIt">
+      <nav className="tool-strip" aria-label={`Ways to use ${brand}`}>
         {tools.map(({ icon: Icon, title, detail, href }) => (
           <Link href={href} key={href}>
             <span className="tool-icon"><Icon size={23} strokeWidth={1.5} aria-hidden="true" /></span>

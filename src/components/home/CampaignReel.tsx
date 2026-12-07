@@ -21,7 +21,7 @@ const studies = [
     alt: "Brown buttons and ribbed hem of a burgundy knit cardigan",
     title: "The knit, up close.",
     description:
-      "This crop of WearIt’s cardigan example shows the placket, stitch and color. A close reference gives you details to check in the finished photograph.",
+      "This crop of WearBrief’s cardigan example shows the placket, stitch and color. A close reference gives you details to check in the finished photograph.",
     href: "/brands/ai-fashion-photography",
     link: "Explore fashion photography",
   },
@@ -32,7 +32,7 @@ const studies = [
     alt: "Model wearing a black jacket, cream knit and tailored trousers on a stone-lined street",
     title: "Tailoring in daylight.",
     description:
-      "An editorial menswear reference from WearIt’s sample collection. The street campaign uses this photograph as an editable starting point.",
+      "An editorial menswear reference from WearBrief’s sample collection. The street campaign uses this photograph as an editable starting point.",
     href: "/brands/demo?example=street",
     link: "Edit the street campaign",
   },
@@ -62,10 +62,10 @@ const studies = [
     label: "Motion preview",
     position: "50% 3%",
     src: "/home-studio/motion-poster.webp",
-    alt: "Poster frame from WearIt’s five-second motion layout",
+    alt: "Poster frame from WearBrief’s five-second motion layout",
     title: "Five seconds in motion.",
     description:
-      "Play the still-image motion study from WearIt’s sample collection. Its framing demonstrates a short creative for social placements.",
+      "Play the still-image motion study from WearBrief’s sample collection. Its framing demonstrates a short creative for social placements.",
     href: "/brands/fashion-video-generator",
     link: "Explore fashion video",
     video: true,

@@ -3,7 +3,7 @@ import "@/components/wardrobe/wardrobe.css";
 export const metadata = {
   title: "Virtual Fitting Room",
   description:
-    "Try a garment on your own photograph with WearIt’s private virtual fitting room.",
+    "Try a garment on your own photograph with WearBrief’s private virtual fitting room.",
 };
 export default async function Page({
   searchParams,

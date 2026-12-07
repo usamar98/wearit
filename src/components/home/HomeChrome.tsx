@@ -6,6 +6,7 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { Measurement } from "@/components/seo/Measurement";
 import { publicNavigation } from "@/lib/public-navigation";
+import { brand } from "@/lib/site";
 import { safeNext } from "@/lib/platform/auth-navigation";
 import styles from "./studio-home.module.css";
 import navStyles from "./public-navigation.module.css";
@@ -100,13 +101,13 @@ export function HomeFooter({ mark }: { mark: ReactNode }) {
         <nav aria-label="Footer navigation">
           <Link href="/brands">For Brands</Link>
           <Link href="/brands/pricing">Business pricing</Link>
-          <Link href="/personal">Personal WearIt</Link>
+          <Link href="/personal">Personal {brand}</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
         </nav>
       </div>
       <div className={styles.footerBase}>
-        <small>© {new Date().getFullYear()} WearIt</small>
+        <small>© {new Date().getFullYear()} {brand}</small>
         <nav aria-label="Policies">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

@@ -16,7 +16,7 @@ export default async function Settings({
   const user = await pageUser("/account/settings");
   if (!user)
     return (
-      <AccountShell label="Your WearIt account" title="Account settings">
+      <AccountShell label="Your WearBrief account" title="Account settings">
         <SetupNote />
       </AccountShell>
     );
@@ -35,7 +35,7 @@ export default async function Settings({
     ]),
     { notice } = await searchParams;
   return (
-    <AccountShell label="Your WearIt account" title="Account settings">
+    <AccountShell label="Your WearBrief account" title="Account settings">
       <AccountNav />
       {notice && (
         <p role="status" className="member-note">
@@ -94,10 +94,10 @@ export default async function Settings({
         <details>
           <summary>Delete account</summary>
           <p>
-            Deleting a personal account cancels its WearIt subscriptions and
+            Deleting a personal account cancels its WearBrief subscriptions and
             removes private photos, saved looks and shared links. Financial
             records are retained for accounting. If this account has business
-            records, your confirmation opens a private erasure request so WearIt
+            records, your confirmation opens a private erasure request so WearBrief
             can review workspace ownership, files and billing together.
           </p>
           <form

@@ -19,9 +19,9 @@ export function snapshotPreview(
     : fallback;
   const description = valid
     ? kind === "poll"
-      ? "Choose your favorite of these shared outfits on WearIt."
-      : "Explore this shared look on WearIt."
-    : "WearIt outfit sharing.";
+      ? "Choose your favorite of these shared outfits on WearBrief."
+      : "Explore this shared look on WearBrief."
+    : "WearBrief outfit sharing.";
   const position = looks.findIndex((look) => Boolean(look.resultId));
   const images =
     position < 0
@@ -41,7 +41,7 @@ export function snapshotPreview(
       type: "website",
       title,
       description,
-      siteName: "WearIt",
+      siteName: "WearBrief",
       images,
       ...(valid
         ? { url: "/" + (kind === "poll" ? "vote" : "share") + "/" + token }

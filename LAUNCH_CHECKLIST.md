@@ -1,4 +1,4 @@
-# WearIt production launch checklist
+# WearBrief production launch checklist
 
 Use this checklist for the release owner, database operator, finance owner and merchant support lead. Check a box only after recording the environment, date, result and responsible person. Local fixture evidence is available in the [audit evidence](docs/audit-evidence/). Hosted acceptance and live activation require separate release decisions.
 

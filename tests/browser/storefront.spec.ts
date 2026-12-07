@@ -68,7 +68,7 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
   await expect(page).toHaveURL(/\/brands\/pricing$/);
   await expect(page.getByRole("heading", { name: "Brand Starter", exact: true })).toBeVisible();
   await page.goto("/");
-  const personal = page.getByRole("region", { name: "Personal WearIt" });
+  const personal = page.getByRole("region", { name: "Personal WearBrief" });
   await personal.locator("summary").filter({ hasText: "Fitting room, shopping guides & personal plans" }).click();
   await personal.getByRole("link", { name: "Compare plans", exact: true }).click();
   await expect(page).toHaveURL(/\/pricing$/);

@@ -1,4 +1,4 @@
-# WearIt editorial and organic growth plan
+# WearBrief editorial and organic growth plan
 
 ## Audience and launch priorities
 
@@ -40,7 +40,7 @@ These ten articles are in the launch registry. Use the assets below for distribu
 ## Publication and maintenance
 
 1. Start with one unmet shopper decision. In the keyword map, find the closest existing URL and record what an additional page would let the visitor do. Improve that URL when the proposed page would answer the same question.
-2. Write the draft in `src/lib/seo/editorial/`. Include a distinctive example, an applicable image with accurate alt text, next actions, concrete limitations and related canonical paths. Use the WearIt byline for house editorial and identify a named author only with their approval.
+2. Write the draft in `src/lib/seo/editorial/`. Include a distinctive example, an applicable image with accurate alt text, next actions, concrete limitations and related canonical paths. Use the WearBrief byline for house editorial and identify a named author only with their approval.
 3. Review the action on mobile and desktop. Verify that the labels, costs, available countries, consent and supported garment categories agree with the product. Check example arithmetic by hand. The public editorial pictures are AI-created illustrations. Retain that label. Personal previews and merchant photos need separate rights and permissions for editorial publication.
 4. For a retail example, record the merchant, variant, country, currency, capture date, known shipping costs, evidence of permission and verification URL. If a listing can no longer be verified, remove the offer claim and retain only independently useful guidance. A modeled budget should be labeled as an allocation. Never describe it as a current offer.
 5. The maintainer records the approval and last substantial revision date next to the canonical URL in `src/lib/seo/content.ts`. Unlisted draft entries stay ineligible. Run the editorial, navigation and rendered-page checks before merging. A typo fix does not change every page’s update date.

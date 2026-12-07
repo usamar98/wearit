@@ -526,7 +526,7 @@ export default function Discover({
         !embedded && (
           <section>
             <div className="shop-section-head">
-              <p className="eyebrow">WearIt editorial</p>
+              <p className="eyebrow">WearBrief editorial</p>
               <h2>
                 Start with an <i>inspiration.</i>
               </h2>

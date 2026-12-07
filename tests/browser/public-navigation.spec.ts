@@ -5,12 +5,15 @@ const destinations = [
   ["Sample campaign", "/brands/demo"],
   ["AdRadar", "/adradar"],
   ["Business pricing", "/brands/pricing"],
-  ["Personal WearIt", "/personal"],
+  ["Personal WearBrief", "/personal"],
 ] as const;
 
 test("the shared public header opens each named page and keeps personal pricing separate", async ({ page }, info) => {
   await page.goto("/");
   const banner = page.getByRole("banner");
+  const wordmark = banner.getByRole("link", { name: "WearBrief home", exact: true });
+  await expect(wordmark).toHaveText("WearBrief.");
+  await expect(wordmark).toHaveAttribute("href", "/");
   await expect(banner.getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/login");
   await expect(banner.getByRole("link", { name: "Sign up", exact: true })).toHaveAttribute("href", "/signup");
 

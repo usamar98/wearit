@@ -1,6 +1,6 @@
-# WearIt SEO architecture
+# WearBrief SEO architecture
 
-WearIt exposes 37 approved HTML destinations when deployed to its configured production origin. The inventory comprises eight tools, nine shop-the-look collections, ten guides, five hubs, three trust pages, the homepage and pricing. Anyone can read public pages and use the local preparation tools. Account, private media and provider-backed operations retain their existing application boundaries.
+WearBrief exposes 37 approved HTML destinations when deployed to its configured production origin. The inventory comprises eight tools, nine shop-the-look collections, ten guides, five hubs, three trust pages, the homepage and pricing. Anyone can read public pages and use the local preparation tools. Account, private media and provider-backed operations retain their existing application boundaries.
 
 ## Route inventory
 
@@ -13,7 +13,7 @@ WearIt exposes 37 approved HTML destinations when deployed to its configured pro
 | Style hub | `/styles` | Choose a visual style. |
 | Budget hub | `/outfits` | Choose a total outfit allowance. |
 | Editorial hub | `/guides` | Find practical shopping, budget and fitting instructions. |
-| Trust | `/about` | Identify the publisher and understand WearIt's role. |
+| Trust | `/about` | Identify the publisher and understand WearBrief's role. |
 | Trust | `/contact` | Get help with an account, fitting or retailer order. |
 | Trust | `/methodology` | Understand match quality, price freshness and fitting limits. |
 | Tool | `/virtual-try-on` | Prepare a person and garment photo, review terms and initiate a fitting. |
@@ -82,7 +82,7 @@ Authentication, billing, dashboards, user results, account settings, internal se
 
 ## Structured data and answer surfaces
 
-The homepage supplies Organization, WebSite and WebApplication; About identifies the same publisher; guides add Article with the organization byline, image and meaningful update date. BreadcrumbList follows visible navigation. Schema is generated from approved entries and the public origin. There is no product price, retailer Offer or aggregate rating attached to garment inspiration. WearIt sells software memberships and redirects garment purchases to retailers. [Google article guidance](https://developers.google.com/search/docs/appearance/structured-data/article), [breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb), [product eligibility](https://developers.google.com/search/docs/appearance/structured-data/product)
+The homepage supplies Organization, WebSite and WebApplication; About identifies the same publisher; guides add Article with the organization byline, image and meaningful update date. BreadcrumbList follows visible navigation. Schema is generated from approved entries and the public origin. There is no product price, retailer Offer or aggregate rating attached to garment inspiration. WearBrief sells software memberships and redirects garment purchases to retailers. [Google article guidance](https://developers.google.com/search/docs/appearance/structured-data/article), [breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb), [product eligibility](https://developers.google.com/search/docs/appearance/structured-data/product)
 
 The page serves its shopper answer, limitations, examples, image context and next action in readable HTML. Search engines and answer systems can discover that content through normal links. A descriptive caption distinguishes an editorial illustration from an actual fitting. Check current pages with both URL inspection and image search once the site is live. [Google AI search guidance](https://developers.google.com/search/docs/appearance/ai-features), [Google Images guidance](https://developers.google.com/search/docs/appearance/google-images)
 
@@ -92,6 +92,6 @@ Open `/admin/growth` as a configured admin. The all-time organic landing table s
 
 A separate funnel aggregates consented events across all channels. The report derives successful payments, subscription starts, tier increases and return visits from recorded activity. A browser success-page load cannot create a payment. An anonymous visitor or someone who declines measurement cannot be reliably joined to an organic purchase. The keyword-cluster view groups by landing-page intent. It cannot identify the precise query that caused an individual purchase.
 
-The invoiced-cost panel reads the service-role-only `wearit_provider_cost_summary` function. It aggregates confirmed WearIt costs across all channels by provider and service, showing the first and last reported month and the number of months present. Only imported amounts contribute to the totals. A confirmed zero appears as $0.00. A missing import is unavailable. The [invoice importer](./scripts/import-provider-costs.mjs) upserts by month, provider and service. These costs never enter organic attribution or acquisition-cost estimates.
+The invoiced-cost panel reads the service-role-only `wearit_provider_cost_summary` function. It aggregates confirmed WearBrief costs across all channels by provider and service, showing the first and last reported month and the number of months present. Only imported amounts contribute to the totals. A confirmed zero appears as $0.00. A missing import is unavailable. The [invoice importer](./scripts/import-provider-costs.mjs) upserts by month, provider and service. These costs never enter organic attribution or acquisition-cost estimates.
 
 Search impressions and clicks come from `growth_search_daily`. CTR divides summed clicks by summed impressions across imported days. An absent import or zero denominator displays as unavailable. Access the [setup and daily import procedure](./SEO-LAUNCH-CHECKLIST.md).

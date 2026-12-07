@@ -12,7 +12,7 @@ const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
 export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site" || (request.headers.has("origin") && !sameOrigin(request))) {
-    return Response.json({ error: "Submit your search on WearIt." }, { status: 403, headers });
+    return Response.json({ error: "Submit your search on WearBrief." }, { status: 403, headers });
   }
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
     return Response.json({ error: "Send your keyword and country as JSON." }, { status: 415, headers });
@@ -31,6 +31,6 @@ export async function POST(request: Request) {
     if (error instanceof AdSourcesUnavailable) {
       return Response.json({ error: "The live ad libraries are temporarily unavailable. Please try again." }, { status: 503, headers });
     }
-    return Response.json({ error: "WearIt could not complete this ad search. Please try again." }, { status: 500, headers });
+    return Response.json({ error: "WearBrief could not complete this ad search. Please try again." }, { status: 500, headers });
   }
 }

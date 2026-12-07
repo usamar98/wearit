@@ -1,6 +1,6 @@
-# WearIt
+# WearBrief
 
-WearIt is a mobile-first fashion shopping app for discovering clothes, comparing merchant offers, building outfits under a total budget and previewing a single garment on a personal photograph. It uses Next.js App Router, TypeScript, Tailwind, Supabase Auth/Postgres/private Storage, Stripe, FASHN and Gemini. Fonts and editorial imagery ship with the source.
+WearBrief is a mobile-first fashion shopping app for discovering clothes, comparing merchant offers, building outfits under a total budget and previewing a single garment on a personal photograph. It uses Next.js App Router, TypeScript, Tailwind, Supabase Auth/Postgres/private Storage, Stripe, FASHN and Gemini. Fonts and editorial imagery ship with the source.
 
 ## Run locally
 
@@ -34,7 +34,7 @@ Provider payload mappings, handling for missing links, costs and outfit selectio
 | Supabase | Create a dedicated test project. Apply the migrations in filename order, configure the Auth redirect URLs and enable email/password sign-in. Set the project URL, publishable key and server secret. Use a second account for privacy tests. [Database and Auth](docs/DATABASE.md) |
 | FASHN | Set a server API key and your verified upper-bound cost for one v1.6 output. Add a long random `CRON_SECRET` for recovery. [Fitting room operations](docs/FITTING-ROOM.md) |
 | Gemini | Set a paid Gemini API key and an available stable multimodal Flash-class model in `GEMINI_MODEL`. Set `GEMINI_REQUEST_MAX_USD` for that model and request size. Confirm its structured-output and image-input support. [Official model directory](https://ai.google.dev/gemini-api/docs/models) |
-| Stripe | Use test keys, WearIt-specific Product/Price IDs, a dedicated portal configuration and a signed webhook. `STRIPE_LIVE_ENABLED` defaults to false. Pack sales require both a price ID and a positive configured quantity. [Stripe setup and fulfillment](docs/BILLING.md) |
+| Stripe | Use test keys, WearBrief-specific Product/Price IDs, a dedicated portal configuration and a signed webhook. `STRIPE_LIVE_ENABLED` defaults to false. Pack sales require both a price ID and a positive configured quantity. [Stripe setup and fulfillment](docs/BILLING.md) |
 | Email | For branded account confirmations and recovery, configure a verified sending domain and Resend SMTP in Supabase Auth. Use the Resend API key as SMTP password and your verified sender as the From address. The SMTP settings belong in Supabase; setting the sample environment entries alone does not enable email. Stripe supplies payment receipts if enabled in its dashboard. [Resend with Supabase](https://resend.com/docs/send-with-supabase-smtp) |
 
 Start with zero daily spend. After reviewing provider unit costs, set positive `DAILY_API_BUDGET_USD`, `USER_DAILY_API_BUDGET_USD` and the maximum per-call costs for enabled services. These ceilings use conservative cost estimates. Check actual invoices and provider-side billing limits separately. Promotions require both `FREE_TRYON_ENABLED=true` and a positive admin quota. Use an Auth user UUID in `ADMIN_USER_IDS` to grant admin access.
@@ -79,12 +79,12 @@ Set `NEXT_PUBLIC_APP_URL=https://www.wearbrief.com` in Vercel Production. Use th
 - [ ] Authorize a small provider budget. Run a text search, screenshot search, available seller comparison, single-garment fitting and budget board. Verify links, timing, actual price basis, photo deletion, credit usage and refunds. Revoke a share and confirm anonymous image access ends.
 - [ ] In Stripe test mode complete a subscription, Style Pass, renewal, cancellation and refund. Replay the signed events and check the balances. Verify partial refunds, a declined payment, monthly renewal of annual allowances and portal invoices.
 - [ ] Confirm both cron schedules, private-store retention, actual provider costs, credit-pack quantities and comfortable expenditure limits. Start free fitting promotions only with an explicit quota.
-- [ ] Reconcile gross receipts, refunds and attribution in the admin page against the WearIt Stripe products. Set up restricted, read-only revenue verification after confirming its scope.
+- [ ] Reconcile gross receipts, refunds and attribution in the admin page against the WearBrief Stripe products. Set up restricted, read-only revenue verification after confirming its scope.
 - [ ] Confirm the specific hackathon’s official eligibility, dates, revenue attribution and tracking snippet with the organizer. The brief supplies a revenue target date but no competition URL or tracking ID.
 
 ### Revenue verification and traffic
 
-In TrustMRR choose **Add startup**, connect the WearIt payment source using the credentials and access scopes requested by its official dashboard, and complete the startup profile. Verify the imported totals against WearIt’s product IDs and refunds before publishing any metrics. If the verification service aggregates the entire Stripe account and offers no suitable filter, use a WearIt-specific Stripe account under the founder’s organization for independently verifiable revenue. Keep genuine customer payments separate from test data. [TrustMRR setup and metrics](https://trustmrr.com/faq)
+In TrustMRR choose **Add startup**, connect the WearBrief payment source using the credentials and access scopes requested by its official dashboard, and complete the startup profile. Verify the imported totals against WearBrief’s product IDs and refunds before publishing any metrics. If the verification service aggregates the entire Stripe account and offers no suitable filter, use a WearBrief-specific Stripe account under the founder’s organization for independently verifiable revenue. Keep genuine customer payments separate from test data. [TrustMRR setup and metrics](https://trustmrr.com/faq)
 
 For the hackathon tracker, obtain the exact snippet, domain and site ID from the organizer. Add it to the approved public marketing pages with Next.js Script after interactive startup and any required consent. Exclude account, fitting, search, share and voting pages. Verify a single authorized staging visit in the organizer’s dashboard before launch. No tracker is installed without the organizer’s instructions. TrustMRR’s optional traffic integration can be configured separately in its dashboard.
 

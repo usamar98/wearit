@@ -47,7 +47,7 @@ test("keyword and market load image and playable video ads inline on the homepag
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test("new searches replace prior requests, and errors and empty results stay on WearIt", async ({ page }) => {
+test("new searches replace prior requests, and errors and empty results stay on WearBrief", async ({ page }) => {
   let release!: () => void;
   const slowReply = new Promise<void>(resolve => { release = resolve; });
   const searched: string[] = [];
@@ -130,7 +130,7 @@ test("a visitor keeps real source links and editable creative notes in a local n
 
 test.describe("public ad search without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("the native form opens matching archived ads inside WearIt", async ({ page }) => {
+  test("the native form opens matching archived ads inside WearBrief", async ({ page }) => {
     await page.goto("/");
     const form = page.getByRole("form", { name: "Public ad search" });
     await form.getByLabel("Brand or product keyword").fill("denim");

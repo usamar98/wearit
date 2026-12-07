@@ -1,4 +1,4 @@
-/** Keep account returns on WearIt, including nested product and campaign queries. */
+/** Keep account returns on WearBrief, including nested product and campaign queries. */
 export function safeNext(value: unknown) {
   const fallback = "/account";
   if (typeof value !== "string" || value.length > 1800 || !/^\/(?!\/)/.test(value) || value.includes("\\")) return fallback;

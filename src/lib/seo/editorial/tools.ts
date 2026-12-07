@@ -168,8 +168,8 @@ export const tools = [
     ],
     faqs: [
       {
-        q: "Does WearIt sell the garments?",
-        a: "Clothing purchases take place with the linked retailers. WearIt sells its own memberships, Style Pass and configured credits.",
+        q: "Does WearBrief sell the garments?",
+        a: "Clothing purchases take place with the linked retailers. WearBrief sells its own memberships, Style Pass and configured credits.",
       },
       {
         q: "Does comparing prices use credits?",

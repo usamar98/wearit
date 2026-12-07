@@ -189,7 +189,7 @@ test.describe("homepage content without JavaScript", () => {
   }) => {
     await page.goto("/");
     await expect(page).toHaveTitle(
-      "Fashion Ad Research & AI Campaign Studio | WearIt",
+      "Fashion Ad Research & AI Campaign Studio | WearBrief",
     );
     await page.getByRole("link", { name: "Browse upcoming occasions" }).click();
     const calendar = page.getByRole("region", { name: "Upcoming occasions." });

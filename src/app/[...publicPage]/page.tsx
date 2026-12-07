@@ -62,12 +62,12 @@ export default async function PublicPage({ params }: Props) {
       </nav>
       <header className="journal-heading">
         <div>
-          <p className="eyebrow">{section?.[1].title || "WearIt journal"}</p>
+          <p className="eyebrow">{section?.[1].title || "WearBrief journal"}</p>
           <h1>{entry?.h1 || page.title}</h1>
           <p>{entry?.intro || page.description}</p>
           {entry?.kind === "article" && (
             <p className="journal-date">
-              By <Link href="/about">WearIt</Link> · Updated{" "}
+              By <Link href="/about">WearBrief</Link> · Updated{" "}
               <time dateTime={entry.updated}>
                 {new Intl.DateTimeFormat("en-US", {
                   dateStyle: "long",

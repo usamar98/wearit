@@ -1,6 +1,6 @@
-# WearIt SEO launch checklist
+# WearBrief SEO launch checklist
 
-WearIt's canonical production origin is **`https://www.wearbrief.com`**. The bare domain and public URLs at the former Vercel hostname should permanently redirect to the corresponding paths on the www host. [Production sitemap](https://www.wearbrief.com/sitemap.xml)
+WearBrief's canonical production origin is **`https://www.wearbrief.com`**. The bare domain and public URLs at the former Vercel hostname should permanently redirect to the corresponding paths on the www host. [Production sitemap](https://www.wearbrief.com/sitemap.xml)
 
 ## Release status
 
@@ -79,13 +79,13 @@ npm run growth:import-search -- YYYY-MM-DD Pages.csv --apply
 
 ## Import actual provider costs
 
-The admin report keeps monthly, invoice-confirmed WearIt costs separate from its organic landing-page estimates. After applying `20261206150500_growth_provider_costs.sql`, prepare a CSV with the following exact header. Keep the underlying invoices outside the repository.
+The admin report keeps monthly, invoice-confirmed WearBrief costs separate from its organic landing-page estimates. After applying `20261206150500_growth_provider_costs.sql`, prepare a CSV with the following exact header. Keep the underlying invoices outside the repository.
 
 ```csv
 month,provider,service,currency,amount_cents
 ```
 
-Use `YYYY-MM` for the invoiced service month, a stable lowercase identifier such as `dataforseo`, `serpapi`, `gemini` or `fashn`, and `search` or `generation` for service. Use `USD` and the nonnegative total in whole cents. Combine documented WearIt charges for the same month, provider and service into one row. Include a confirmed zero. Omit missing months, shared-account charges that cannot be isolated and amounts lacking a confirmed USD total. Never allocate a mixed invoice by traffic share.
+Use `YYYY-MM` for the invoiced service month, a stable lowercase identifier such as `dataforseo`, `serpapi`, `gemini` or `fashn`, and `search` or `generation` for service. Use `USD` and the nonnegative total in whole cents. Combine documented WearBrief charges for the same month, provider and service into one row. Include a confirmed zero. Omit missing months, shared-account charges that cannot be isolated and amounts lacking a confirmed USD total. Never allocate a mixed invoice by traffic share.
 
 Run the validator on a trusted machine. The second command writes the validated rows to the specified Supabase project using its server secret.
 

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { brand } from "../site";
 import { searchSite } from "./environment";
 import { cardPath, publicPages } from "./registry";
 export function publicMetadata(path: string): Metadata {
   const page = publicPages.get(path);
   if (!page) return { robots: { index: false, follow: false } };
   const { origin, indexable } = searchSite;
-  const title = page.title + " | WearIt";
+  const title = page.title.includes(brand) ? page.title : `${page.title} | ${brand}`;
   const url = origin ? origin + path : undefined;
   const images = origin
     ? [
@@ -27,7 +28,7 @@ export function publicMetadata(path: string): Metadata {
       type: page.kind === "article" ? "article" : "website",
       title,
       description: page.description,
-      siteName: "WearIt",
+      siteName: brand,
       url,
       images,
     },

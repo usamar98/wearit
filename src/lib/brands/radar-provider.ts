@@ -172,7 +172,7 @@ export function normalizeResponse(
   if (matching.length !== ads.length)
     throw new Error("The advertiser ID changed in the source response.");
   if (ads.length > 500)
-    throw new Error("The source page exceeds WearIt's storage limit.");
+    throw new Error("The source page exceeds WearBrief's storage limit.");
   const cursor =
     input.mode !== "detail" &&
     !companiesOnly &&

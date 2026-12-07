@@ -1059,6 +1059,18 @@ small {
   }
 }
 @media (max-width: 370px) {
+  .masthead-inner,
+  .header-actions {
+    gap: .5rem;
+  }
+  .account-link {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .account-link span {
+    display: none;
+  }
   .hero-copy {
     padding: 1.65rem 1.15rem;
   }

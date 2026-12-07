@@ -16,7 +16,7 @@ export async function requestJson<T>(
     throw new FetchProblem(
       data.error?.message ||
         (typeof data.error === "string" ? data.error : null) ||
-        "WearIt could not finish this request. Please try again.",
+        "WearBrief could not finish this request. Please try again.",
       response.status,
     );
   return data as T;

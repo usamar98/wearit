@@ -15,13 +15,13 @@ export async function POST(request: Request) {
     if (!customer)
       throw new PlatformError(
         400,
-        "Make a WearIt purchase to open your billing portal.",
+        "Make a WearBrief purchase to open your billing portal.",
       );
     const config = process.env.STRIPE_PORTAL_CONFIGURATION_ID;
     if (!config)
       throw new PlatformError(
         503,
-        "The WearIt billing portal is awaiting configuration.",
+        "The WearBrief billing portal is awaiting configuration.",
       );
     const session = await stripeClient().billingPortal.sessions.create({
       configuration: config,

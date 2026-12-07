@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Campaign } from "@/lib/campaigns";
+import { brand } from "@/lib/site";
 import type { HeroLook } from "@/lib/upcoming-occasions";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -214,11 +215,11 @@ export function EditorialHero({
   heading?: "h1" | "h2";
 }) {
   return (
-    <section className="editorial-hero" aria-label="The WearIt style journal">
+    <section className="editorial-hero" aria-label={`The ${brand} style journal`}>
       <div className="hero-copy">
         <p className="kicker">
           <span />
-          Personal WearIt <b>/</b> {campaign.edition}
+          Personal {brand} <b>/</b> {campaign.edition}
         </p>
         <Heading>
           Outfit ideas for <i>your next event.</i>

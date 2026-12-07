@@ -19,6 +19,7 @@ import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
 import { publicNavigation } from "@/lib/public-navigation";
+import { brand } from "@/lib/site";
 
 const nav = [
   { href: "/discover", label: "Discover" },
@@ -45,10 +46,10 @@ export function Wordmark() {
     <Link
       prefetch={false}
       href="/"
-      aria-label="WearIt home"
+      aria-label={`${brand} home`}
       className="wordmark"
     >
-      Wear<i>It</i>
+      Wear<i>Brief</i>
       <span>.</span>
     </Link>
   );
@@ -109,7 +110,7 @@ export function SiteHeader({
             >
               <Bookmark size={19} />
             </Link>
-            <Link prefetch={false} href={business ? "/brands/dashboard" : "/account"} className="account-link">
+            <Link prefetch={false} href={business ? "/brands/dashboard" : "/account"} className="account-link" aria-label={business ? "Workspace" : "Account"}>
               <UserRound size={16} />
               <span>{business ? "Workspace" : "Account"}</span>
             </Link>
@@ -208,12 +209,12 @@ export function SiteFooter() {
             </Link>
           </div>
           <div>
-            <strong>WearIt</strong>
+            <strong>{brand}</strong>
             <Link prefetch={false} href="/closet">
               My closet
             </Link>
             <Link prefetch={false} href="/about">
-              About WearIt
+              About {brand}
             </Link>
             <Link prefetch={false} href="/methodology">
               How matching works
@@ -245,7 +246,7 @@ export function SiteFooter() {
             <Measurement />
           </div>
         </div>
-        <div className="footer-base">© {new Date().getFullYear()} WearIt</div>
+        <div className="footer-base">© {new Date().getFullYear()} {brand}</div>
       </div>
     </footer>
   );

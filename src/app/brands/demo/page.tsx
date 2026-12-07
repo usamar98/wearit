@@ -14,14 +14,14 @@ export default async function Demo({
   return (
     <div className="brand-wrap brand-section">
       <BrandPageSchema page="/brands/demo" />
-      <Link href="/brands">WearIt for Brands</Link>
+      <Link href="/brands">WearBrief for Brands</Link>
       <header className="brand-intro">
         <p className="brand-kicker">Interactive demonstration</p>
         <h1>The sample campaign studio.</h1>
         <p>
           Explore an example collection from the fictional Studio Vale. Change
           the headline, try a template or build a carousel. Approve your design
-          to download it. This demo uses WearIt editorial images and runs in
+          to download it. This demo uses WearBrief editorial images and runs in
           your browser.
         </p>
       </header>

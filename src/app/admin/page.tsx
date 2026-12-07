@@ -66,7 +66,7 @@ export default async function Admin({
   ];
   const { notice } = await searchParams;
   return (
-    <AccountShell label="WearIt operations" title="Administration">
+    <AccountShell label="WearBrief operations" title="Administration">
       {notice && (
         <p className="member-note" role="status">
           {notice}

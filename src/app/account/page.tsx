@@ -13,7 +13,7 @@ export default async function Account() {
   const user = await pageUser("/account");
   if (!user)
     return (
-      <AccountShell label="Your WearIt account" title="Your profile">
+      <AccountShell label="Your WearBrief account" title="Your profile">
         <SetupNote />
         <Link className="button secondary" href="/discover">
           Explore Discover
@@ -27,7 +27,7 @@ export default async function Account() {
     .single();
   return (
     <AccountShell
-      label="Your WearIt account"
+      label="Your WearBrief account"
       title={data?.display_name || "Your profile"}
     >
       <AccountNav />

@@ -58,7 +58,7 @@ export function Measurement() {
       {open && (
         <div>
           <p>
-            Allow WearIt to measure visits, tool use and membership conversions.
+            Allow WearBrief to measure visits, tool use and membership conversions.
             When configured, Google Analytics receives a pseudonymous identifier,
             the action name and the public page label.
           </p>
@@ -66,7 +66,7 @@ export function Measurement() {
             Allow measurement
           </button>{" "}
           <button type="button" onClick={() => void choose(false)}>
-            Turn off and remove WearIt visit history
+            Turn off and remove WearBrief visit history
           </button>
           <p role="status">{message}</p>
         </div>
