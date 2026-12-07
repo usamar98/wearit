@@ -120,7 +120,7 @@ After confirming source-access permissions and request costs, enable the chosen 
 
 ## 11. Stripe setup
 
-In the Stripe sandbox create three separate one-time USD prices, enable the sandbox customer portal, register `/api/brands/billing/webhook`, copy its signing secret and configure the test price IDs. Set the approved QA user UUIDs. Test successful payment, redelivery of the same event, invalid signature, a refunded payment, a dispute and expiry. Confirm credit grants in the ledger and check that visiting the success URL grants nothing. The operator guide lists every subscribed event and the local Stripe CLI command. A later move to real-money business checkout requires separate authorization and a reviewed code change. [Stripe test setup and reconciliation](BRANDS-BILLING.md)
+In the Stripe sandbox create three separate one-time USD prices, enable the sandbox customer portal, register `/api/brands/billing/webhook`, copy its signing secret and configure the test price IDs. Set the approved QA user UUIDs. Test successful payment, redelivery of the same event, invalid signature, a refunded payment, a dispute and expiry. Confirm credit grants in the ledger and check that visiting the success URL grants nothing. The operator guide lists every subscribed event and the local Stripe CLI command. Production checkout requires separate authorization, a reviewed preview, mode-specific credentials and production-only activation. [Production release checklist](../LAUNCH_CHECKLIST.md) [Stripe test setup and reconciliation](BRANDS-BILLING.md)
 
 ## 12. Vercel deployment
 

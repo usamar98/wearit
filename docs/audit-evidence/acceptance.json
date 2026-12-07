@@ -1,0 +1,744 @@
+{
+  "date": "2026-12-07",
+  "revision": "9c165401173509816e4989e8c8cead5fcef169f2",
+  "buildId": "dfKgGUQ3hwIODOlPKxGXz",
+  "scope": "Local production-mode Next.js build, isolated test users, PostgreSQL and provider fixtures. No hosted or paid provider calls.",
+  "server": {
+    "passed": 99,
+    "failed": 0,
+    "skipped": 0,
+    "tests": [
+      "budget inputs preserve cents and reject scientific notation and unsupported precision",
+      "weighted category caps add up after reserves and wardrobe exclusions",
+      "decimal search caps survive the live search budget parser in all markets",
+      "each seasonal planner has two specific plans and its own live stylist occasion",
+      "an unknown delivery cost cannot win a price comparison",
+      "account form origin checks require a matching origin even when a private referrer is suppressed",
+      "WearIt signup, PKCE callback, password login, verified private session, and signout use SSR cookies",
+      "verified merchant exits create one private review while a personal exit prevents new business references",
+      "live checkout requires deliberate production configuration and a matching order, session and price",
+      "only a completed Stripe tax calculation can increase the verified total",
+      "any hosted environment requires an explicit billing QA account",
+      "founding packages use tested server prices and configurable allowances",
+      "business checkout accepts genuine Stripe discounts and rejects substituted lines, amounts, mode and currency",
+      "signed test webhooks reject tampering and live events",
+      "creating Checkout verifies the immutable order price, stamps both Stripe records and safely reuses a session",
+      "the fulfillment handler grants a verified paid order, ignores other payments and holds a refunded or disputed purchase",
+      "Live test mode shares a hard three-dollar cumulative ceiling with ordinary brand fal work",
+      "deleting campaign media clears the matching design layers and preserves editable cards",
+      "H: a test checkout, unpaid notification and two signed paid deliveries produce exactly one wallet grant",
+      "Every campaign template supports the five export sizes and keeps real merchant text editable",
+      "AI campaign copy accepts only closed direction labels and preserves the confirmed merchant CTA and offer",
+      "registry rejects missing switches, stale price checks and invalid credit allowances",
+      "server compares exact quote, requires distinct premium/video consent and bounds output count",
+      "photography, both try-ons and Kling use their own validated input contracts",
+      "batches require two or three distinct products and separate item confirmation",
+      "official SDK can submit, retrieve status and retrieve a result using only a recorded fixture ID",
+      "lost submit acknowledgements cannot replay a paid POST, and a rejected credential is distinguishable",
+      "remote import bounds bytes and permits a single valid file from the expected hosts",
+      "reporting a garment discrepancy withdraws only affected approvals until explicit review",
+      "private generation publication settles once and deletion survives delayed workers",
+      "the public brand index contains only authored pages, working image files and valid related links",
+      "business attribution needs a consented session, deduplicates asynchronous events and disappears on withdrawal",
+      "live and sandbox purchases have separate credit pools and workspace allowances",
+      "an order grants one year once, with separate balances, and refunds cannot resurrect spendable units",
+      "workspace, membership, plan, expiration, concurrent requests and dollar ceilings are enforced before a charge",
+      "paid reservations allocate across credit lots without charging the consumer balance",
+      "checkout orders enforce ownership, original offer, retry key and a per-owner hourly limit",
+      "reviewing a partial refund restores only prorated unused credits, including after a pending job fails",
+      "first-campaign retries keep one workspace, one merchant product and one draft and require an owned original",
+      "AdRadar preserves merchant edits, isolates workspaces and records idempotent observations",
+      "a manual search reserves once, reuses its workspace cache and reconciles uncertain charges",
+      "Meta keyword, company and detail fixtures use their distinct documented envelopes",
+      "TikTok fixtures preserve library limits and opaque continuation",
+      "Unknown IDs, media URLs and arbitrary instructions stay out of the brief",
+      "Merchant assets, kits, products and campaign revisions stay inside their workspace",
+      "private photo and garment IDs are owner scoped and retries preserve the original",
+      "restricted tables and write RPCs deny browser roles",
+      "an outfit saves owned and shoppable pieces atomically and retries reuse the same collection",
+      "budget includes known delivery and missing pieces must have owned search results, valid currency and merchant links",
+      "owned-only outfits have zero purchase cost and both collection creators enforce the same plan quota",
+      "marking a purchase owned preserves the 12-pin limit and allows an already-pinned purchase at the limit",
+      "marking an item owned converts only that collection, and reuses a garment across retries and other looks",
+      "unknown retailer categories can be supplied and account removal deletes garments, photos and pins",
+      "each hero has two complete outfits with individually identifiable, searchable pieces",
+      "only an explicitly configured production host allows indexing",
+      "the verified Vercel project can publish its canonical origin without an application URL",
+      "entry channels use exact search hosts and query-free classifications",
+      "growth attribution deduplicates sessions and verified receipts, handles refunds, revocation and role separation",
+      "seller offers sharing a URL preserve supplied sizes and SKU for exact price watches",
+      "outfit watches alert once per fresh, complete exact-listing crossing, exclude owned clothes and respect account boundaries",
+      "independent PostgreSQL sessions cannot overdraw a three-credit balance",
+      "signed Stripe event route rejects invalid signatures and acknowledges unrelated events without contacting a provider",
+      "fulfillment classifies invoice, one-time Checkout, declined payment and refund snapshot events",
+      "reservations are idempotent, enforce allowance, reject cross-user recovery, and release on confirmed failure",
+      "separate paid checkout event IDs grant once and a refund preceding fulfillment cannot resurrect credits",
+      "annual invoices unlock one calendar month, renew once, and respect terminal cancellation delivered out of order",
+      "the member Data API isolates profile, balance, and storage records and reserves privileged writes for the server",
+      "one active subscription checkout per customer survives concurrent clicks and plan changes",
+      "Stripe rejects altered raw bodies and mismatched signing secrets",
+      "reviewed editorial content has distinct metadata, usable images and canonical related links",
+      "drafts, explicitly excluded content and empty pages fail the publication gate",
+      "campaigns link to canonical pages or prefilled outfit builders",
+      "confirmed shopping failures release the original reservation once and ambiguous submissions stay held",
+      "Google Shopping results retain real merchant routes, exact cents and product IDs",
+      "duplicate retailer offers strip only tracking parameters and retain variants",
+      "image match modes preserve unknown prices and local currency",
+      "documented DataForSEO seller sample uses the direct listing, base price and tax-inclusive total",
+      "documented DataForSEO visual response preserves nested image and unknown price",
+      "price sorting uses known delivery costs and leaves unpriced images last",
+      "budget boards use single-currency real linked offers with complete categories and valid totals",
+      "unsafe links, installments, and price ranges never become comparable offers",
+      "missing provider secrets stop search before a network call",
+      "DataForSEO submits once then reads pending and ready task results",
+      "a holiday stays visible through its calendar day and rolls over across New Year",
+      "movable holidays use the right weekday and all calendar links lead to published pages",
+      "the carousel opens on the nearest occasion and keeps both holidays in date order",
+      "every annual occasion can lead with a paired photo and shoppable styling notes",
+      "fittings and real ledger entries settle together across failure, replay and interruption",
+      "share previews carry a snapshot title and only its approved, revocation-checked image URL",
+      "revoked links, wrong routes and product-only shares expose no fitting photo",
+      "documented shopping provider CDN paths permit image import while other provider routes stay unavailable",
+      "fitting requires explicit permission, a single garment source and a supported category",
+      "images are signature checked, and product links exclude credentials and local addresses",
+      "outfit totals require complete prices in a single currency",
+      "only trusted shopping image hosts can be imported and redirects cannot be followed",
+      "FASHN submission uses the documented endpoint, moderation, one sample, and private output",
+      "an interrupted submit stays unconfirmed without a second paid request; a rejected submit can release credits",
+      "polling separates provider failure, delayed lookup, expired output, and successful image",
+      "private SQL and sharing enforce access, free collection quota, duplicate vote suppression, revocation and fitting concurrency"
+    ]
+  },
+  "playwright": {
+    "passed": 104,
+    "failed": 0,
+    "skipped": 0,
+    "duration": "2.9 min",
+    "tests": [
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:4:1",
+        "scenario": "guest budget allocation excludes owned pieces and opens a priced search",
+        "duration": "1.8s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:28:1",
+        "scenario": "retailer comparison accounts for shipping and handles an unknown cost",
+        "duration": "637ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:46:1",
+        "scenario": "screenshot example is usable locally and sends only the selected crop after consent",
+        "duration": "2.0s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:95:1",
+        "scenario": "seasonal plan carries preference, market and date into the paid stylist",
+        "duration": "824ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:116:1",
+        "scenario": "designer and public fitting tools provide guest value before calling providers",
+        "duration": "730ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:146:1",
+        "scenario": "public outfit edits and AI tools each generate a local plan in their own page",
+        "duration": "1.9s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:185:1",
+        "scenario": "garment finder prepares a local file without contacting a search provider",
+        "duration": "476ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/acquisition.spec.ts:203:1",
+        "scenario": "FASHN’s official demonstration loads YouTube only on explicit request",
+        "duration": "713ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-acquisition.spec.ts:4:1",
+        "scenario": "merchant can discover Brands from home, compare pricing, register and retain campaign intent",
+        "duration": "1.7s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-acquisition.spec.ts:37:1",
+        "scenario": "a shared sample opens its own preset and exports the photograph and separate captions",
+        "duration": "1.1s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-erasure.spec.mjs:5:1",
+        "scenario": "a verified merchant can request erasure and see its reference without starting personal cleanup",
+        "duration": "3.2s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-onboarding.spec.mjs:5:1",
+        "scenario": "a new merchant registers and opens an editable campaign from one garment photograph",
+        "duration": "3.7s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-studio.spec.mjs:83:1",
+        "scenario": "photography and video run through persistent queues, fidelity review, approval and private downloads",
+        "duration": "7.7s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-studio.spec.mjs:188:1",
+        "scenario": "a filtered ad library search becomes a saved, analyzed original brief and downloadable campaign",
+        "duration": "7.7s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-studio.spec.mjs:258:1",
+        "scenario": "rejected and ambiguous provider submissions settle safely and replay uses the same reservation",
+        "duration": "4.1s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brand-tools.spec.ts:3:1",
+        "scenario": "brand calculators and brief builder produce usable outputs locally",
+        "duration": "1.1s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brands-merchant.spec.mjs:9:1",
+        "scenario": "merchant signs in, uploads a garment, imports products and exports a campaign from saved research",
+        "duration": "8.4s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brands.spec.ts:8:1",
+        "scenario": "every public brand resource renders its own title and public page metadata",
+        "duration": "1.9s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brands.spec.ts:59:1",
+        "scenario": "the sample campaign can be edited, approved and exported as actual image and carousel files",
+        "duration": "2.5s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/brands.spec.ts:133:1",
+        "scenario": "signed-out business routes keep private data and paid actions inaccessible",
+        "duration": "302ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/complete-look.spec.ts:53:1",
+        "scenario": "plan and save an entirely owned outfit with a zero budget",
+        "duration": "1.4s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/complete-look.spec.ts:87:1",
+        "scenario": "pay for missing pieces only, retry one interrupted lookup and keep the outfit under budget",
+        "duration": "1.8s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/complete-look.spec.ts:201:1",
+        "scenario": "reuse a saved outfit's pinned garments and retailer snapshots",
+        "duration": "445ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/complete-look.spec.ts:238:1",
+        "scenario": "draft a manual outfit as a guest before starting a search",
+        "duration": "814ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/fitting-pair.spec.ts:3:1",
+        "scenario": "two garments reuse one portrait and a retry only starts the outstanding fitting",
+        "duration": "838ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/garment-crop.spec.ts:4:1",
+        "scenario": "tapping the right-hand garment produces a crop of its pixels on this device",
+        "duration": "856ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:68:1",
+        "scenario": "first visit and guest tool use honor the fixture's default privacy settings",
+        "duration": "474ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:93:1",
+        "scenario": "consented events contain public labels, survive client navigation and reuse each session’s landing key",
+        "duration": "3.2s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:194:1",
+        "scenario": "withdrawing consent from a private page clears identity and stops future tool events",
+        "duration": "906ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:229:3",
+        "scenario": "an idle public action waits for a fresh session landing",
+        "duration": "702ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:229:3",
+        "scenario": "an idle private action waits for a fresh session landing",
+        "duration": "740ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:298:3",
+        "scenario": "dnt overrides saved permission and new attempts to opt in",
+        "duration": "622ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:298:3",
+        "scenario": "sec-gpc overrides saved permission and new attempts to opt in",
+        "duration": "654ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/growth.spec.ts:340:1",
+        "scenario": "real collector rejects cross-origin and consented invalid, private or server-only events before storage",
+        "duration": "73ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/hero-shopping-links.spec.ts:4:1",
+        "scenario": "direct shopping keeps owned items out and splits the remaining budget to the cent",
+        "duration": "709ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:17:1",
+        "scenario": "event looks rotate automatically and the shopper can pause and resume",
+        "duration": "836ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:46:1",
+        "scenario": "reduced motion keeps the opening look still and every event photo is browsable",
+        "duration": "1.4s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:101:1",
+        "scenario": "start a free outfit plan with the homepage budget",
+        "duration": "647ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:125:3",
+        "scenario": "homepage content without JavaScript › the first calendar occasion leads the hero and opens its planner without JavaScript",
+        "duration": "548ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:160:3",
+        "scenario": "homepage content without JavaScript › wedding, cocktail and birthday invitations open prefilled outfit plans",
+        "duration": "966ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/home-occasions.spec.ts:182:3",
+        "scenario": "homepage content without JavaScript › upcoming dates, outfit examples and linked FAQ answers are readable",
+        "duration": "1.5s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/outfit-watches.spec.ts:3:1",
+        "scenario": "a shopper opts into an outfit target, requests a priced check and dismisses its alert",
+        "duration": "875ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/personal-closet.spec.ts:5:1",
+        "scenario": "add an owned garment and take its pin into Complete My Look",
+        "duration": "693ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/personal-closet.spec.ts:51:1",
+        "scenario": "a saved outfit charges reported delivery and converts a purchased item into a zero-cost pin",
+        "duration": "442ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/share-report.spec.mjs:6:1",
+        "scenario": "a private shared look can be reported without placing its token in the referrer",
+        "duration": "3.4s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/shop-hero-look.spec.ts:12:1",
+        "scenario": "an entirely owned look has zero shopping cost and survives switching outfits and refreshing",
+        "duration": "952ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/shop-hero-look.spec.ts:39:1",
+        "scenario": "sign-in returns to the selected look and retailer searches cover only its missing pieces within the total budget",
+        "duration": "1.3s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/shop-hero-look.spec.ts:119:1",
+        "scenario": "signed-in shoppers can match individual garments and save an all-closet look",
+        "duration": "896ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/storefront.spec.ts:3:1",
+        "scenario": "browse an event look, inspect its pieces and start a search",
+        "duration": "823ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/storefront.spec.ts:35:1",
+        "scenario": "compare a fitting example and validate incomplete inputs",
+        "duration": "513ms"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/storefront.spec.ts:51:1",
+        "scenario": "browse pricing, seasonal guides, and compact navigation",
+        "duration": "1.6s"
+      },
+      {
+        "profile": "desktop",
+        "test": "tests/browser/storefront.spec.ts:111:1",
+        "scenario": "private routes and reconciliation guard access",
+        "duration": "65ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:4:1",
+        "scenario": "guest budget allocation excludes owned pieces and opens a priced search",
+        "duration": "1.7s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:28:1",
+        "scenario": "retailer comparison accounts for shipping and handles an unknown cost",
+        "duration": "1.9s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:46:1",
+        "scenario": "screenshot example is usable locally and sends only the selected crop after consent",
+        "duration": "1.1s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:95:1",
+        "scenario": "seasonal plan carries preference, market and date into the paid stylist",
+        "duration": "2.1s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:116:1",
+        "scenario": "designer and public fitting tools provide guest value before calling providers",
+        "duration": "744ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:146:1",
+        "scenario": "public outfit edits and AI tools each generate a local plan in their own page",
+        "duration": "2.0s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:185:1",
+        "scenario": "garment finder prepares a local file without contacting a search provider",
+        "duration": "455ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/acquisition.spec.ts:203:1",
+        "scenario": "FASHN’s official demonstration loads YouTube only on explicit request",
+        "duration": "772ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-acquisition.spec.ts:4:1",
+        "scenario": "merchant can discover Brands from home, compare pricing, register and retain campaign intent",
+        "duration": "1.7s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-acquisition.spec.ts:37:1",
+        "scenario": "a shared sample opens its own preset and exports the photograph and separate captions",
+        "duration": "1.0s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-erasure.spec.mjs:5:1",
+        "scenario": "a verified merchant can request erasure and see its reference without starting personal cleanup",
+        "duration": "3.2s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-onboarding.spec.mjs:5:1",
+        "scenario": "a new merchant registers and opens an editable campaign from one garment photograph",
+        "duration": "3.8s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-studio.spec.mjs:83:1",
+        "scenario": "photography and video run through persistent queues, fidelity review, approval and private downloads",
+        "duration": "6.5s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-studio.spec.mjs:188:1",
+        "scenario": "a filtered ad library search becomes a saved, analyzed original brief and downloadable campaign",
+        "duration": "6.1s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-studio.spec.mjs:258:1",
+        "scenario": "rejected and ambiguous provider submissions settle safely and replay uses the same reservation",
+        "duration": "3.0s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brand-tools.spec.ts:3:1",
+        "scenario": "brand calculators and brief builder produce usable outputs locally",
+        "duration": "998ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brands-merchant.spec.mjs:9:1",
+        "scenario": "merchant signs in, uploads a garment, imports products and exports a campaign from saved research",
+        "duration": "7.6s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brands.spec.ts:8:1",
+        "scenario": "every public brand resource renders its own title and public page metadata",
+        "duration": "1.8s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brands.spec.ts:59:1",
+        "scenario": "the sample campaign can be edited, approved and exported as actual image and carousel files",
+        "duration": "3.1s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/brands.spec.ts:133:1",
+        "scenario": "signed-out business routes keep private data and paid actions inaccessible",
+        "duration": "254ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/complete-look.spec.ts:53:1",
+        "scenario": "plan and save an entirely owned outfit with a zero budget",
+        "duration": "1.9s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/complete-look.spec.ts:87:1",
+        "scenario": "pay for missing pieces only, retry one interrupted lookup and keep the outfit under budget",
+        "duration": "2.5s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/complete-look.spec.ts:201:1",
+        "scenario": "reuse a saved outfit's pinned garments and retailer snapshots",
+        "duration": "397ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/complete-look.spec.ts:238:1",
+        "scenario": "draft a manual outfit as a guest before starting a search",
+        "duration": "830ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/fitting-pair.spec.ts:3:1",
+        "scenario": "two garments reuse one portrait and a retry only starts the outstanding fitting",
+        "duration": "707ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/garment-crop.spec.ts:4:1",
+        "scenario": "tapping the right-hand garment produces a crop of its pixels on this device",
+        "duration": "671ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:68:1",
+        "scenario": "first visit and guest tool use honor the fixture's default privacy settings",
+        "duration": "421ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:93:1",
+        "scenario": "consented events contain public labels, survive client navigation and reuse each session’s landing key",
+        "duration": "2.7s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:194:1",
+        "scenario": "withdrawing consent from a private page clears identity and stops future tool events",
+        "duration": "985ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:229:3",
+        "scenario": "an idle public action waits for a fresh session landing",
+        "duration": "770ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:229:3",
+        "scenario": "an idle private action waits for a fresh session landing",
+        "duration": "854ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:298:3",
+        "scenario": "dnt overrides saved permission and new attempts to opt in",
+        "duration": "773ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:298:3",
+        "scenario": "sec-gpc overrides saved permission and new attempts to opt in",
+        "duration": "667ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/growth.spec.ts:340:1",
+        "scenario": "real collector rejects cross-origin and consented invalid, private or server-only events before storage",
+        "duration": "57ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/hero-shopping-links.spec.ts:4:1",
+        "scenario": "direct shopping keeps owned items out and splits the remaining budget to the cent",
+        "duration": "779ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:17:1",
+        "scenario": "event looks rotate automatically and the shopper can pause and resume",
+        "duration": "660ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:46:1",
+        "scenario": "reduced motion keeps the opening look still and every event photo is browsable",
+        "duration": "1.3s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:101:1",
+        "scenario": "start a free outfit plan with the homepage budget",
+        "duration": "606ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:125:3",
+        "scenario": "homepage content without JavaScript › the first calendar occasion leads the hero and opens its planner without JavaScript",
+        "duration": "464ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:160:3",
+        "scenario": "homepage content without JavaScript › wedding, cocktail and birthday invitations open prefilled outfit plans",
+        "duration": "825ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/home-occasions.spec.ts:182:3",
+        "scenario": "homepage content without JavaScript › upcoming dates, outfit examples and linked FAQ answers are readable",
+        "duration": "1.0s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/outfit-watches.spec.ts:3:1",
+        "scenario": "a shopper opts into an outfit target, requests a priced check and dismisses its alert",
+        "duration": "779ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/personal-closet.spec.ts:5:1",
+        "scenario": "add an owned garment and take its pin into Complete My Look",
+        "duration": "710ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/personal-closet.spec.ts:51:1",
+        "scenario": "a saved outfit charges reported delivery and converts a purchased item into a zero-cost pin",
+        "duration": "462ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/share-report.spec.mjs:6:1",
+        "scenario": "a private shared look can be reported without placing its token in the referrer",
+        "duration": "2.7s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/shop-hero-look.spec.ts:12:1",
+        "scenario": "an entirely owned look has zero shopping cost and survives switching outfits and refreshing",
+        "duration": "832ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/shop-hero-look.spec.ts:39:1",
+        "scenario": "sign-in returns to the selected look and retailer searches cover only its missing pieces within the total budget",
+        "duration": "1.3s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/shop-hero-look.spec.ts:119:1",
+        "scenario": "signed-in shoppers can match individual garments and save an all-closet look",
+        "duration": "845ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/storefront.spec.ts:3:1",
+        "scenario": "browse an event look, inspect its pieces and start a search",
+        "duration": "833ms"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/storefront.spec.ts:35:1",
+        "scenario": "compare a fitting example and validate incomplete inputs",
+        "duration": "1.8s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/storefront.spec.ts:51:1",
+        "scenario": "browse pricing, seasonal guides, and compact navigation",
+        "duration": "1.5s"
+      },
+      {
+        "profile": "mobile",
+        "test": "tests/browser/storefront.spec.ts:111:1",
+        "scenario": "private routes and reconciliation guard access",
+        "duration": "53ms"
+      }
+    ]
+  }
+}

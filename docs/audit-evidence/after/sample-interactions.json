@@ -1,0 +1,42 @@
+{
+  "mode": "after",
+  "origin": "http://127.0.0.1:3192",
+  "measuredAt": "2026-12-07T13:51:23.800Z",
+  "revision": "57cbe2c2d4b811f88cc4d1e9ee78bb9cdf75ed54",
+  "buildId": "-wXTt4Q_XtePthgH9i4or",
+  "sourceChanges": true,
+  "screens": [],
+  "routes": [],
+  "metrics": [],
+  "documents": [],
+  "sampleActivation": [
+    {
+      "viewport": "1440x900",
+      "elapsedMs": 1184,
+      "format": "png",
+      "width": 1080,
+      "height": 1350,
+      "paidRequests": 0,
+      "interactions": {
+        "eventTimingSupported": true,
+        "countedInteractions": 2,
+        "observedAtLeast16Ms": 2,
+        "longestObservedMs": 48
+      }
+    },
+    {
+      "viewport": "390x844",
+      "elapsedMs": 608,
+      "format": "png",
+      "width": 1080,
+      "height": 1350,
+      "paidRequests": 0,
+      "interactions": {
+        "eventTimingSupported": true,
+        "countedInteractions": 2,
+        "observedAtLeast16Ms": 2,
+        "longestObservedMs": 32
+      }
+    }
+  ]
+}

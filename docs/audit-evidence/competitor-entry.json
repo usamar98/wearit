@@ -1,0 +1,521 @@
+{
+  "observedAt": "2026-12-07T13:26:33.991Z",
+  "observations": [
+    {
+      "name": "FASHN",
+      "url": "https://fashn.ai/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://fashn.ai/",
+      "title": "FASHN | The Fashion AI Agent for E-commerce Brands",
+      "h1": "The AI agent forfashion e-commerce",
+      "overflowPx": 0,
+      "navLinksAboveFold": 1,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Get started",
+          "url": "https://app.fashn.ai/agent",
+          "aboveFold": true
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://fashn.ai/pricing",
+          "aboveFold": true
+        },
+        {
+          "label": "Compare plans and pricing",
+          "url": "https://fashn.ai/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [],
+      "blocked": false,
+      "signupEntry": {
+        "destination": "https://app.fashn.ai/login",
+        "title": "Sign in | FASHN",
+        "visibleEmail": false,
+        "visiblePassword": false,
+        "socialSignIn": true,
+        "visibleCard": false,
+        "blocked": false,
+        "status": 200
+      }
+    },
+    {
+      "name": "FASHN",
+      "url": "https://fashn.ai/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://fashn.ai/",
+      "title": "FASHN | The Fashion AI Agent for E-commerce Brands",
+      "h1": "The AI agent forfashion e-commerce",
+      "overflowPx": 0,
+      "navLinksAboveFold": 0,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Get started",
+          "url": "https://app.fashn.ai/agent",
+          "aboveFold": true
+        }
+      ],
+      "price": [
+        {
+          "label": "Compare plans and pricing",
+          "url": "https://fashn.ai/pricing",
+          "aboveFold": false
+        },
+        {
+          "label": "Pricing",
+          "url": "https://fashn.ai/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [],
+      "blocked": false
+    },
+    {
+      "name": "Botika",
+      "url": "https://botika.com/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://botika.com/",
+      "title": "AI Fashion Model Generator: Flat Lay to On-Model | Botika",
+      "h1": "AI fashion models trusted by world-class fashion brands",
+      "overflowPx": 0,
+      "navLinksAboveFold": 4,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Get started",
+          "url": "https://app.botika.com/",
+          "aboveFold": true
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://botika.com/pricing",
+          "aboveFold": true
+        }
+      ],
+      "demo": [
+        {
+          "label": "Model gallery",
+          "url": "https://botika.com/models",
+          "aboveFold": false
+        }
+      ],
+      "blocked": false,
+      "signupEntry": {
+        "destination": "https://app.botika.com/",
+        "title": "Botika",
+        "visibleEmail": false,
+        "visiblePassword": false,
+        "socialSignIn": false,
+        "visibleCard": false,
+        "blocked": false,
+        "status": 200
+      }
+    },
+    {
+      "name": "Botika",
+      "url": "https://botika.com/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://botika.com/",
+      "title": "AI Fashion Model Generator: Flat Lay to On-Model | Botika",
+      "h1": "AI fashion models trusted by world-class fashion brands",
+      "overflowPx": 0,
+      "navLinksAboveFold": 0,
+      "visibleMenu": true,
+      "signup": [
+        {
+          "label": "Get started",
+          "url": "https://app.botika.com/",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://botika.com/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [
+        {
+          "label": "Model gallery",
+          "url": "https://botika.com/models",
+          "aboveFold": false
+        }
+      ],
+      "blocked": false
+    },
+    {
+      "name": "AdCreative.ai",
+      "url": "https://www.adcreative.ai/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://www.adcreative.ai/",
+      "title": "AI Ad Creative Generator for High-Converting Ads | AdCreative.ai",
+      "h1": "#1 most used AI tool for advertising",
+      "overflowPx": 0,
+      "navLinksAboveFold": 3,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Try For Free Now",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": true
+        },
+        {
+          "label": "Start Free with",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": true
+        },
+        {
+          "label": "Start Free With Google",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": true
+        },
+        {
+          "label": "Try it free",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://www.adcreative.ai/#new-pricing-section",
+          "aboveFold": true
+        }
+      ],
+      "demo": [
+        {
+          "label": "Your ProductOur AIProduct ShootsTransform product ",
+          "url": "https://www.adcreative.ai/generate-product-photoshoots",
+          "aboveFold": false
+        }
+      ],
+      "blocked": false,
+      "signupEntry": {
+        "destination": "https://auth.adcreative.ai/realms/adcreative/protocol/openid-connect/auth",
+        "title": "AdCreative.ai",
+        "visibleEmail": true,
+        "visiblePassword": true,
+        "socialSignIn": false,
+        "visibleCard": false,
+        "blocked": false,
+        "status": 200
+      }
+    },
+    {
+      "name": "AdCreative.ai",
+      "url": "https://www.adcreative.ai/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://www.adcreative.ai/",
+      "title": "AI Ad Creative Generator for High-Converting Ads | AdCreative.ai",
+      "h1": "#1 most used AI tool for advertising",
+      "overflowPx": 0,
+      "navLinksAboveFold": 0,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Try For Free Now",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": true
+        },
+        {
+          "label": "Start Free With Google",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": true
+        },
+        {
+          "label": "Start Free Trial",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": false
+        },
+        {
+          "label": "Start Free Trial",
+          "url": "https://app.adcreative.ai/Identity/Account/Register",
+          "aboveFold": false
+        }
+      ],
+      "price": [],
+      "demo": [
+        {
+          "label": "Your ProductOur AIProduct ShootsTransform product ",
+          "url": "https://www.adcreative.ai/generate-product-photoshoots",
+          "aboveFold": false
+        }
+      ],
+      "blocked": false
+    },
+    {
+      "name": "Foreplay",
+      "url": "https://www.foreplay.co/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://www.foreplay.co/",
+      "title": "Foreplay | The Complete Winning Ad Workflow - Save ads from Ad Libraries",
+      "h1": "The Complete Winning Ad Workflow",
+      "overflowPx": 0,
+      "navLinksAboveFold": 29,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Start free trial",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": true
+        },
+        {
+          "label": "Start Free Trial",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": true
+        },
+        {
+          "label": "Start For Free",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://www.foreplay.co/pricing",
+          "aboveFold": true
+        },
+        {
+          "label": "View Pricing",
+          "url": "https://www.foreplay.co/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [
+        {
+          "label": "Book a Demo",
+          "url": "https://www.foreplay.co/book-demo",
+          "aboveFold": true
+        }
+      ],
+      "blocked": false,
+      "signupEntry": {
+        "destination": "https://app.foreplay.co/sign-up",
+        "title": "Foreplay.co",
+        "visibleEmail": false,
+        "visiblePassword": false,
+        "socialSignIn": false,
+        "visibleCard": false,
+        "blocked": false,
+        "status": 200
+      }
+    },
+    {
+      "name": "Foreplay",
+      "url": "https://www.foreplay.co/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://www.foreplay.co/",
+      "title": "Foreplay | The Complete Winning Ad Workflow - Save ads from Ad Libraries",
+      "h1": "The Complete Winning Ad Workflow",
+      "overflowPx": 45,
+      "navLinksAboveFold": 0,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Start Free Trial",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": true
+        },
+        {
+          "label": "Start For Free",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": false
+        },
+        {
+          "label": "Start free trial",
+          "url": "https://app.foreplay.co/sign-up",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "View Pricing",
+          "url": "https://www.foreplay.co/pricing",
+          "aboveFold": false
+        },
+        {
+          "label": "Pricing",
+          "url": "https://www.foreplay.co/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [
+        {
+          "label": "Book a Demo",
+          "url": "https://www.foreplay.co/book-demo",
+          "aboveFold": false
+        }
+      ],
+      "blocked": false
+    },
+    {
+      "name": "WinningHunter",
+      "url": "https://www.winninghunter.com/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://winninghunter.com/",
+      "title": "WinningHunter: Ad Spy Tool to Find Winning Products & Ads",
+      "h1": "Build, Launch, Scale your next Winning Store",
+      "overflowPx": 0,
+      "navLinksAboveFold": 5,
+      "visibleMenu": false,
+      "signup": [
+        {
+          "label": "Sign up",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": true
+        },
+        {
+          "label": "Start analysing for free",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": true
+        },
+        {
+          "label": "Get started free",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": false
+        },
+        {
+          "label": "Get started now",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://winninghunter.com/pricing",
+          "aboveFold": true
+        }
+      ],
+      "demo": [],
+      "blocked": false,
+      "signupEntry": {
+        "destination": "https://app.winninghunter.com/signup",
+        "title": "Signup - WinningHunter",
+        "visibleEmail": true,
+        "visiblePassword": true,
+        "socialSignIn": true,
+        "visibleCard": false,
+        "blocked": false,
+        "status": 200
+      }
+    },
+    {
+      "name": "WinningHunter",
+      "url": "https://www.winninghunter.com/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://winninghunter.com/",
+      "title": "WinningHunter: Ad Spy Tool to Find Winning Products & Ads",
+      "h1": "Build, Launch, Scale your next Winning Store",
+      "overflowPx": 0,
+      "navLinksAboveFold": 1,
+      "visibleMenu": true,
+      "signup": [
+        {
+          "label": "Start analysing for free",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": true
+        },
+        {
+          "label": "Get started free",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": false
+        },
+        {
+          "label": "Get started now",
+          "url": "https://app.winninghunter.com/signup",
+          "aboveFold": false
+        }
+      ],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://winninghunter.com/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [],
+      "blocked": false
+    },
+    {
+      "name": "Accio",
+      "url": "https://www.accio.com/",
+      "width": 1440,
+      "height": 900,
+      "status": 200,
+      "resolved": "https://www.accio.com/",
+      "title": "Accio Work - Your AI Business Team That Turns Ideas Into Profits",
+      "h1": "YourAgenticBusinessTeam",
+      "overflowPx": 0,
+      "navLinksAboveFold": 6,
+      "visibleMenu": false,
+      "signup": [],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://www.accio.com/pricing",
+          "aboveFold": true
+        },
+        {
+          "label": "Pricing",
+          "url": "https://www.accio.com/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [],
+      "blocked": false
+    },
+    {
+      "name": "Accio",
+      "url": "https://www.accio.com/",
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "resolved": "https://www.accio.com/",
+      "title": "Accio Work - Your AI Business Team That Turns Ideas Into Profits",
+      "h1": "YourAgenticBusinessTeam",
+      "overflowPx": 0,
+      "navLinksAboveFold": 1,
+      "visibleMenu": true,
+      "signup": [],
+      "price": [
+        {
+          "label": "Pricing",
+          "url": "https://www.accio.com/pricing",
+          "aboveFold": false
+        }
+      ],
+      "demo": [],
+      "blocked": false
+    }
+  ]
+}

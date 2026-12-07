@@ -1,6 +1,6 @@
 # Business billing and spend operations
 
-WearIt for Brands uses Stripe test mode. The business webhook, orders, customers, one-year entitlements and credit ledger are separate from consumer subscriptions and wallets. A checkout redirect displays the workspace. Only the verified payment webhook can grant a package.
+WearIt for Brands defaults to Stripe test mode. Production activation uses a separate Stripe account configuration and entitlement pool. See [the launch checklist](../LAUNCH_CHECKLIST.md) for the required approval and verification gates. The business webhook, orders, customers, one-year entitlements and credit ledger are separate from consumer subscriptions and wallets. A checkout redirect displays the workspace. Only the verified payment webhook can grant a package.
 
 ## Configure an isolated environment
 
@@ -10,12 +10,12 @@ Use a local or staging Supabase project for initial validation. Apply the reposi
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Canonical origin of this deployment. Checkout returns to its `/brands/billing` route. |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | The existing project URL, browser publishable key and server secret for this environment. |
-| `STRIPE_BRANDS_SECRET_KEY` | Stripe sandbox/test API key. A test-mode `STRIPE_SECRET_KEY` can be reused. Live keys are rejected. |
+| `STRIPE_BRANDS_SECRET_KEY` | Stripe sandbox/test API key. A test-mode `STRIPE_SECRET_KEY` can be reused. This setting accepts only test keys. Production uses `STRIPE_BRANDS_LIVE_SECRET_KEY`. |
 | `STRIPE_BRANDS_WEBHOOK_SECRET` | Endpoint signing secret for this business test webhook. Local CLI forwarding has its own signing secret. |
 | `STRIPE_BRAND_STARTER_PRICE_ID`, `STRIPE_BRAND_PRO_PRICE_ID`, `STRIPE_BRAND_MAX_PRICE_ID` | IDs of three active, one-time, per-unit USD prices in the same Stripe test account. |
-| `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs. Hosted checkout, including Vercel Preview and Production, requires an allowlisted workspace owner. An empty value closes hosted checkout. |
+| `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs. Hosted test checkout, including on Vercel Preview and Production, requires an allowlisted workspace owner. An empty value closes hosted checkout. |
 
-Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. Configure genuine Stripe test promotion codes with a positive final payment. A zero-total order does not grant paid credits. The business Checkout flow uses USD. Adaptive local-currency pricing and automatic tax are disabled for this test offer.
+Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. Configure genuine Stripe test promotion codes with a positive final payment. A zero-total order does not grant paid credits. The business Checkout flow uses USD. Adaptive local-currency pricing is disabled for these USD offers. Automatic tax defaults off and can be configured with `STRIPE_BRANDS_AUTOMATIC_TAX` after setup in the corresponding Stripe account.
 
 The public pricing page and checkout read the following server defaults. An administrator can override them with `BRAND_{STARTER,PRO,MAX}_{PRICE_CENTS,GENERATION_CREDITS,RESEARCH_CREDITS,WORKSPACES}`. Use positive integers and change the Stripe price ID alongside a price change. Each checkout order stores its offer before redirecting, so a later configuration change cannot alter an already issued order.
 
@@ -109,6 +109,8 @@ group by entitlement_id,kind,reason order by entitlement_id,kind,reason;
 The alert table records reservations at or above 80 percent of a provider ceiling. No automatic top-up or paid retry runs. For an ambiguous job, use its stored provider request ID to compare provider status and billing evidence. Preserve an unresolved reservation while the outcome is unknown. A completed generation also requires the authorized output to be stored in WearIt. Confirmed unbilled failures may be closed through the service-only settlement function. Terminal settlements are idempotent. A failed settlement with a nonzero charge is rejected.
 
 ## Refund and dispute review
+
+For business payments with automatic tax, `brand_entitlements.amount_paid` records the settled package value after discount and excluding tax. Compare partial refunds on that same basis when supplying retained cents to an operator review. Use Stripe's verified receipt for the gross charge and tax breakdown. A price may inherit its inclusive or exclusive tax behavior from the account. [Stripe price tax behavior](https://docs.stripe.com/tax/products-prices-tax-codes-tax-behavior)
 
 A confirmed refund or new dispute freezes the associated purchase and removes its spendable balance. Events arriving before payment fulfillment block its grant. Duplicate webhook deliveries cannot resurrect or repeatedly revoke the purchase. Other purchases retain their own balances.
 

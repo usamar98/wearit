@@ -1,0 +1,78 @@
+[
+  {
+    "profile": "mobile",
+    "tool": "12.8.2",
+    "date": "2026-12-07T13:43:41.503Z",
+    "url": "http://127.0.0.1:3183/brands",
+    "environment": {
+      "emulatedFormFactor": "mobile",
+      "throttling": {
+        "rttMs": 150,
+        "throughputKbps": 1638.4,
+        "requestLatencyMs": 562.5,
+        "downloadThroughputKbps": 1474.5600000000002,
+        "uploadThroughputKbps": 675,
+        "cpuSlowdownMultiplier": 4
+      },
+      "method": "simulate"
+    },
+    "scores": {
+      "performance": 92,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 66
+    },
+    "lcpMs": 1086,
+    "fcpMs": 935,
+    "cls": 0,
+    "tbtMs": 358,
+    "accessibilityFindings": [],
+    "seoFindings": [
+      {
+        "audit": "is-crawlable",
+        "title": "Page is blocked from indexing",
+        "selectors": []
+      }
+    ],
+    "bestPracticesFindings": [],
+    "runtime": null
+  },
+  {
+    "profile": "desktop",
+    "tool": "12.8.2",
+    "date": "2026-12-07T13:43:41.506Z",
+    "url": "http://127.0.0.1:3183/brands",
+    "environment": {
+      "emulatedFormFactor": "desktop",
+      "throttling": {
+        "rttMs": 40,
+        "throughputKbps": 10240,
+        "requestLatencyMs": 0,
+        "downloadThroughputKbps": 0,
+        "uploadThroughputKbps": 0,
+        "cpuSlowdownMultiplier": 1
+      },
+      "method": "simulate"
+    },
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 66
+    },
+    "lcpMs": 673,
+    "fcpMs": 433,
+    "cls": 0.0008,
+    "tbtMs": 2,
+    "accessibilityFindings": [],
+    "seoFindings": [
+      {
+        "audit": "is-crawlable",
+        "title": "Page is blocked from indexing",
+        "selectors": []
+      }
+    ],
+    "bestPracticesFindings": [],
+    "runtime": null
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "mode": "preview",
+  "origin": "https://wearit-git-codex-wearit-for-brands-otherusama-2557s-projects.vercel.app",
+  "measuredAt": "2026-12-07T13:55:04.328Z",
+  "revision": null,
+  "buildId": null,
+  "sourceChanges": null,
+  "screens": [
+    "entry-brands-1440x900.webp"
+  ],
+  "routes": [
+    {
+      "scope": "entry",
+      "path": "/brands",
+      "viewport": "1440x900",
+      "status": 200,
+      "finalPath": "/login",
+      "redirected": true,
+      "xRobots": null,
+      "deployment": null,
+      "title": "Login – Vercel",
+      "h1": [
+        "Log in to Vercel"
+      ],
+      "overflowPx": 0,
+      "brokenImages": [],
+      "emptyButtons": 0,
+      "unlabeledFields": 0,
+      "imagesMissingAlt": 0,
+      "mainCount": 1,
+      "canonical": "https://vercel.com/login",
+      "description": true,
+      "robots": null,
+      "og": true,
+      "structuredData": 0,
+      "notice": null,
+      "errors": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "failed": [
+        [
+          "/api/stream/internal",
+          "net::ERR_FAILED"
+        ],
+        [
+          "/api/jwt",
+          "net::ERR_FAILED"
+        ]
+      ],
+      "httpFailures": []
+    }
+  ],
+  "metrics": [],
+  "documents": [],
+  "protectedPreview": true
+}
