@@ -41,6 +41,8 @@ type InvoicedCost = {
   months_reported: number;
   total_cents: number;
 };
+type VisitorDay = { day: string; visitors: number };
+const dailyGoal = 100;
 const pct = (n: number, d: number) =>
   d ? ((100 * n) / d).toFixed(1) + "%" : "Unavailable";
 const money = (n: number) =>
@@ -53,11 +55,13 @@ export default async function GrowthReport() {
   const user = await pageUser("/admin/growth");
   if (!user || !isAdmin(user)) notFound();
   const db = adminDb();
-  const [{ data, error }, invoiceResult,brandResult] = await Promise.all([
+  const [{ data, error }, invoiceResult,brandResult, dailyResult] = await Promise.all([
     db.rpc("wearit_growth_report"),
     db.rpc("wearit_provider_cost_summary"),
     db.rpc("brand_growth_report"),
+    growthEnabled ? db.rpc("wearbrief_daily_visitors") : null,
   ]);
+  const days: VisitorDay[] = dailyResult?.error ? [] : dailyResult?.data ?? [];
   const brandReport=brandResult.data as {events:Record<string,number>;sources:{source:string|null;medium:string|null;campaign:string|null;referral:string|null;sessions:number;test_purchases:number;live_purchases:number}[]}|null;
   const report: Report | null = error ? null : data;
   const invoiceCosts: InvoicedCost[] = invoiceResult.error ? [] : invoiceResult.data ?? [];
@@ -83,6 +87,22 @@ export default async function GrowthReport() {
         committed requests.
       </p>
       {!growthEnabled && <p>Optional visit measurement is currently off.</p>}
+      {growthEnabled && (
+        <section className="member-panel" aria-labelledby="daily-visitors">
+          <h2 id="daily-visitors">Daily visitors</h2>
+          {days.length ? <>
+            <p><strong>{days[0].visitors} of {dailyGoal}</strong> visitors today. The count updates through midnight UTC.</p>
+            <progress aria-label="Progress toward 100 visitors today" max={dailyGoal} value={Math.min(days[0].visitors, dailyGoal)} />
+            <table>
+              <caption>Distinct browsers that opted in and started a session each day, across all channels.</caption>
+              <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Visitors</th></tr></thead>
+              <tbody>{days.map(({ day, visitors }) => <tr key={day}>
+                <th scope="row"><time dateTime={day}>{day}</time></th><td>{visitors}</td>
+              </tr>)}</tbody>
+            </table>
+          </> : <p>Daily counts are unavailable. Check the daily visitor report migration and database connection.</p>}
+        </section>
+      )}
       {!report ? (
         <p>
           Growth metrics are unavailable. Check the growth migration and

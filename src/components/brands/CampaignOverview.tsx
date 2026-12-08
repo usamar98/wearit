@@ -1,16 +1,16 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import { assetUrl, isCampaignPhoto, type Campaign, type Product } from "@/lib/brands/content";
-import { campaignPackageSetupMessage, readCampaignPackage } from "@/lib/brands/campaign-package-server";
+import { campaignPackageSetupMessage } from "@/lib/brands/campaign-package-server";
+import type { CampaignPackage } from "@/lib/brands/campaign-package";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import CampaignPackageButton from "./CampaignPackageButton";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import styles from "./campaign-overview.module.css";
 
-type Props = { workspace: string; campaign: Campaign; product: Product; canEdit: boolean; canExport: boolean };
+type Props = { workspace: string; campaign: Campaign; product: Product; record: CampaignPackage | null; canEdit: boolean; canExport: boolean };
 
-export default async function CampaignOverview({ workspace, campaign, product, canEdit, canExport }: Props) {
-  const record = await readCampaignPackage(workspace, campaign.id);
+export default function CampaignOverview({ workspace, campaign, product, record, canEdit, canExport }: Props) {
   const studio = (path: string) => workspaceHref("studio/" + path, workspace, { campaign: campaign.id });
   if (!record) {
     return (
@@ -35,7 +35,10 @@ export default async function CampaignOverview({ workspace, campaign, product, c
   const approvedVideos = record.assets.filter((asset) => asset.kind === "video" && asset.approved);
   const image = record.designs.find((design) => design.kind === "image");
   const carousel = record.designs.find((design) => design.kind === "carousel");
-  const hasApproved = record.assets.some((asset) => asset.approved) || record.designs.some((design) => design.approved);
+  const hasApproved = !!record.planner?.approvedAt || record.assets.some((asset) => asset.approved) || record.designs.some((design) => design.approved);
+  const source=record.assets.find(a=>a.id===record.brief.sourceAssetId && isCampaignPhoto(a,product,campaign.id));
+  const variantHref = (kind:"image"|"carousel",slot:number,opening=false) => workspaceHref(kind==="image"?"studio/image-ads":"studio/carousel-ads",workspace,
+    {campaign:campaign.id,...(slot>1?{variant:String(slot)}:{}),...(opening && source?{source:source.id}:{})});
   const stages = [
     { label: "Product photography", href: studio("photography"), detail: photos.filter((item) => item.approved).length + " approved" },
     { label: "Image ad", href: studio("image-ads"), detail: image ? (image.approved ? "Approved" : "Draft") : "Create an ad" },
@@ -56,7 +59,26 @@ export default async function CampaignOverview({ workspace, campaign, product, c
             <PhotoCampaignActions workspace={workspace} photo={photo.id} campaign={campaign.id} />}
         </div>
       </header>
+      <div className="brand-toolbar"><Link className="brand-plain" href={workspaceHref("campaigns/planner",workspace,{campaign:campaign.id})}>{record.planner ? "Open approved campaign plan" : "Plan campaign package"}</Link></div>
+      {record.planner && <p><strong>Planned package</strong><br/>{Object.entries(record.planner.quantities).map(([key,count])=>count+" "+key).join(" · ")}</p>}
       {record.brief.direction && <p><strong>Creative direction</strong><br />{record.brief.direction}</p>}
+      {record.supportsVariants && <section aria-label="Campaign design variations">
+        <h3>Design variations</h3>
+        {(["image","carousel"] as const).map(kind=>{
+          const versions=record.designs.filter(d=>d.kind===kind);
+          const planned=(kind==="image" ? record.planner?.quantities.ads : record.planner?.quantities.carousels) ?? 0;
+          const count=Math.min(12,Math.max(1,planned,...versions.map(d=>d.variant ?? 1)));
+          const title=kind==="image"?"Image ad":"Carousel";
+          return <div key={kind}><h4>{kind==="image"?"Image ads":"Carousels"}</h4>
+            <ul>{Array.from({length:count},(_,i)=>{
+              const slot=i+1, version=versions.find(d=>(d.variant ?? 1)===slot);
+              const name=version?.label || title+" "+slot;
+              return <li key={slot}>{canEdit?<Link href={variantHref(kind,slot,!version)}>{name}</Link>:name} · {version?(version.approved?"Approved":"Draft"):"Planned"}</li>;
+            })}</ul>
+            {canEdit && count<12 && <Link className="brand-plain" href={variantHref(kind,count+1,true)}>Add {kind==="image"?"image ad":"carousel"} variation</Link>}
+          </div>;
+        })}
+      </section>}
       <ul className={styles.stages}>
         {stages.map((stage) => (
           <li key={stage.label}>
@@ -91,8 +113,8 @@ export default async function CampaignOverview({ workspace, campaign, product, c
                 {canEdit && video.metadata?.productId === product.id &&
                   (!video.metadata.campaignId || video.metadata.campaignId === campaign.id) &&
                   <Link className="brand-plain" href={workspaceHref("studio/media-tools", workspace, {
-                    campaign: campaign.id, source: video.id, tool: "upscale",
-                  })}>Upscale video</Link>}
+                  campaign: campaign.id, source: video.id, tool: "upscale",
+                })}>Upscale video</Link>}
               </li>
             ))}
           </ul>

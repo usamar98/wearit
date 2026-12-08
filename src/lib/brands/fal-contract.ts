@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { motionNames } from "./motion-presets";
 
 export const photoStyles = [
   "Catalog",
@@ -34,16 +35,16 @@ export const compositions = [
   "Flat lay",
 ] as const;
 export const ratios = ["1:1", "4:5", "9:16", "16:9"] as const;
-export const motions = [
-  "Slow camera push-in",
-  "Gentle side pan",
-  "Product detail reveal",
-  "Fashion editorial movement",
-] as const;
+export const motions = motionNames;
 export const advancedModelKeys = [
   "talking-ad", "brand-model", "outfit", "reframe", "motion-transfer", "video-upscale",
+  "background-remove", "image-upscale",
 ] as const;
 export type AdvancedModelKey = (typeof advancedModelKeys)[number];
+export type ImageUtility = "background-remove" | "image-upscale";
+export function isImageUtility(model: string): model is ImageUtility {
+  return model === "background-remove" || model === "image-upscale";
+}
 export function isAdvancedModel(key: string | undefined): key is AdvancedModelKey {
   return advancedModelKeys.some((model) => model === key);
 }
@@ -60,10 +61,12 @@ export const modelTraitsSchema = z.object({
 export const modelKeys = [
   "standard",
   "advanced",
+  "editorial",
   "tryon",
   "garment-transfer",
   "video-standard",
   "video-pro",
+  "video-cinema",
   "concept",
   ...advancedModelKeys,
 ] as const;
@@ -102,6 +105,7 @@ export const generationRequest = z
     model: z.enum(modelKeys),
     modelAssetId: z.uuid().optional(),
     sourceAssetId: z.uuid().optional(),
+    endAssetId: z.uuid().optional(),
     script: z.string().trim().min(1).max(200)
       .refine((value) => value.split(/\s+/u).length <= 24, "Use up to 24 spoken words for a ten-second ad.")
       .optional(),
@@ -114,6 +118,7 @@ export const generationRequest = z
     composition: z.enum(compositions).default("Full garment"),
     ratio: z.enum(ratios).default("4:5"),
     motion: z.enum(motions).default("Slow camera push-in"),
+    motionPrompt: z.string().trim().min(1).max(400).optional(),
     talent: z
       .enum(["Garment only", "Synthetic adult model", "My reference model"])
       .default("Garment only"),
@@ -129,6 +134,10 @@ export const generationRequest = z
   .superRefine((input, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
+    if (input.motionPrompt && !["video-standard", "video-pro", "video-cinema"].includes(input.model))
+      issue("motionPrompt", "Motion direction requires an image-to-video model.");
+    if (input.endAssetId && (input.model !== "video-pro" || input.endAssetId === input.sourceAssetId))
+      issue("endAssetId", "Choose a different approved end frame with Kling 2.5 Pro.");
     if (input.model === "brand-model") {
       if (input.productId || input.campaignId) issue("productId", "Create the model in the workspace's cast.");
     } else if (!input.productId) issue("productId", "Choose a workspace product.");

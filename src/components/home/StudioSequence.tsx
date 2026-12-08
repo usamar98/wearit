@@ -138,7 +138,15 @@ export default function StudioSequence() {
 
   return (
     <section ref={sequence} id="studio-sequence" className={styles.sequence} aria-labelledby="studio-sequence-title">
-      <a className={styles.skip} href="#transformations">Skip studio walkthrough</a>
+      <a className={styles.skip} href="#transformations" onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const next = document.getElementById("transformations");
+        if (!next) return;
+        event.preventDefault();
+        if (location.hash !== "#transformations") history.pushState(null, "", "#transformations");
+        next.focus({ preventScroll: true });
+        next.scrollIntoView({ behavior: "instant", block: "start" });
+      }}>Skip studio walkthrough</a>
       <div className={styles.stage} data-scroll-stage="">
         <div className={styles.iris} aria-hidden="true" />
         <header className={styles.intro}>

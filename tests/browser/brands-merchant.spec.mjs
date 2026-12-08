@@ -28,11 +28,18 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     await expect(
       page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && Boolean(url.searchParams.get("workspace")));
     const workspace = new URL(page.url()).searchParams.get("workspace");
     expect(workspace).toBeTruthy();
     const go = async (path) =>
       page.goto(fixture.origin + "/brands/" + path + "?workspace=" + workspace);
-    await go("assets");
+    await page.keyboard.press("Control+k");
+    const toolFinder = page.getByRole("searchbox", { name: "Find a workspace tool" });
+    await expect(toolFinder).toBeFocused();
+    await toolFinder.fill("asset");
+    await toolFinder.press("Enter");
+    await expect(page.getByRole("heading", { name: "Asset library", exact: true })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("workspace")).toBe(workspace);
     await page.getByLabel("Asset name").fill("Cotton reference");
     await page
       .getByLabel("Image under 3 MB")
@@ -44,7 +51,20 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     await expect(
       page.getByRole("heading", { name: "Cotton reference" }),
     ).toBeVisible();
+    const filters = page.getByRole("search", { name: "Asset filters" });
+    await filters.getByLabel("Find an asset").fill("missing");
+    await filters.getByRole("button", { name: "Apply filters" }).click();
+    await expect(page.getByText("0 matching assets", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cotton reference" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Clear filters" }).click();
+    await expect(filters.getByLabel("Find an asset")).toHaveValue("");
+    await filters.getByLabel("Media type").selectOption("product");
+    await filters.getByRole("button", { name: "Apply filters" }).click();
+    await expect(page.getByText("1 matching asset", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Cotton reference" })).toBeVisible();
     await go("brand-kit");
+    await page.getByLabel("Product positioning").fill("Shirts for the city");
+    await expect(page.getByRole("complementary", { name: "Brand identity preview" }).getByText("Shirts for the city")).toBeVisible();
     await page.getByLabel("Brand voice").fill("Warm and straightforward");
     await page.getByRole("button", { name: "Save brand kit" }).click();
     await expect(page.getByText("Brand kit saved.")).toBeVisible();

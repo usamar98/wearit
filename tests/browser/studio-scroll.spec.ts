@@ -6,7 +6,7 @@ async function openSequence(page: Page) {
   await page.goto("/");
   const sequence = page.locator("#studio-sequence");
   await expect(sequence).toBeAttached();
-  await expect(page.locator('section[aria-labelledby="studio-home-title"] + #studio-sequence')).toHaveCount(1);
+  await expect(page.locator('section[aria-labelledby="studio-home-title"] ~ #campaign-builder + #studio-sequence')).toHaveCount(1);
   await expect(sequence.locator("[data-studio-step]")).toHaveCount(chapters.length);
   return sequence;
 }

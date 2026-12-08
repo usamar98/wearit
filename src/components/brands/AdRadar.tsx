@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useWorkspaceRouter } from "./WorkspaceTransition";
 import {
   fashionCategories,
   radarCountries,
@@ -108,11 +108,12 @@ function dashboardUrl(
 function WorkspaceRadar(props: Props) {
   const { workspaceId, view, adId } = props;
   const researchCost = props.complimentary ? "Complimentary" : "1 credit";
-  const router = useRouter();
+  const router = useWorkspaceRouter();
   const [data, setData] = useState(empty),
     [loading, setLoading] = useState(!!workspaceId);
   const [busy, setBusy] = useState(false),
     lock = useRef(false);
+  const [preparingReference, setPreparingReference] = useState("");
   const [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const [source, setSource] = useState<RadarPlatform>("meta"),
@@ -151,6 +152,7 @@ function WorkspaceRadar(props: Props) {
     } finally {
       lock.current = false;
       setBusy(false);
+      setPreparingReference("");
     }
   }
   const reload = async () =>
@@ -228,7 +230,9 @@ function WorkspaceRadar(props: Props) {
       }),
     campaign: (r) =>
       void run(async () => {
-        if (!r.saved)
+        const navigate = router.afterSave();
+        if (!r.saved) {
+          setPreparingReference(r.id);
           update(
             await post<RadarReference>(workspaceId, {
               action: "save",
@@ -236,7 +240,8 @@ function WorkspaceRadar(props: Props) {
               saved: true,
             }),
           );
-        router.push(
+        }
+        navigate(
           "/brands/campaigns?" +
             new URLSearchParams({ workspace: workspaceId, reference: r.id }),
         );
@@ -717,6 +722,7 @@ function WorkspaceRadar(props: Props) {
               refData={r}
               workspaceId={workspaceId}
               busy={busy}
+              preparingCampaign={preparingReference === r.id}
               ai={data.ai}
               live={data.live}
               detail={!!adId}

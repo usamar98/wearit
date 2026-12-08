@@ -19,6 +19,7 @@ import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
 import { publicNavigation } from "@/lib/public-navigation";
+import { workspaceDestination } from "@/lib/brands/workspace-pages";
 import { brand } from "@/lib/site";
 import navStyles from "./home/public-navigation.module.css";
 
@@ -94,14 +95,16 @@ export function Wordmark() {
     </Link>
   );
 }
-export function SiteHeader({
-  campaign,
-  demo,
-}: {
+type SiteHeaderProps = {
   campaign: Campaign;
   demo: boolean;
-}) {
+};
+export function SiteHeader(props: SiteHeaderProps) {
   const path = usePathname();
+  if (workspaceDestination(path)) return null;
+  return <PublicSiteHeader {...props} path={path} />;
+}
+function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: string }) {
   const router = useRouter();
   const [opening, startOpening] = useTransition();
   const signedIn = useSignedIn(path);
@@ -231,6 +234,14 @@ export function SiteHeader({
 export function SiteFooter() {
   const path = usePathname();
   if (path === "/") return <HomeFooter mark={<Wordmark />} />;
+  if (workspaceDestination(path)) return (
+    <footer className="studio-footer" aria-label="Studio support and privacy">
+      <Link href="/contact" prefetch={false}>Support</Link>
+      <Link href="/privacy" prefetch={false}>Privacy</Link>
+      <Link href="/terms" prefetch={false}>Terms</Link>
+      <Measurement />
+    </footer>
+  );
   return (
     <footer className="site-footer">
       <div className="wrap">

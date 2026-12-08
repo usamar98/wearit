@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import {
   assetUrl,
@@ -20,10 +20,15 @@ import {
 } from "@/lib/brands/canvas";
 import { trackGrowth } from "@/lib/growth/client";
 import type { Stage } from "konva/lib/Stage";
+import type { CopyOption } from "@/lib/brands/copy";
+import { LayoutComparison } from "./LayoutComparison";
+import styles from "./creative-editor.module.css";
 type Props = {
   workspace?: string;
   campaign?: string;
   name: string;
+  variant?: number;
+  variantLabel?: string;
   initial: Design;
   brief: Brief;
   assets?: Asset[];
@@ -43,6 +48,8 @@ export default function BrandEditor({
   workspace = "",
   campaign,
   name,
+  variant=1,
+  variantLabel,
   initial,
   brief,
   assets = [],
@@ -57,6 +64,8 @@ export default function BrandEditor({
   packageAvailable = true,
 }: Props) {
   const [design, setDesign] = useState(initial),
+    [writingOptions, setWritingOptions] = useState<(CopyOption & { label: string })[]>([]),
+    [compareLayouts, setCompareLayouts] = useState(false),
     [past, setPast] = useState<Design[]>([]),
     [future, setFuture] = useState<Design[]>([]);
   const [index, setIndex] = useState(0),
@@ -70,40 +79,44 @@ export default function BrandEditor({
     [mobile, setMobile] = useState(false),
     [painted, setPainted] = useState(false);
   const copyKey = useRef("");
+  const [label,setLabel] = useState(variantLabel || (kind==="carousel" ? "Carousel " : "Image ad ")+variant);
   const previewImages = useRef<PhotoCache>(new Map());
   const host = useRef<HTMLDivElement>(null);
+  const displayed = useRef<Stage | null>(null);
   const active = Math.min(index, design.cards.length - 1),
     card = design.cards[active],
     [w, h] = formats[design.format],
     extra = extended || !workspace;
+  useEffect(() => () => { displayed.current?.destroy(); displayed.current = null; }, []);
   useEffect(() => {
     const root = host.current;
     if (!root) return;
     const child = document.createElement("div");
     child.className = "brand-konva";
-    root.replaceChildren(child);
     let stale = false;
-    let stage: Stage | undefined;
     setPainted(false);
     setError("");
-    renderCard(child, design, active, workspace, previewImages.current)
-      .then((s) => {
-        if (stale) s.destroy();
-        else {
-          stage = s;
+    const frame = requestAnimationFrame(() => {
+      renderCard(child, design, active, workspace, previewImages.current, 520)
+        .then((stage) => {
+          if (stale) { stage.destroy(); return; }
+          // Swap only when the new artwork is painted. Export uses its own full-size stage.
+          displayed.current?.destroy();
+          displayed.current = stage;
+          root.replaceChildren(child);
           setPainted(true);
-        }
-      })
-      .catch(() => {
-        if (!stale)
-          setError(
-            "The preview could not load. Check the selected photograph and logo.",
-          );
-      });
+        })
+        .catch(() => {
+          if (stale) return;
+          displayed.current?.destroy();
+          displayed.current = null;
+          root.replaceChildren();
+          setError("The preview could not load. Check the selected photograph and logo.");
+        });
+    });
     return () => {
       stale = true;
-      stage?.destroy();
-      child.remove();
+      cancelAnimationFrame(frame);
     };
   }, [design, active, workspace]);
   function update(next: Design) {
@@ -160,6 +173,7 @@ export default function BrandEditor({
           design,
           revision: rev,
           approved: approve,
+          ...(variant>1 ? {variant,label} : {}),
         }),
       });
       const body = await res.json();
@@ -197,6 +211,15 @@ export default function BrandEditor({
     const suggestion = await res.json();
     if (!res.ok)
       throw new Error(suggestion.error || "Copy suggestion unavailable.");
+    copyKey.current = "";
+    if (Array.isArray(suggestion.options) && suggestion.options.length) {
+      setWritingOptions(suggestion.options);
+      setNote("Three copy options are ready. Choose one to apply to the selected card.");
+    } else {
+      applyCopy(suggestion);
+    }
+  }
+  function applyCopy(suggestion: CopyOption) {
     update({
       ...design,
       copy: suggestion.copy,
@@ -214,7 +237,7 @@ export default function BrandEditor({
           : c,
       ),
     });
-    copyKey.current = "";
+    setWritingOptions([]);
     setNote(
       "Copy suggestions applied. Review your product claims before approving.",
     );
@@ -230,6 +253,7 @@ export default function BrandEditor({
         id: campaign,
         revision: exportRevision,
         kind: design.cards.length > 1 ? "carousel" : "image",
+        ...(variant>1 ? {variant} : {}),
         format,
       }),
     });
@@ -332,6 +356,7 @@ export default function BrandEditor({
       }));
   return (
     <section className="brand-editor">
+      {variant>1 && <label>Variation name<input value={label} maxLength={80} onChange={e=>{setLabel(e.target.value);setReady(false);}} /></label>}
       <div className="brand-toolbar">
         <button disabled={busy || !past.length} onClick={() => history(false)}>
           Undo
@@ -345,7 +370,15 @@ export default function BrandEditor({
         <button aria-pressed={mobile} onClick={() => setMobile(!mobile)}>
           Mobile preview
         </button>
+        <button type="button" aria-expanded={compareLayouts} onClick={() => setCompareLayouts(!compareLayouts)}>
+          Compare layouts
+        </button>
       </div>
+      {compareLayouts && <LayoutComparison design={design} index={active} workspace={workspace}
+        photos={previewImages} disabled={busy} onApply={(template) => {
+          change({ template });
+          setCompareLayouts(false);
+        }} />}
       <div className="be-grid">
         <div className="be-preview">
           <div
@@ -355,14 +388,25 @@ export default function BrandEditor({
             <div
               className="be-art"
               ref={host}
+              aria-busy={!painted && !error}
               aria-label={"Advertisement preview for " + card.title}
               role="img"
             />
+            {!painted && !error && <span className={styles.painting} role="status">Preparing preview…</span>}
             {guides && <div className="be-guides" />}
           </div>
           <small>
             {w} × {h} px · Card {active + 1} of {design.cards.length}
           </small>
+          {design.cards.length > 1 && (
+            <nav className={styles.storyboard} aria-label="Carousel storyboard">
+              {design.cards.map((slide, i) => (
+                <button type="button" key={i} aria-pressed={i === active} onClick={() => setIndex(i)}>
+                  <span>{String(i + 1).padStart(2, "0")}</span>{slide.title}
+                </button>
+              ))}
+            </nav>
+          )}
           {error && <p role="alert">{error}</p>}
         </div>
         <fieldset className="be-controls" disabled={busy}>
@@ -619,7 +663,7 @@ export default function BrandEditor({
           </details>
           <details>
             <summary>Campaign copy and video script</summary>
-            {aiCopy && (
+              {aiCopy && writingOptions.length === 0 && (
               <button
                 type="button"
                 disabled={busy}
@@ -627,6 +671,18 @@ export default function BrandEditor({
               >
                 Suggest campaign copy · {complimentary ? "Complimentary" : "1 research credit"}
               </button>
+            )}
+            {writingOptions.length > 0 && (
+              <div className={styles.writing} aria-label="Copy options">
+                {writingOptions.map(option => (
+                  <article key={option.label}>
+                    <small>{option.label}</small><strong>{option.title}</strong>
+                    <p>{option.copy}</p>
+                    <button type="button" onClick={() => applyCopy(option)}>Use {option.label.toLowerCase()}</button>
+                  </article>
+                ))}
+                  <button type="button" onClick={() => { setWritingOptions([]); setNote("Your current copy was kept."); }}>Keep current copy</button>
+              </div>
             )}
             {(["copy", "script", "hooks", "variations"] as const).map(
               (k, i) => (
@@ -779,9 +835,9 @@ export default function BrandEditor({
           </button>
         ))}
         {!canExport && (
-          <a href={"/brands/billing?workspace=" + workspace}>
+          <Link href={"/brands/billing?workspace=" + workspace}>
             Choose a package to approve and export
-          </a>
+          </Link>
         )}
         {extra && packageAvailable && (
           <button

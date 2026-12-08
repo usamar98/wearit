@@ -3,9 +3,10 @@ import { randomUUID } from "node:crypto";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { limitBrandWrite, requireBrandWorkspace } from "./server";
 import { inspectStudioVideo, usableClipLength } from "./video-media";
+import { inspectUtilitySource, utilityFileLimit, type UtilitySource } from "./image-utility";
 import {
   readBrandJob,
-  readBrandWallet,
+  readMemberWallet,
   reserveBrandJob,
   settleBrandJob,
   submittedBrandJob,
@@ -14,6 +15,7 @@ import {
 import {
   modelKeys,
   isAdvancedModel,
+  isImageUtility,
   type AdvancedModelKey,
   type GenerationInput,
   type ModelKey,
@@ -43,6 +45,8 @@ const assetLabels: Record<Exclude<AdvancedModelKey, "brand-model">, string> = {
   reframe: "Reframed photo",
   "motion-transfer": "Motion transfer",
   "video-upscale": "4K video",
+  "background-remove": "Transparent cutout",
+  "image-upscale": "2× photo",
 };
 
 function generatedAssetName(key: ModelKey, title: string, video: boolean) {
@@ -97,7 +101,7 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
     (campaignId || model ? query.contains("payload", filters) : query)
       .order("created_at", { ascending: false })
       .limit(40),
-    readBrandWallet(context.workspace.id, context.user),
+    readMemberWallet(context.workspace.owner_id, context.role, context.user),
   ]);
   const { data, error } = history;
   if (error) throw databaseError();
@@ -187,6 +191,7 @@ async function reference(
     );
   return {
     id: data.id as string,
+    path: data.storage_path as string,
     url: signed.data.signedUrl,
     metadata: data.metadata as Record<string, unknown> | null,
   };
@@ -219,9 +224,9 @@ export async function submitGeneration(
       issue ?? "Generation pricing unavailable.",
     );
   const [product, campaign] = await Promise.all([
-    input.productId ? context.db.from("brand_products").select("id,name,category,asset_id")
+    input.productId ? context.db.from("brand_products").select("id,name,category,asset_id,colors,materials,details")
       .eq("workspace_id", context.workspace.id).eq("id", input.productId).maybeSingle() : null,
-    input.campaignId && input.productId ? context.db.from("brand_campaigns").select("id")
+    input.campaignId && input.productId ? context.db.from("brand_campaigns").select("brief")
       .eq("workspace_id", context.workspace.id).eq("product_id", input.productId)
       .eq("id", input.campaignId).maybeSingle() : null,
   ]);
@@ -245,7 +250,7 @@ export async function submitGeneration(
         400,
         "Choose one of the batch products in the photography studio.",
       );
-    const wallet = await readBrandWallet(context.workspace.id, context.user);
+    const wallet = await readMemberWallet(context.workspace.owner_id, context.role, context.user);
     if (wallet.plan !== "max")
       throw new PlatformError(
         402,
@@ -290,29 +295,44 @@ export async function submitGeneration(
         "The batch changed. Start a new batch to choose different products.",
       );
   }
-  const useSelection = video || input.model === "reframe";
+  const useSelection = video || input.model === "reframe" || isImageUtility(input.model);
   const sourceKind = input.model === "video-upscale" ? "clip" : useSelection ? "still" : "product";
-  const [source, model, garments, motion] = await Promise.all([
+  const [source, model, garments, motion, endFrame] = await Promise.all([
     garment ? reference(context, useSelection ? input.sourceAssetId : garment.asset_id, sourceKind) : null,
     input.modelAssetId ? reference(context, input.modelAssetId, "model") : null,
     input.model === "outfit" ? outfitReferences(context, input.outfitProductIds ?? []) : [],
     input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
+    input.endAssetId ? reference(context, input.endAssetId, "still") : null,
   ]);
   if (
-    useSelection && source && garment &&
-    ((source.id !== garment.asset_id && source.metadata?.productId !== garment.id) ||
-      (input.campaignId && source.metadata?.campaignId && source.metadata.campaignId !== input.campaignId))
+    useSelection && garment && [source, endFrame].some(frame => frame &&
+      ((frame.id !== garment.asset_id && frame.metadata?.productId !== garment.id) ||
+        (input.campaignId && frame.metadata?.campaignId && frame.metadata.campaignId !== input.campaignId)))
   )
     throw new PlatformError(
       400,
       "Choose an approved asset for this product and campaign.",
     );
+  let utilitySource: UtilitySource | undefined;
+  if (source && isImageUtility(input.model)) {
+    const original = await context.db.storage.from(BUCKET).download(source.path);
+    if (original.error || !original.data) throw databaseError();
+    if (original.data.size>utilityFileLimit) throw new PlatformError(400,"Choose an approved photo up to 12 MB.");
+    try {
+      utilitySource = await inspectUtilitySource(Buffer.from(await original.data.arrayBuffer()),input.model);
+    } catch {
+      throw new PlatformError(400, input.model==="image-upscale"
+        ? "Choose a readable, single-frame photo up to 1 megapixel for 2× upscaling."
+        : "Choose a readable, single-frame photo up to 4 megapixels for background removal.");
+    }
+  }
   const providerBody = providerInput(
     input,
     garment,
     source?.url,
     model?.url,
-    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url },
+    campaign?.data?.brief,
+    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url },
   );
   const reservationKey = input.batch
     ? "batch/" + input.batch.id + "/" + input.productId
@@ -323,6 +343,7 @@ export async function submitGeneration(
     title: garment?.name ?? input.modelTraits?.name,
     sourceId: source?.id ?? null,
     endpoint: models[input.model].endpoint,
+    ...(utilitySource && {utilitySource}),
   };
   const { job, fresh } = await reserveBrandJob({
     workspaceId: context.workspace.id,
@@ -457,7 +478,7 @@ export async function refreshGeneration(job: BrandJob) {
       });
     if (output.requestId && output.requestId !== requestId)
       throw new Error("Mismatched result.");
-    const file = await importFalMedia(output.data, video);
+    const file = await importFalMedia(output.data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
     const path =
       job.workspace_id +
       "/generated/" +

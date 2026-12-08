@@ -1,5 +1,7 @@
-import { assetUrl } from "./content";
+import { assetUrl, formats } from "./content";
+import { campaignPlacementCsv, campaignReviewPage, type ReviewFile } from "./campaign-review";
 import type { CampaignPackage } from "./campaign-package";
+import { recordCampaignExport } from "./record-campaign-export";
 
 function fileStem(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "campaign";
@@ -38,11 +40,13 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
 
   try {
     const manifest: Record<string, string> = {};
+    const review: ReviewFile[] = [];
     for (const asset of record.assets) {
       const path = mediaPath(asset);
       const media = await fetch(assetUrl(workspace, asset.id) + "&download=1", { cache: "no-store" });
       if (!media.ok || !media.body) throw new Error("Could not download " + asset.name + ". Please retry.");
       manifest[asset.id] = path;
+      if (asset.kind !== "logo") review.push({ path, name: asset.name });
       const file = new ZipPassThrough(path);
       zip.add(file);
       const reader = media.body.getReader();
@@ -60,15 +64,26 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
       }
     }
     const captions: string[] = [];
-    for (const { kind, design, revision } of record.designs) {
-      const folder = kind === "carousel" ? "carousel" : "image-ad";
-      const label = kind === "carousel" ? "Carousel" : "Image ad";
-      addFile(folder + "/design.json", strToU8(JSON.stringify({ revision, design }, null, 2)));
+    if (record.planner?.approvedAt) {
+      const plan = record.planner;
+      addFile("campaign-plan.json", strToU8(JSON.stringify(plan, null, 2)));
+      addFile("research-sources.json", strToU8(JSON.stringify(plan.evidence, null, 2)));
+      copy.push("Approved headlines", ...plan.creative.headlines, "Approved hooks", ...plan.creative.hooks, "Video concepts", ...plan.creative.video);
+      captions.push(...plan.creative.captions);
+    }
+    for (const { kind, design, revision, variant=1, label: variantLabel } of record.designs) {
+      const prefix = kind === "carousel" ? "carousel" : "image-ad";
+      const label = variantLabel || (kind === "carousel" ? "Carousel" : "Image ad");
+      const folder = variant===1 ? prefix : prefix+"-"+variant+"-"+fileStem(label);
+      addFile(folder + "/design.json", strToU8(JSON.stringify({ revision, variant, label, design }, null, 2)));
       copy.push(label, design.copy);
       for (const [index, card] of design.cards.entries()) {
         const png = await cardFile(design, index, workspace, "png");
-        addFile(folder + "/card-" + (index + 1) + ".png", new Uint8Array(await png.arrayBuffer()));
+        const path = folder + "/card-" + (index + 1) + ".png";
+        addFile(path, new Uint8Array(await png.arrayBuffer()));
         const caption = [card.title, card.caption, card.offer, card.cta].filter(Boolean).join("\n");
+        const [width, height] = formats[design.format];
+        review.push({ path, name: label + (kind === "carousel" ? " · " + (index + 1) : ""), placement: design.format, width, height, caption });
         captions.push(label + " · Card " + (index + 1) + "\n" + caption);
         copy.push(caption);
       }
@@ -79,10 +94,13 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
     addFile("advertising-copy.txt", strToU8(copy.filter(Boolean).join("\n\n")));
     addFile("campaign-brief.json", strToU8(JSON.stringify({ name: record.name, ...record.brief }, null, 2)));
     addFile("asset-files.json", strToU8(JSON.stringify(manifest, null, 2)));
+    addFile("index.html", strToU8(campaignReviewPage(record.name, review, record.planner?.creative.headlines ?? [], record.planner?.creative.captions ?? [])));
+    addFile("placements.csv", strToU8(campaignPlacementCsv(record.planner?.inputs.platforms ?? [record.brief.platform], review)));
     const current = await fetch(url, { cache: "no-store", headers: { "If-Match": tag } });
     if (!current.ok) throw new Error((await current.json()).error || "Campaign approval changed. Please retry.");
     zip.end();
     download(new Blob(parts, { type: "application/zip" }), fileStem(record.name) + "-campaign.zip");
+    await recordCampaignExport(workspace,campaign,tag);
   } finally {
     zip.terminate();
   }

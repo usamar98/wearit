@@ -1,6 +1,7 @@
 // Loaded only by the isolated Next test process. Only loopback traffic can leave this process.
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 const original = globalThis.fetch.bind(globalThis);
 const accepted = new Map();
 let sequence = 0;
@@ -28,11 +29,20 @@ globalThis.fetch = async (input, init) => {
       if (payload.prompt?.includes("Fixture lost acknowledgement"))
         throw new Error("Fixture connection closed after submission");
       const video = ["/image-to-video", "/reference-to-video", "/motion-control", "/upscale/video"].some(suffix => url.pathname.endsWith(suffix));
+      const utility = url.pathname.endsWith("/bria/background/remove") ? "cutout" : url.pathname.endsWith("/clarity-upscaler") ? "upscale" : null;
       const photo = ["/nano-banana/edit", "/nano-banana-2", "/nano-banana-2/edit", "/image-editing/reframe"].some(suffix => url.pathname.endsWith(suffix));
-      if (!video && !photo)
+      if (!video && !photo && !utility)
         throw new Error("Unexpected fixture model");
       const id = "fixture-" + randomUUID();
-      accepted.set(id, video);
+      if(utility) {
+        const source=new URL(payload.image_url);
+        if(source.hostname!=="127.0.0.1" || source.protocol!=="http:") throw Error("Fixture image must be a signed loopback resource.");
+        const originalFile=await original(source);
+        if(!originalFile.ok) throw Error("Fixture image unavailable.");
+        const bytes=Buffer.from(await originalFile.arrayBuffer());
+        const {width,height}=await sharp(bytes).metadata();
+        accepted.set(id,{utility,width,height});
+      } else accepted.set(id, video);
       return Response.json({ status: "IN_QUEUE", request_id: id });
     }
     const id = url.pathname.split("/requests/")[1]?.split("/")[0];
@@ -40,6 +50,7 @@ globalThis.fetch = async (input, init) => {
     if (url.pathname.endsWith("/status"))
       return Response.json({ status: "COMPLETED", request_id: id });
     const video = accepted.get(id);
+    if(typeof video==="object") return Response.json({image:{url:"https://fal.media/fixture/"+id+".png"}},{headers:{"x-fal-request-id":id}});
     return Response.json(
       video
         ? { video: { url: "https://fal.media/fixture/clip.mp4" } }
@@ -48,6 +59,13 @@ globalThis.fetch = async (input, init) => {
     );
   }
   if (url.hostname === "fal.media") {
+    if(url.pathname.endsWith(".png")){
+      const id=url.pathname.slice("/fixture/".length,-4), value=accepted.get(id);
+      if(!value?.utility)throw Error("Unregistered utility output.");
+      const scale=value.utility==="upscale"?2:1;
+      const frame=sharp({create:{width:value.width*scale,height:value.height*scale,channels:4,background:{r:22,g:44,b:66,alpha:value.utility==="cutout"?0.5:1}}});
+      return new Response(await frame.png().toBuffer(),{headers:{"content-type":"image/png"}});
+    }
     const film = url.pathname === "/fixture/clip.mp4";
     return new Response(
       await readFile(
@@ -57,6 +75,27 @@ globalThis.fetch = async (input, init) => {
       ),
       { headers: { "content-type": film ? "video/mp4" : "image/webp" } },
     );
+  }
+  if (url.hostname === "generativelanguage.googleapis.com" && url.pathname.endsWith("/models/fixture-model:generateContent") && method === "POST") {
+    const body = JSON.parse(init?.body || (input instanceof Request ? await input.clone().text() : "{}"));
+    const context = JSON.parse(body.contents[0].parts[0].text);
+    if (body.generationConfig?.responseJsonSchema?.properties?.photography && context.draft && context.product?.name) {
+      const providerText=body.contents[0].parts[0].text;
+      if (/\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b|https?:\/\/|\/api\/brands\/|\/storage\/v1\//i.test(providerText) ||
+          "asset_id" in context.product || "id" in context.product || "workspace" in context || "evidence" in context)
+        throw new Error("Internal IDs or source links reached the model");
+      if(context.product.name==="Trench coat" && (context.observedAd?.platform!=="meta" || context.observedAd?.format!=="IMAGE"))
+        throw new Error("The permitted creative observation was lost");
+      const creative={...context.draft,concept:"Fixture campaign concept for "+context.product.name};
+      return Response.json({candidates:[{content:{role:"model",parts:[{text:JSON.stringify(creative)}]},finishReason:"STOP"}]});
+    }
+    const catalog = context.catalog;
+    if (!catalog?.name || !body.generationConfig?.responseJsonSchema?.properties?.question)
+      throw new Error("Missing catalog or campaign treatment schema");
+    const plan = { angle: "detail", close: "portrait", lead: "materials", support: "details" };
+    return Response.json({ candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({
+      introduction: plan, detail: plan, question: plan,
+    }) }] }, finishReason: "STOP" }] });
   }
   if (
     url.hostname === "api.scrapecreators.com" &&

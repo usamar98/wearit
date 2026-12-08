@@ -1,6 +1,5 @@
 "use client";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -9,22 +8,23 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import {
   backdrops,
   compositions,
   lights,
   motions,
+  isAdvancedModel,
   photoStyles,
   ratios,
   reviewCategories,
-  isAdvancedModel,
   type GarmentReview,
   type StudioQuote,
   type PublicJob,
   type ModelKey,
   type StudioMode,
   type StudioBatch,
+  type ModelProfile,
 } from "@/lib/brands/fal-contract";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
@@ -35,6 +35,7 @@ import {
   getProfile,
 } from "./GenerationStudioExtras";
 import styles from "./GenerationStudio.module.css";
+import { getMotionPreset, motionRecommendation } from "@/lib/brands/motion-presets";
 
 type Props = {
   workspaceId: string;
@@ -47,6 +48,7 @@ type Props = {
   initialModelId?: string;
   initialStyle?: string;
   allowBatch?: boolean;
+  pricing?: Omit<History, "jobs">;
 };
 type History = {
   quotes: StudioQuote[];
@@ -61,23 +63,6 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     throw new Error(body.error || "Request unavailable. Please try again.");
   return body as T;
 }
-function dropdown(
-  label: string,
-  name: string,
-  options: readonly string[],
-  initial?: string,
-) {
-  return (
-    <label>
-      {label}
-      <select name={name} defaultValue={initial}>
-        {options.map((option) => (
-          <option key={option}>{option}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
 const statusText: Record<string, string> = {
   queued: "Queued",
   processing: "Processing",
@@ -85,6 +70,22 @@ const statusText: Record<string, string> = {
   failed: "Failed",
   requires_reconciliation: "Under review",
 };
+
+type ShotSettings = Omit<ModelProfile, "name">;
+const setups = [
+  { name: "Catalog flat lay", talent: "Garment only", settings: { style: "Catalog", background: "Warm ivory seamless", lighting: "Studio softbox", composition: "Flat lay", ratio: "1:1" } },
+  { name: "On-model lookbook", talent: "Synthetic adult model", settings: { style: "On-model", background: "Cool grey studio", lighting: "Soft daylight", composition: "Full-length portrait", ratio: "4:5" } },
+  { name: "Fabric detail", talent: "Garment only", settings: { style: "Product close-up", background: "Warm ivory seamless", lighting: "Window light", composition: "Detail crop", ratio: "4:5" } },
+  { name: "Campaign hero", talent: "Synthetic adult model", settings: { style: "Website hero", background: "Indoor daylight", lighting: "Window light", composition: "Full-length portrait", ratio: "16:9" } },
+] as const satisfies readonly { name: string; talent: string; settings: ShotSettings }[];
+
+function openingShot(style?: string): ShotSettings {
+  const preset = setups.find(setup => setup.settings.style === style && style !== "Catalog");
+  return preset?.settings ?? {
+    style: photoStyles.find(item => item === style) ?? "Catalog",
+    background: backdrops[0], lighting: lights[0], composition: compositions[0], ratio: "4:5",
+  };
+}
 
 export default function GenerationStudio({
   workspaceId,
@@ -97,6 +98,7 @@ export default function GenerationStudio({
   initialModelId,
   initialStyle,
   allowBatch = false,
+  pricing,
 }: Props) {
   const video = mode === "video";
   const router = useRouter();
@@ -104,14 +106,22 @@ export default function GenerationStudio({
     initialProductId || products[0]?.id || "",
   );
   const [source, setSource] = useState(initialSourceId || "");
+  const [motionName, setMotionName] = useState("Slow camera push-in");
+  const motion = getMotionPreset(motionName);
+  const suggestedMotion = motionRecommendation(motionName);
   const [modelKey, setModel] = useState<ModelKey>(
     video ? "video-standard" : "standard",
   );
-  const [talent, setTalent] = useState(initialModelId ? "My reference model" : "Garment only");
+  const [talent, setTalent] = useState<string>(
+    initialModelId ? "My reference model" : setups.find(setup => setup.settings.style === initialStyle)?.talent ?? "Garment only",
+  );
+  const [settings, setSettings] = useState<ShotSettings>(() =>
+    getProfile(assets.find(asset => asset.id === initialModelId)) ?? openingShot(initialStyle));
   const [referenceId, setReference] = useState(initialModelId ?? "");
   const [batch, setBatch] = useState<StudioBatch | null>(null);
   const [batchDone, setBatchDone] = useState<string[]>([]);
-  const [history, setHistory] = useState<History>({ quotes: [], jobs: [] });
+  const [history, setHistory] = useState<History>({ quotes: [], ...pricing, jobs: [] });
+  const historyVersion = useRef(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
@@ -134,10 +144,22 @@ export default function GenerationStudio({
         item.metadata?.syntheticModel === true &&
         getProfile(item)),
   );
-  const preferred =
-    !video && needsModel
-      ? getProfile(models.find((item) => item.id === referenceId))
-      : undefined;
+  const recommendedKey = video ? suggestedMotion.model
+    : needsModel && referenceId && (modelKey === "tryon" || settings.style === "On-model") ? "garment-transfer"
+    : !quote?.requiresModel && ["Product close-up", "Luxury editorial", "Website hero"].includes(settings.style) ? "editorial"
+    : undefined;
+  const recommended = history.quotes.find(item => item.enabled && item.key === recommendedKey && item.key !== modelKey);
+  function shotControl(label: string, field: keyof ShotSettings, options: readonly string[]) {
+    return (
+      <label>
+        {label}
+        <select name={field} value={settings[field]}
+          onChange={e => setSettings(current => ({ ...current, [field]: e.target.value }))}>
+          {options.map(option => <option key={option}>{option}</option>)}
+        </select>
+      </label>
+    );
+  }
   const batchChoices = batch
     ? products.filter(
         (item) =>
@@ -157,17 +179,20 @@ export default function GenerationStudio({
       workspace: workspaceId, ...(campaignId ? { campaign: campaignId } : {}),
     });
   async function reload() {
-    setHistory(await request<History>(listUrl));
+    const version = ++historyVersion.current;
+    const data = await request<History>(listUrl);
+    if (version === historyVersion.current) setHistory(data);
   }
   useEffect(() => {
     let alive = true;
     if (!workspaceId) return;
+    const version = ++historyVersion.current;
     request<History>(listUrl)
       .then((data) => {
-        if (alive) setHistory(data);
+        if (alive && version === historyVersion.current) setHistory(data);
       })
       .catch((e: Error) => {
-        if (alive) setError(e.message);
+        if (alive && version === historyVersion.current) setError(e.message);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -180,6 +205,7 @@ export default function GenerationStudio({
     (job) => job.state === "processing" || job.state === "queued",
   )?.id;
   const updateJob = useCallback((job: PublicJob) => {
+    historyVersion.current++;
     setHistory((old) => ({
       ...old,
       jobs: [job, ...old.jobs.filter((item) => item.id !== job.id)].sort(
@@ -231,6 +257,7 @@ export default function GenerationStudio({
       model: modelKey,
       quantity: 1,
       sourceAssetId: video ? sourceId : undefined,
+      endAssetId: modelKey === "video-pro" ? value("endAssetId") || undefined : undefined,
       modelAssetId: !video && needsModel ? value("modelAsset") : undefined,
       style: value("style") || undefined,
       background: value("background") || undefined,
@@ -238,6 +265,7 @@ export default function GenerationStudio({
       composition: value("composition") || undefined,
       ratio: value("ratio") || undefined,
       motion: value("motion") || undefined,
+      motionPrompt: video ? value("motionPrompt") || undefined : undefined,
       talent:
         !video && needsModel
           ? "My reference model"
@@ -348,6 +376,24 @@ export default function GenerationStudio({
               }}
             />
           )}
+          {!video && !quote?.requiresModel && (
+            <fieldset className={styles.presets}>
+              <legend>Shot setup</legend>
+              <div>
+                {setups.map(setup => (
+                  <button key={setup.name} type="button"
+                    aria-pressed={Object.entries(setup.settings).every(([field, value]) => settings[field as keyof ShotSettings] === value) &&
+                      (setup.talent === talent || (setup.talent === "Synthetic adult model" && talent === "My reference model"))}
+                    onClick={() => {
+                      setSettings(setup.settings);
+                      setTalent(setup.talent === "Synthetic adult model" && talent === "My reference model" ? talent : setup.talent);
+                    }}>
+                    {setup.name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className={styles.fields}>
             <label>
               Product
@@ -410,20 +456,31 @@ export default function GenerationStudio({
                     ))}
                   </select>
                 </label>
-                {dropdown("Camera movement", "motion", motions)}
+                {modelKey === "video-pro" && <label>Approved ending image
+                  <select name="endAssetId" key={sourceId} defaultValue="">
+                    <option value="">Let the motion determine the final frame</option>
+                    {stills.filter(item => item.id !== sourceId).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>}
+                <label>Camera movement
+                  <select name="motion" value={motionName} onChange={event => setMotionName(event.target.value)}>
+                    {motions.map(name => <option key={name}>{name}</option>)}
+                  </select>
+                </label>
+                <div className={styles.motionReference}>
+                  <Image src={motion.thumbnail} alt="" width={72} height={88} />
+                  <p><strong>Framing reference</strong><br />{motion.framing} · {suggestedMotion.ratio}<br />
+                    {history.quotes.find(item => item.key === suggestedMotion.model)?.label ?? "Image to video"} · 5 seconds</p>
+                </div>
+                <label>Motion direction
+                  <textarea key={motion.name} name="motionPrompt" defaultValue={motion.prompt} rows={4} maxLength={400} required />
+                </label>
               </>
             ) : (
               <>
                 {!quote?.requiresModel && (
-                  <Fragment key={referenceId}>
-                    {dropdown(
-                      "Photography style",
-                      "style",
-                      photoStyles,
-                      preferred?.style ||
-                        photoStyles.find((style) => style === initialStyle) ||
-                        "Catalog",
-                    )}
+                  <>
+                    {shotControl("Photography style", "style", photoStyles)}
                     <label>
                       Subject
                       <select
@@ -439,31 +496,11 @@ export default function GenerationStudio({
                         ))}
                       </select>
                     </label>
-                    {dropdown(
-                      "Background",
-                      "background",
-                      backdrops,
-                      preferred?.background,
-                    )}
-                    {dropdown(
-                      "Lighting",
-                      "lighting",
-                      lights,
-                      preferred?.lighting,
-                    )}
-                    {dropdown(
-                      "Composition",
-                      "composition",
-                      compositions,
-                      preferred?.composition,
-                    )}
-                    {dropdown(
-                      "Aspect ratio",
-                      "ratio",
-                      ratios,
-                      preferred?.ratio || "4:5",
-                    )}
-                  </Fragment>
+                    {shotControl("Background", "background", backdrops)}
+                    {shotControl("Lighting", "lighting", lights)}
+                    {shotControl("Composition", "composition", compositions)}
+                    {shotControl("Aspect ratio", "ratio", ratios)}
+                  </>
                 )}
                 {needsModel && (
                   <label>
@@ -472,7 +509,11 @@ export default function GenerationStudio({
                       name="modelAsset"
                       required
                       value={referenceId}
-                      onChange={(e) => setReference(e.target.value)}
+                      onChange={(e) => {
+                        setReference(e.target.value);
+                        const profile = getProfile(models.find(item => item.id === e.target.value));
+                        if (profile) setSettings(profile);
+                      }}
                     >
                       <option value="">Select a reference model</option>
                       {models.map((item) => (
@@ -491,6 +532,11 @@ export default function GenerationStudio({
               The film follows the starting image’s framing. Use a vertical
               image for 9:16.
             </p>
+          )}
+          {recommended && (
+            <button className={styles.choice} type="button" onClick={() => setModel(recommended.key)}>
+              Use {recommended.label} · ${recommended.estimatedUsd}
+            </button>
           )}
           <div className={styles.cost} aria-live="polite">
             {quote ? (

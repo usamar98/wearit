@@ -1,8 +1,11 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import type { BrandTool } from "@/lib/brands/marketing";
 import { trackGrowth } from "@/lib/growth/client";
 import styles from "./BrandResources.module.css";
+import { AdResizer } from "./AdResizer";
+const ProductPhotoCleanup=dynamic(()=>import("./ProductPhotoCleanup"));
 
 const checklist = [
   "Product name, SKU, price and offer dates match the listing",
@@ -12,12 +15,6 @@ const checklist = [
   "Destination links point to the correct product or collection",
   "Final output files and their approved revision are saved",
 ];
-const sizes = {
-  Portrait: [1080, 1350, "4:5"],
-  Square: [1080, 1080, "1:1"],
-  Vertical: [1080, 1920, "9:16"],
-  Landscape: [1920, 1080, "16:9"],
-} as const;
 const money = (v: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     v,
@@ -28,45 +25,14 @@ function numeric(data: FormData, key: string) {
 export function BrandResourceTool({ tool }: { tool: BrandTool }) {
   const [result, setResult] = useState(""),
     [checked, setChecked] = useState<number[]>([]),
-    [shape, setShape] = useState<keyof typeof sizes>("Portrait"),
     [copied, setCopied] = useState(false);
   function publish(text: string) {
     setResult(text);
     setCopied(false);
     trackGrowth("tool_result");
   }
-  if (tool === "aspect") {
-    const [w, h, ratio] = sizes[shape];
-    return (
-      <section className={styles.tool}>
-        <h2>Canvas size</h2>
-        <label>
-          Layout{" "}
-          <select
-            value={shape}
-            onChange={(e) => {
-              setShape(e.target.value as keyof typeof sizes);
-              trackGrowth("tool_result");
-            }}
-          >
-            {Object.keys(sizes).map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <div
-          className={styles.canvas}
-          style={{ aspectRatio: w + "/" + h, maxWidth: h > w ? 135 : 220 }}
-          aria-hidden="true"
-        >
-          {ratio}
-        </div>
-        <output>
-          {w} × {h} pixels · {ratio} aspect ratio
-        </output>
-      </section>
-    );
-  }
+  if (tool === "aspect") return <AdResizer />;
+  if (tool === "cleanup") return <ProductPhotoCleanup />;
   if (tool === "checklist")
     return (
       <section className={styles.tool}>

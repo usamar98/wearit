@@ -16,8 +16,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const paidHost =
-  /(^|\.)(dataforseo\.com|serpapi\.com|fal\.run|fashn\.ai|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com)$/i;
-const paidApi = /^\/api\/(shopping|try-on|styling|uploads)(\/|$)/;
+  /(^|\.)(dataforseo\.com|scrapecreators\.com|serpapi\.com|fal\.run|api\.fal\.ai|fashn\.ai|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com)$/i;
+const paidApi = /^\/api\/(shopping|try-on|styling|uploads|brands\/(?:demand|generate|planner|radar))(\/|$)/;
 const standalone =
   process.argv[1] &&
   fileURLToPath(import.meta.url) === resolve(process.argv[1]);

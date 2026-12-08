@@ -4,6 +4,24 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { schema, seedUsers, alice } from "./platform-fixture.mjs";
 
+test("only registered cutout jobs can publish private PNG assets, and every result starts unapproved",async()=>{
+  const db=new PGlite();
+  try{
+    await db.exec(schema+seedUsers);
+    const workspace=(await db.query("select brand_create_workspace($1,'Image utilities') id",[alice])).rows[0].id;
+    for(const operation of ["background-remove","image-upscale"]){
+      const id=randomUUID(),path=workspace+"/generated/"+id+"/result";
+      await db.query("insert into brand_jobs(id,workspace_id,user_id,request_key,operation,provider,kind,credits,estimate_micros,provider_request_id,state) values ($1,$2,$3,$4,$4,'fal','generation',1,18000,$4,'processing')",[id,workspace,alice,operation]);
+      await db.query("insert into brand_generation_imports(storage_path,job_id,workspace_id) values($1,$2,$3)",[path,id,workspace]);
+      const publish=mime=>db.query("select brand_publish_generation($1,$2,'Knit',$3,'{}')",[id,path,mime]);
+      const mime=operation==="background-remove"?"image/png":"image/jpeg";
+      await assert.rejects(publish(mime==="image/png"?"image/jpeg":"image/png"),/Unregistered generation output/);
+      await publish(mime); await publish(mime);
+      assert.deepEqual((await db.query("select approved,mime from brand_assets where id=$1",[id])).rows,[{approved:false,mime}]);
+    }
+  }finally{await db.close();}
+});
+
 test("private generation publication settles once and deletion survives delayed workers", async () => {
   const db = new PGlite();
   try {

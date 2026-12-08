@@ -8,6 +8,10 @@ import { brandMetadata, brandResourcePages } from "@/lib/brands/marketing";
 export const generateMetadata = () => brandMetadata("/brands");
 const faqs = [
   [
+    "How can a clothing brand use search demand to plan a campaign?",
+    "Choose a product keyword, country and language in Fashion Demand Radar. A saved DataForSEO report shows the available estimated searches by month. Select a measured term, add a saved ad reference, and edit the campaign concept, planned assets and budget before approving production.",
+  ],
+  [
     "Can I use the same approved photo in different ads?",
     "Yes. Use an approved photo in an image ad, a carousel or a five-second product video. An on-model photo can also become a ten-second talking ad with your script. Review the results and download approved assets together from Campaign Builder.",
   ],
@@ -45,9 +49,9 @@ export default function Brands() {
             Your product. Your brand. <em>An entire campaign.</em>
           </h1>
           <p>
-            The WearBrief Campaign Builder turns one garment photo into
-            on-model photography, editable ads, carousels and five-second videos.
-            Choose an approved photo and keep its campaign assets together.
+            Plan your launch with search demand and real ad references. Turn one garment photo
+            into on-model photography, editable ads, carousels and short video,
+            then download the approved campaign in one ZIP.
           </p>
           <div className="brand-toolbar">
             <Link className="brand-primary" href="/brands/campaigns">
@@ -176,25 +180,28 @@ export default function Brands() {
             {[
               [
                 "Research the market",
-                "Search real advertisements in AdRadar. Save a reference and separate source observations from possible creative experiments.",
-                "intelligence/ads",
+                "Check how often shoppers search for a product in your market. Compare the same keyword across countries and save the observation that informs your campaign.",
+                "intelligence/demand",
+                "Open Demand Radar",
               ],
               [
                 "Set the direction",
-                "Select your garment, audience, objective and placement. Apply your brand logo, typography, colors and verified offer.",
-                "brand-kit",
+                "Combine the measured search and a saved AdRadar reference with your own product, audience and offer. Review the creative brief and estimated credits.",
+                "campaigns/planner",
+                "Open Campaign Planner",
               ],
               [
                 "Approve and export",
-                "Compare photography with the garment, edit your headline on the canvas and export the approved campaign for your channels.",
-                "demo",
+                "Compare each shot with your garment. Reuse the approved photo in named ads, carousel slides and a video, then export the files and copy together.",
+                "campaigns",
+                "Open Campaign Builder",
               ],
-            ].map(([t, d, p]) => (
+            ].map(([t, d, p, action]) => (
               <article key={t}>
                 <h3>{t}</h3>
                 <p>{d}</p>
                 <Link href={"/brands/" + p}>
-                  Explore <ArrowUpRight size={15} />
+                  {action} <ArrowUpRight size={15} />
                 </Link>
               </article>
             ))}

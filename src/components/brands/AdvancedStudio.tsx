@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import { ratios, reframeRatios } from "@/lib/brands/fal-contract";
@@ -11,6 +11,7 @@ import { getProfile } from "./GenerationStudioExtras";
 import { useAdvancedStudioJobs, type StudioPricing } from "./useAdvancedStudioJobs";
 import { AdScript, ModelTraits, MotionReferenceUpload, OutfitProducts, type StudioProduct } from "./AdvancedStudioFields";
 import { AdvancedStudioResults } from "./AdvancedStudioResults";
+import { AdResizer } from "./AdResizer";
 import base from "./GenerationStudio.module.css";
 import styles from "./advanced-studio.module.css";
 
@@ -31,6 +32,8 @@ const guide = {
   "brand-model": "Design an adult synthetic model for your brand. Approve the portrait to reuse it across shoots.",
   outfit: "Dress one model in pieces from your product library.",
   reframe: "Extend the scene around an approved product photo to fit a new placement.",
+  "background-remove": "Isolate your garment from an approved photo up to 4 megapixels. Review the edges, then download the transparent PNG.",
+  "image-upscale": "Double the width and height of an approved photo up to 1 megapixel. Review fine details such as stitching and logos before approving.",
   "motion-transfer": "Apply movement from a short reference video to an approved on-model photo.",
   "video-upscale": "Enhance an approved product video up to 10 seconds long.",
 };
@@ -136,6 +139,10 @@ function AdvancedStudioForm({ workspaceId, products, assets, tool, initialProduc
           })}>{item.label}</Link>;
         })}
       </nav>}
+      {isMedia && <details className={base.panel}>
+        <summary>Crop, resize or compress a campaign photo</summary>
+        <AdResizer library={stills.map(asset => ({ name: asset.name, url: assetUrl(workspaceId, asset.id) + "&download=1" }))} />
+      </details>}
       <div className={base.studio}>
         <div>
           <form className={base.panel} onSubmit={submit} onChange={() => studio.selectJob("")}>
@@ -180,7 +187,7 @@ function AdvancedStudioForm({ workspaceId, products, assets, tool, initialProduc
               <div className={base.cost} aria-live="polite">
                 <strong>{quoteAvailable ? studio.history.complimentary ? "Complimentary generation" : `${quote.credits} generation credits`
                   : studio.loading ? "Loading quote…" : "Quote unavailable"}</strong>
-                {quoteAvailable && <span>{key === "motion-transfer" || key === "video-upscale" ? "Maximum provider estimate" : "Estimated provider cost"} · {money.format(quote.estimatedUsd)}</span>}
+                {quoteAvailable && <span>{key === "motion-transfer" || key === "video-upscale" || key === "image-upscale" ? "Maximum provider estimate" : "Estimated provider cost"} · {money.format(quote.estimatedUsd)}</span>}
                 {!quote?.enabled && quote?.reason && <span>{quote.reason}</span>}
               </div>
               {!!quote?.enabled && <div className={base.checks} key={[key, productId, source, motionId, extras.join(), quote.credits, quote.estimatedUsd].join("/")}>

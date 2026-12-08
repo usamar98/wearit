@@ -113,6 +113,7 @@ function Transformations() {
   return (
     <section
       id="transformations"
+      tabIndex={-1}
       className={styles.transformations}
       aria-labelledby="home-transform-title"
     >

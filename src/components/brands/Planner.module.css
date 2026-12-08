@@ -1,0 +1,167 @@
+.panel {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 950px;
+  min-width: 0;
+}
+.panel section,
+.block {
+  border: 1px solid #d9d8d4;
+  border-radius: 14px;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  background: #fff;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.panel h2,
+.panel h3,
+.panel p,
+.panel dl,
+.panel figure {
+  margin: 0;
+}
+.panel h2 {
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+.panel h3 {
+  font-weight: 650;
+  font-size: 1.08rem;
+}
+.panel p,
+.panel small {
+  line-height: 1.5;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 1rem;
+}
+.panel label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.panel input:not([type="checkbox"]),
+.panel select,
+.panel textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #aaa9a4;
+  border-radius: 5px;
+  background: white;
+  color: #181818;
+  font: inherit;
+  padding: 0.62rem 0.7rem;
+}
+.panel textarea {
+  resize: vertical;
+  min-height: 5.3rem;
+  line-height: 1.5;
+}
+.panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.panel legend {
+  font-size: 0.88rem;
+  font-weight: 650;
+  margin-bottom: 0.4rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.panel .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 500;
+}
+.panel input[type="checkbox"] {
+  accent-color: #171717;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.note {
+  font-size: 0.9rem;
+  color: #55544f;
+}
+.notice {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid #222;
+  background: #f6f5f2;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.8rem;
+}
+.list {
+  display: grid;
+  gap: 0.55rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.list li {
+  border-top: 1px solid #e0dfdb;
+  padding: 0.6rem 0;
+}
+.list strong {
+  display: block;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.panel th,
+.panel td {
+  text-align: left;
+  padding: 0.6rem;
+  border-bottom: 1px solid #deddd9;
+  vertical-align: top;
+}
+.panel th {
+  font-weight: 650;
+}
+.panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.panel details[open] > summary {
+  margin-bottom: 0.7rem;
+}
+.preview {
+  width: 72px;
+  height: 84px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #f6f5f2;
+}
+.secondary {
+  color: #292824;
+  font-size: 0.87rem;
+}
+.panel a {
+  text-underline-offset: 3px;
+}
+.metric {
+  font-size: 1.35rem;
+  font-weight: 650;
+}
+.panel :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #444;
+  outline-offset: 3px;
+}

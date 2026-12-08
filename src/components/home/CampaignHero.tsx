@@ -254,9 +254,9 @@ export default function CampaignHero() {
     <section className={styles.hero} aria-labelledby="studio-home-title">
       <div className={styles.stage}>
         <div className={styles.copy}>
-          <p className={styles.kicker}>WearBrief for fashion brands</p>
+          <p className={styles.kicker}>The AI creative and intelligence platform for fashion brands</p>
           <h1 id="studio-home-title"><span>A fashion campaign</span> <em>from one photo.</em></h1>
-          <p className={styles.deck}>Explore real ad references, try a garment on a model, and turn your photos into ads and short films.</p>
+          <p className={styles.deck}>Research what shoppers search for and how brands advertise. Turn one garment photo into on-model photography, editable ads and short films.</p>
           <div className={styles.actions}>
             <Link className={styles.primary} href="/brands/campaigns" prefetch={false}>Create Your Campaign <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className={styles.secondary} href="/adradar" prefetch={false}>Explore AdRadar <ArrowUpRight size={16} aria-hidden="true" /></Link>

@@ -13,7 +13,7 @@ import {
   formats,
   assetUrl,
 } from "../src/lib/brands/content";
-import { campaignCopy, copyDirection } from "../src/lib/brands/copy";
+import { campaignCopy, copyDirection, copyOptions } from "../src/lib/brands/copy";
 
 const product = {
   ...productSchema.parse({
@@ -24,7 +24,8 @@ const product = {
   id: "a2b53b84-0b45-4a50-b311-30025195a11f",
 };
 test("Every campaign template supports the five export sizes and keeps real merchant text editable", () => {
-  assert.equal(new Set(templates.map((t) => t[0])).size, 18);
+  assert.equal(new Set(templates.map((t) => t[0])).size, templates.length);
+  assert.ok(templates.length >= 23);
   const design = firstDesign(
     { ...defaultKit, name: "Test atelier" },
     product,
@@ -94,4 +95,37 @@ test("a photo handoff seeds each carousel card and keeps existing editorial choi
   assert.notEqual(original.cards[0].photo, chosen);
   assert.equal(designFromPhoto(updated, chosen), updated);
   assert.equal(designFromPhoto(original), original);
+});
+
+test("a new campaign chooses a layout for the garment and storyboards one approved photo", () => {
+  const brief = { ...defaultBrief, offer: "Holiday edit", cta: "View this blazer" };
+  const coat = { ...product, name: "Atlas blazer", colors: "Navy", details: "Notch lapel", asset_id: product.id };
+  const draft = firstDesign(defaultKit, coat, brief);
+  assert.equal(templates[draft.template][0], "Tailoring notes");
+  const sport = firstDesign(defaultKit, { ...coat, name: "Training jacket" }, brief);
+  assert.equal(templates[sport.template][0], "Track club");
+  assert.equal(sport.background, defaultKit.primary);
+  const story = carouselDesign(draft, coat);
+  assert.ok(designSchema.safeParse(story).success);
+  assert.equal(new Set(story.cards.map(card => card.title)).size, 3);
+  assert.ok(story.cards.every(card => card.photo === coat.asset_id));
+  assert.deepEqual([story.cards[1].caption, story.cards[1].cta, story.cards[1].zoom], ["Notch lapel", "", 1.5]);
+  assert.equal(story.cards[2].title, brief.offer);
+  assert.equal(story.cards[2].cta, brief.cta);
+  assert.equal(carouselDesign(story, coat), story);
+});
+
+test("the three copy treatments preserve merchant facts, CTA and offer even with a long description", () => {
+  const item = { ...product, name: "The Rib Cardigan", description: "Long catalog text. ".repeat(70), details: "Corozo buttons" };
+  const plan = { angle: "detail", close: "portrait", lead: "details", support: "materials" } as const;
+  const brief = { ...defaultBrief, price: "$75", offer: "Holiday edit", cta: "Explore the cardigan" };
+  const options = copyOptions(item, brief, { introduction: plan, detail: plan, question: plan });
+  assert.equal(new Set(options.map(option => option.title)).size, 3);
+  assert.equal(options[2].title, "How would you style The Rib Cardigan?");
+  for (const option of options) {
+    assert.match(option.caption, /Corozo buttons · Cotton/);
+    assert.match(option.copy, /\$75 · Holiday edit\s+Explore the cardigan$/);
+    assert.ok(option.copy.length <= 1400);
+    assert.match(option.script, /4–5s/);
+  }
 });

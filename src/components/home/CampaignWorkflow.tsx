@@ -57,9 +57,18 @@ export default function CampaignWorkflow() {
             </li>
           ))}
         </ol>
-        <Link href="/brands/campaigns" prefetch={false} className={styles.action}>
-          Open Campaign Builder <ArrowRight size={16} aria-hidden="true" />
-        </Link>
+        <div className={styles.handoff}>
+          <div>
+            <h3>Plan the linen edit for your market</h3>
+            <p>Look up “linen blazer” in <Link href="/brands/intelligence/demand" prefetch={false}>Fashion Demand Radar</Link>.
+              Save an ad reference in <Link href="/brands/intelligence/ads" prefetch={false}>AdRadar</Link> and build a brief for your own blazer.
+              Your approved shot can anchor the carousel cover, a fit-detail ad and a short film in one campaign download.</p>
+          </div>
+          <div className={styles.workflowLinks}>
+            <Link href="/brands/campaigns/planner" prefetch={false} className={styles.action}>Plan a campaign <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link href="/brands/campaigns" prefetch={false}>Open Campaign Builder</Link>
+          </div>
+        </div>
       </div>
     </section>
   );

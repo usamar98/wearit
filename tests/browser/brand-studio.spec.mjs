@@ -84,11 +84,112 @@ async function refreshResult(page) {
     page.getByRole("button", { name: "Approve for publication" }),
   ).toBeVisible();
 }
+
+test("private cutouts and photo upscales reserve credits, require approval and download verified pixels",async({page})=>{
+  test.setTimeout(120000);
+  const fixture=await startMerchantFixture({mockProviders:true});
+  try {
+    const workspace=await merchant(page,fixture), campaign=randomUUID();
+    const product=(await fixture.db.query("select * from brand_products where workspace_id=$1",[workspace])).rows[0];
+    const create=await page.request.post(fixture.origin+"/api/brands/workspace",{data:{action:"campaign",workspace,id:campaign,product:product.id,name:"Utility test",brief:defaultBrief}});
+    expect(create.ok()).toBeTruthy();
+    for(const [tool,action,link,mime,credits] of [
+      ["background-remove","Remove background","Download transparent PNG","image/png",1],
+      ["image-upscale","Upscale photo","Download photo","image/jpeg",3],
+    ]){
+      const params=new URLSearchParams({workspace,campaign,product:product.id,source:product.asset_id,tool});
+      await page.goto(fixture.origin+"/brands/studio/media-tools?"+params);
+      await expect(page.getByLabel("Approved starting photo")).toHaveValue(product.asset_id);
+      await page.getByRole("checkbox",{name:/I have permission to send/}).check();
+      await page.getByRole("checkbox",{name:/Generate one output using/}).check();
+      await page.getByRole("button",{name:action,exact:true}).click();
+      await refreshResult(page);
+      const job=(await fixture.db.query("select id,credits,payload,result from brand_jobs where workspace_id=$1 and operation=$2",[workspace,tool])).rows[0];
+      expect(job.credits).toBe(credits);
+      expect(job.payload.campaignId).toBe(campaign);
+      expect(job.payload.sourceId).toBe(product.asset_id);
+      const assetUrl=fixture.origin+"/api/brands/assets/"+job.result.assetId+"?workspace="+workspace+"&download=1";
+      expect((await page.request.get(assetUrl)).status()).toBe(409);
+      await page.getByRole("button",{name:"Approve for publication",exact:true}).click();
+      await expect(page.getByRole("link",{name:link,exact:true})).toBeVisible();
+      const file=await page.request.get(assetUrl);
+      expect(file.headers()["content-type"]).toContain(mime);
+      const result=sharp(await file.body());
+      const meta=await result.metadata();
+      if(tool==="background-remove"){
+        expect(meta.hasAlpha).toBe(true);
+        const alpha=await result.extractChannel("alpha").raw().toBuffer();
+        expect(alpha.some(v=>v<255)).toBeTruthy();
+      } else {
+        expect(meta.width).toBe(job.payload.utilitySource.width*2);
+        expect(meta.height).toBe(job.payload.utilitySource.height*2);
+      }
+    }
+    const output=await page.request.get(fixture.origin+"/api/brands/campaign-package?"+new URLSearchParams({workspace,campaign}));
+    expect((await output.json()).assets.map(a=>a.mime)).toContain("image/png");
+    const oversized=await page.request.post(fixture.origin+"/api/brands/assets?workspace="+workspace,{multipart:{
+      kind:"product",name:"Oversized source",permission:"yes",file:{name:"large.png",mimeType:"image/png",
+        buffer:await sharp({create:{width:1200,height:1000,channels:3,background:"white"}}).png().toBuffer()},
+    }});
+    expect(oversized.status()).toBe(201);
+    const sourceAssetId=(await oversized.json()).id, productId=randomUUID();
+    const added=await page.request.post(fixture.origin+"/api/brands/workspace",{data:{action:"product",workspace,id:productId,data:{name:"Oversized source",asset_id:sourceAssetId}}});
+    expect(added.ok()).toBeTruthy();
+    const refused=await page.request.post(fixture.origin+"/api/brands/generate",{data:{workspaceId:workspace,requestKey:randomUUID(),productId,sourceAssetId,
+      model:"image-upscale",rightsConfirmed:true,confirmCredits:3,confirmUsd:0.12}});
+    expect(refused.status()).toBe(400);
+    expect((await refused.json()).error).toMatch(/1 megapixel/);
+    expect((await fixture.db.query("select count(*)::int n from brand_jobs where workspace_id=$1",[workspace])).rows[0].n).toBe(2);
+    expect(fixture.errors).toEqual([]);
+  }finally{await fixture.close();}
+});
+
+test("named campaign design variants reopen independently and download together", async ({page})=>{
+  test.setTimeout(90000);
+  const fixture=await startMerchantFixture();
+  try {
+    const workspace=await merchant(page,fixture), campaign=randomUUID();
+    const product=(await fixture.db.query("select * from brand_products where workspace_id=$1",[workspace])).rows[0];
+    const api=fixture.origin+"/api/brands/workspace";
+    expect((await page.request.post(api,{data:{action:"campaign",workspace,id:campaign,product:product.id,name:"Knitwear drop",brief:defaultBrief}})).ok()).toBeTruthy();
+    const primary=firstDesign(defaultKit,product,defaultBrief);
+    expect((await page.request.post(api,{data:{action:"design",workspace,id:campaign,revision:0,approved:true,design:primary}})).ok()).toBeTruthy();
+    const overview=fixture.origin+"/brands/campaigns?"+new URLSearchParams({workspace,campaign});
+    for(const [kind,label] of [["image ad","Fabric detail"],["carousel","Three looks"]]){
+      await page.goto(overview);
+      await page.getByRole("link",{name:"Add "+kind+" variation",exact:true}).click();
+      await expect(page).toHaveURL(/variant=2/);
+      await page.getByLabel("Variation name").fill(label);
+      await page.getByRole("button",{name:"Approve design",exact:true}).click();
+      await expect(page.getByRole("button",{name:"Approved",exact:true})).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel("Variation name")).toHaveValue(label);
+      await expect(page.getByRole("button",{name:"Approved",exact:true})).toBeVisible();
+    }
+    await page.goto(overview);
+    await expect(page.getByRole("link",{name:"Fabric detail",exact:true})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Three looks",exact:true})).toBeVisible();
+    const pending=page.waitForEvent("download");
+    await page.getByRole("button",{name:"Download campaign ZIP",exact:true}).click();
+    const zip=unzipSync(await readFile(await (await pending).path()));
+    const review = strFromU8(zip["index.html"]), placements = strFromU8(zip["placements.csv"]);
+    for(const [folder,variant,count] of [["image-ad",1,1],["image-ad-2-Fabric-detail",2,1],["carousel-2-Three-looks",2,3]]){
+      const record=JSON.parse(strFromU8(zip[folder+"/design.json"]));
+      expect(record.variant).toBe(variant);
+      expect(review).toContain(folder+"/card-1.png");
+      expect(placements).toContain(folder+"/card-1.png");
+      expect(record.design.cards).toHaveLength(count);
+      for(let i=1;i<=count;i++) expect(zip[folder+"/card-"+i+".png"].length).toBeGreaterThan(100);
+    }
+    expect(fixture.errors).toEqual([]);
+  } finally {await fixture.close();}
+});
+
 test("direct Carousel ads keeps the existing image safe until format storage is available", async ({ page }) => {
   test.setTimeout(90000);
   const migration = await readFile("supabase/migrations/20261207230330_brand_campaign_packages.sql", "utf8");
   expect(schema).toContain(migration);
-  const fixture = await startMerchantFixture({ schemaSql: schema.replace(migration, "") });
+  const fixture = await startMerchantFixture({ schemaSql: schema.slice(0, schema.indexOf(migration)) });
   try {
     const workspace = await merchant(page, fixture);
     const product = (await fixture.db.query("select * from brand_products where workspace_id=$1", [workspace])).rows[0];
@@ -105,6 +206,19 @@ test("direct Carousel ads keeps the existing image safe until format storage is 
     expect(newDraft.design.cards).toHaveLength(3);
     await page.reload();
     await expect(page.getByText(/Card 1 of 3/)).toBeVisible();
+
+    const template = page.getByRole("combobox", { name: /^Template\b/ });
+    const before = await template.inputValue();
+    await page.getByRole("button", { name: "Compare layouts", exact: true }).click();
+    const comparison = page.getByRole("region", { name: "Layout comparison" });
+    await expect(comparison.locator("canvas:visible")).toHaveCount(3);
+    await comparison.getByRole("button").nth(1).click();
+    await expect(template).not.toHaveValue(before);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(template).toHaveValue(before);
+    const storyboard = page.getByRole("navigation", { name: "Carousel storyboard" });
+    await storyboard.getByRole("button").nth(1).click();
+    await expect(page.getByText(/Card 2 of 3/)).toBeVisible();
 
     const campaign = randomUUID();
     const image = firstDesign(defaultKit, product, defaultBrief);
@@ -167,9 +281,46 @@ test("direct Carousel ads keeps the existing image safe until format storage is 
   }
 });
 
+test("a photo handoff that finishes late respects a newer sidebar selection", async ({ page, isMobile }) => {
+  const fixture = await startMerchantFixture();
+  const finishSave = Promise.withResolvers();
+  const finishSettings = Promise.withResolvers();
+  try {
+    const workspace = await merchant(page, fixture);
+    await page.route(url => url.pathname === "/brands/settings", async route => {
+      if (route.request().headers().rsc === "1") await finishSettings.promise;
+      await route.continue();
+    });
+    await page.goto(fixture.origin + "/brands/assets?workspace=" + workspace);
+    await page.route("**/api/brands/workspace", async route => {
+      const response = await route.fetch();
+      await finishSave.promise;
+      await route.fulfill({ response });
+    }, { times: 1 });
+    await page.getByRole("button", { name: "Create image ad", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Preparing campaign…" })).toBeDisabled();
+    if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
+    await page.getByRole("navigation", { name: "Business workspace" }).getByRole("link", { name: "Settings", exact: true }).click();
+    const pending = page.getByRole("status", { name: "Opening Settings" });
+    await expect(pending).toBeVisible();
+    finishSave.resolve();
+    // Let the old form process its successful save while the new destination is still waiting.
+    await expect(page.locator("button").filter({ hasText: /^Create image ad$/ })).toBeEnabled();
+    await expect(pending).toBeVisible();
+    finishSettings.resolve();
+    await expect(page).toHaveURL(fixture.origin + "/brands/settings?workspace=" + workspace);
+    await expect(page.getByRole("heading", { name: "Your workspaces" })).toBeVisible();
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    finishSave.resolve();
+    finishSettings.resolve();
+    await fixture.close();
+  }
+});
+
 test("one approved photograph becomes an image ad, carousel and film in one campaign ZIP", async ({ page }) => {
   test.setTimeout(150000);
-  const fixture = await startMerchantFixture({ mockProviders: true });
+  const fixture = await startMerchantFixture({ mockProviders: true, mockCopy: true });
   try {
     const workspace = await merchant(page, fixture);
     await page.goto(fixture.origin + "/brands/studio/photography?workspace=" + workspace);
@@ -177,7 +328,23 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     await page.getByRole("button", { name: "Generate photograph" }).click();
     await refreshResult(page);
     await page.getByRole("button", { name: "Approve for publication" }).click();
-    await page.getByRole("button", { name: "Create image ad", exact: true }).click();
+    const handoff = page.getByRole("button", { name: "Create image ad", exact: true });
+    const releaseSave = Promise.withResolvers();
+    await page.route("**/api/brands/workspace", async route => {
+      if (route.request().postDataJSON()?.action !== "campaignFromPhoto") return route.fallback();
+      await releaseSave.promise;
+      await route.fulfill({ status: 503, json: { error: "Campaign save is temporarily unavailable." } });
+    }, { times: 1 });
+    await handoff.click();
+    try {
+      await expect(page.getByRole("button", { name: "Preparing campaign…" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Build carousel" })).toBeDisabled();
+      await expect(page).toHaveURL(/\/studio\/photography\?/);
+    } finally {
+      releaseSave.resolve();
+    }
+    await expect(page.getByRole("alert").filter({ hasText: "Campaign save is temporarily unavailable." })).toBeVisible();
+    await handoff.click();
     await expect(page).toHaveURL(/\/brands\/studio\/image-ads\?/);
     const params = new URL(page.url()).searchParams;
     const campaign = params.get("campaign");
@@ -186,6 +353,13 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     expect(approved.rows).toEqual([{ id: photo }]);
     expect(campaign).toBeTruthy();
     const overview = fixture.origin + "/brands/campaigns?" + new URLSearchParams({ workspace, campaign });
+
+    await page.getByText("Campaign copy and video script", { exact: true }).click();
+    await page.getByRole("button", { name: /Suggest campaign copy/ }).click();
+    await expect(page.getByRole("button", { name: "Use product introduction" })).toBeVisible();
+    await page.getByRole("button", { name: "Use styling question" }).click();
+    await expect(page.getByRole("img", { name: "Advertisement preview for How would you style the Velvet evening dress?" })).toBeVisible();
+    expect((await fixture.db.query("select state,credits from brand_jobs where operation='campaign.copy'")).rows).toEqual([{state:"completed",credits:1}]);
 
     async function approveDesign() {
       await page.getByRole("button", { name: "Approve design" }).click();
@@ -203,14 +377,16 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     await page.goto(overview);
     await approvedPhoto.getByRole("link", { name: "Animate for 5 seconds", exact: true }).click();
     await expect(page.getByLabel("Approved starting image")).toHaveValue(photo);
+    await page.getByLabel("Camera movement").selectOption("Fabric movement");
+    await page.getByLabel("Motion direction").fill("Let the velvet hem settle in place.");
     await page.getByLabel(/I have permission to send/).check();
     await page.getByRole("checkbox", { name: /Generate one five-second video/ }).check();
     await page.getByRole("button", { name: "Generate film" }).click();
     await refreshResult(page);
     await page.getByRole("button", { name: "Approve for publication" }).click();
     await expect(page.getByRole("link", { name: "Download MP4" })).toBeVisible();
-    const film = await fixture.db.query("select payload->>'sourceId' as source, payload->>'campaignId' as campaign from brand_jobs where operation='product-video'");
-    expect(film.rows).toEqual([{ source: photo, campaign }]);
+    const film = await fixture.db.query("select payload->>'sourceId' as source, payload->>'campaignId' as campaign, payload->>'motionPrompt' as direction from brand_jobs where operation='product-video'");
+    expect(film.rows).toEqual([{ source: photo, campaign, direction: "Let the velvet hem settle in place." }]);
     await page.goto(overview);
     const downloading = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download campaign ZIP" }).click();
@@ -336,6 +512,16 @@ test("photography and video run through persistent queues, fidelity review, appr
     const goto = (path) =>
       page.goto(f.origin + "/brands/studio/" + path + "?workspace=" + w);
     await goto("photography");
+    await page.getByRole("button", { name: "Fabric detail" }).click();
+    await expect(page.getByLabel("Photography style")).toHaveValue("Product close-up");
+    await expect(page.getByLabel("Composition")).toHaveValue("Detail crop");
+    await expect(page.getByLabel("Lighting")).toHaveValue("Window light");
+    await page.getByRole("button", { name: /Use Nano Banana Pro/ }).click();
+    await expect(page.getByLabel("Generation model")).toHaveValue("editorial");
+    await expect(page.getByText(/Estimated provider cost/)).toContainText("$0.15");
+    await expect(page.getByLabel(/confirm the premium model/)).not.toBeChecked();
+    await page.getByRole("button", { name: "On-model lookbook" }).click();
+    await expect(page.getByRole("combobox", { name: "Subject", exact: true })).toHaveValue("Synthetic adult model");
     await page.getByLabel("Generation model").selectOption("standard");
     await expect(
       page.getByText("Workspace balance · 350 generation credits"),

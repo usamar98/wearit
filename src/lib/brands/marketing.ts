@@ -5,6 +5,7 @@ import { brand, businessBrand } from "@/lib/site";
 export type BrandTool =
   | "brief"
   | "aspect"
+  | "cleanup"
   | "checklist"
   | "photography"
   | "budget";
@@ -275,6 +276,23 @@ const industries: Entry[] = [
 ];
 const toolEntries: [BrandTool, Entry][] = [
   [
+    "cleanup",
+    [
+      "product-photo-cleanup",
+      "Free product photo background remover for clothing",
+      "Remove a plain backdrop from a garment photo in your browser. Preview transparent edges, adjust the color tolerance and download a PNG at the original size or 2×.",
+      "Prepare a clean garment cutout",
+      [
+        "Start with a flat lay or ghost-mannequin photo against a plain wall or sweep. Leave some empty backdrop along the outer edges so the tool can sample its color.",
+        "Compare the original with the checkerboard preview. Reduce tolerance if a pale sleeve disappears, or raise it to clear a shadow that connects to the outer backdrop.",
+        "Download the transparent PNG and place it on a contrasting canvas. Check the collar, cuffs and hem at full size before using it in an ad.",
+      ],
+      "A dark jacket photographed against a warm-gray sweep is a good starting point. The tool clears matching pixels connected to the border. An enclosed patch between a sleeve and the body remains intact for review.",
+      "tools/ad-aspect-ratio-guide",
+      "/studio-scroll/jacket-ghost.webp",
+    ],
+  ],
+  [
     "brief",
     [
       "fashion-advertising-brief",
@@ -295,8 +313,8 @@ const toolEntries: [BrandTool, Entry][] = [
     "aspect",
     [
       "ad-aspect-ratio-guide",
-      "Advertising aspect ratio guide",
-      "Choose a working canvas for portrait, square, landscape or vertical fashion creative and check the matching pixel dimensions.",
+      "Free fashion ad resizer and aspect ratio guide",
+      "Resize a product photo for feed ads, stories or landscape placements. Preview the crop and download a full-size PNG or JPEG in your browser.",
       "Choose a starting canvas",
       [
         "Pick a layout and read its dimensions and aspect ratio.",
@@ -304,7 +322,7 @@ const toolEntries: [BrandTool, Entry][] = [
         "Use the current placement preview in the publishing account to check cropping and interface overlays.",
       ],
       "A 1080 by 1350 portrait design and a 1080 by 1920 vertical design need different product placement even when both start from the same photograph.",
-      "instagram-ad-generator",
+      "tools/product-photo-cleanup",
       "winter-wedding",
     ],
   ],
@@ -377,7 +395,7 @@ function resource(
     steps,
     example,
     related: "/brands/" + related,
-    image: "/editorial/" + image + ".webp",
+    image: image.startsWith("/") ? image : "/editorial/" + image + ".webp",
     tool,
   };
 }

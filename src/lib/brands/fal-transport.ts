@@ -2,14 +2,17 @@ import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
 import { z } from "zod";
 import { hasMp4Brand, inspectStudioVideo } from "./video-media";
+import type { ImageUtility } from "./fal-contract";
+import type { UtilitySource } from "./image-utility";
 
 const mediaFile = z.object({ url: z.url() });
 const imageResult = z.object({ images: z.array(mediaFile).length(1) });
 const videoResult = z.object({ video: mediaFile });
-export function outputLocation(data: unknown, video: boolean) {
+const singleImage = z.object({image:mediaFile});
+export function outputLocation(data: unknown, video: boolean, utility?: ImageUtility) {
   const raw = video
     ? videoResult.parse(data).video.url
-    : imageResult.parse(data).images[0].url;
+    : utility ? singleImage.parse(data).image.url : imageResult.parse(data).images[0].url;
   const url = new URL(raw);
   if (
     url.protocol !== "https:" ||
@@ -67,8 +70,9 @@ export async function importFalMedia(
   data: unknown,
   video: boolean,
   transport: typeof fetch = fetch,
+  utility?: {key:ImageUtility;source:UtilitySource},
 ) {
-  const location = outputLocation(data, video);
+  const location = outputLocation(data, video, utility?.key);
   const limit = (video ? 48 : 12) * 1024 * 1024;
   const response = await transport(location, {
     redirect: "error",
@@ -108,12 +112,26 @@ export async function importFalMedia(
     return { bytes, mime: "video/mp4", extension: "mp4", videoInfo };
   }
   const image = sharp(bytes, {
-    limitInputPixels: 20_000_000,
+    limitInputPixels: utility ? 4_000_000 : 20_000_000,
     failOn: "warning",
   });
   const info = await image.metadata();
   if (!info.format || !["jpeg", "png", "webp"].includes(info.format))
     throw new Error("Unexpected image format.");
+  if (utility) {
+    if ((info.pages ?? 1)!==1 || !utility.source?.width || !utility.source.height) throw new Error("Unverified utility dimensions.");
+    const {width,height}=info.autoOrient;
+    if (utility.key==="image-upscale" && (width!==utility.source.width*2 || height!==utility.source.height*2))
+      throw new Error("Incorrect upscale output size.");
+    if (utility.key==="background-remove") {
+      if(info.format!=="png" || !info.hasAlpha) throw new Error("Expected a transparent cutout PNG.");
+      const alpha=await image.clone().ensureAlpha().extractChannel("alpha").raw().toBuffer();
+      if (!alpha.some(v=>v<255) || !alpha.some(v=>v>0)) throw new Error("Cutout is empty or has no transparent background.");
+      const png=await image.rotate().png().toBuffer();
+      if(png.length>limit) throw new Error("Cutout is too large.");
+      return {bytes:png,mime:"image/png",extension:"png"};
+    }
+  }
   return {
     bytes: await image.rotate().jpeg({ quality: 95 }).toBuffer(),
     mime: "image/jpeg",

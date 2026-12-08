@@ -1,10 +1,12 @@
-# WearIt for Brands release guide
+# WearBrief for Brands release guide
 
 ## 1. What merchants can do
 
 Visit `/brands/demo` for a public, browser-only editor with real downloads. A signed-in merchant can create a private workspace, upload a commercial-use product or model photograph, upload a logo, import products by CSV, maintain a brand kit and draft a campaign. The research board converts a saved ad into an original brief for the merchant’s own garment. Paid operations show their credit cost and require confirmation.
 
-The studio offers product photography, virtual try-on, five-second image-to-video, reusable model references and small Max photography batches. A merchant reviews AI output beside the source before approving it. The editor provides 15 reusable templates, five export dimensions, typography, crop and zoom, logo layers, undo/redo, and draft revisions. A merchant can approve and export PNG or JPEG. Pro and Max add 3–10 card carousels, per-card downloads and ZIP archives with selected approved MP4s, copy, captions, a script and the campaign brief. AI-assisted copy uses closed creative directions and merchant facts. Manual copy editing is free.
+The studio offers product photography, virtual try-on, five-second image-to-video, reusable model references and small Max photography batches. Merchants can choose a lighting and framing preset, select a generation model at its quoted price, then compare a result with the source before approving it. The editor selects a starting layout from 18 templates using the product and brief. Its comparison tool shows three layouts using the merchant’s photo and palette. All five export dimensions support typography, crop, logo placement, undo and draft revisions.
+
+A merchant can approve and export PNG or JPEG. Pro and Max support 3–10 card carousels, per-card downloads and campaign ZIPs with approved MP4s, copy and the brief. A new carousel uses the approved photograph for a full look, a detail crop and a closing card. AI-assisted copy offers a product introduction, a detail study and a styling question in one request. The editor applies the merchant’s choice to the selected card and keeps the other artwork editable.
 
 AdRadar supports saved references, research boards, comparisons, optional Gemini text interpretation and manual competitor snapshots. Public pages include nine workflow guides, seven industry guides and five interactive acquisition tools. The public creative examples and motion demo are labeled illustrations. The footage uses a local motion treatment of a WearIt editorial still.
 
@@ -35,6 +37,8 @@ Use a separate Supabase staging project first. Apply all existing project migrat
 3. `20261207010200_brand_radar.sql` adds normalized ad references, cache, saved collection metadata, watches and snapshots.
 4. `20261207010300_brand_generation.sql` adds bounded batches, pending file imports, output publication and deletion protection.
 5. `20261207010500_brand_growth.sql` adds consent-aware acquisition data and aggregate reporting.
+
+The later `20261208075259_daily_visitor_report.sql` migration powers the seven-day visitor table in `/admin/growth` when `NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED=true`. It counts distinct opted-in browsers that started a session per UTC day across all channels. Applying this migration lets the report use measurement data already collected.
 
 From the repository root, link the CLI to the **staging project reference** with `supabase link --project-ref <staging-ref>`. Inspect `supabase migration list` and `supabase db push --dry-run`. If the list matches the intended staging project, run `supabase db push`. Verify membership policies, service-only RPC grants, the private bucket and a cross-account denial before applying these migrations to production. Keep the old application release available for rollback. Pausing new jobs and finishing pending imports is safer than dropping tables containing merchant assets. [Supabase migrations](https://supabase.com/docs/guides/deployment/database-migrations)
 
@@ -68,7 +72,7 @@ Optional public measurement uses the existing `NEXT_PUBLIC_GROWTH_ANALYTICS_ENAB
 
 ## 5. Verified provider identifiers
 
-The implementation uses these documented fal endpoints. Standard editing uses `fal-ai/nano-banana/edit`, advanced editing uses `fal-ai/nano-banana-2/edit`, lower-cost try-on uses `fal-ai/image-apps-v2/virtual-try-on`, and garment transfer uses `fal-ai/fashn/tryon/v1.6`. Video uses `fal-ai/kling-video/v2.5-turbo/standard/image-to-video` and `fal-ai/kling-video/v2.5-turbo/pro/image-to-video`. `fal-ai/flux-1/schnell` is a catalog entry only. The registry links to each official model schema and commercial-use statement. [Model registry and official sources](BRANDS-FAL.md)
+Photography offers Nano Banana, Nano Banana 2 (1K) and Nano Banana Pro (2K). Garment fitting offers Virtual Try-On and FASHN v1.6. Merchants can animate an approved still with Kling 2.5 Turbo Standard, Kling 2.5 Turbo Pro or Kling 3 Pro. Each job shows its price before submission. [Model registry and official sources](BRANDS-FAL.md)
 
 ScrapeCreators uses `/v1/facebook/adLibrary/search/ads`, `/v1/facebook/adLibrary/search/companies`, `/v1/facebook/adLibrary/company/ads`, `/v1/facebook/adLibrary/ad`, `/v1/tiktok/ad-library/search` and `/v1/tiktok/ad-library/ad`. The server uses the documented platform-specific parameters and response mappings. Source review and adapter fixtures establish schema support. Authenticated account access and live coverage still need verification. [AdRadar integration and endpoint documentation](BRANDS-ADRADAR.md)
 
@@ -80,8 +84,10 @@ ScrapeCreators uses `/v1/facebook/adLibrary/search/ads`, `/v1/facebook/adLibrary
 | Budget try-on | $0.04 | 1 |
 | Garment transfer | $0.075 | 2 |
 | Advanced photo, 1K | $0.08 | 2 |
+| Editorial photo, 2K | $0.15 | 3 |
 | Five-second standard video | $0.21 | 5 |
 | Five-second premium video | $0.35 | 7 |
+| Five-second Kling 3 Pro video, silent | $0.56 | 12 |
 | Draft, layout edit or image resize | $0 provider spend | 0 |
 
 A batch quotes each product individually. Live AdRadar calls and AI-assisted copy or analysis use one research credit per eligible operation. Configure upper USD bounds from the actual provider agreement. Missing pricing or budget closes paid requests. An 80% ceiling crossing creates an operator spending alert. Actual delivery economics also include hosting, storage and payment fees. [Generation pricing](BRANDS-FAL.md) · [Billing and spend queries](BRANDS-BILLING.md)

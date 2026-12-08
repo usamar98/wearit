@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   assetUrl,
@@ -36,7 +36,7 @@ export default function BrandQuickStart({
   experiments = [],
   extended,
 }: Props) {
-  const router = useRouter();
+  const router = useWorkspaceRouter();
   const originals = assets.filter(
     (asset) => asset.kind === "product" && asset.approved,
   );
@@ -62,6 +62,7 @@ export default function BrandQuickStart({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    const open = router.afterSave();
     setBusy(true);
     try {
       let asset = selected;
@@ -118,13 +119,14 @@ export default function BrandQuickStart({
         output === "Carousel" && !extended
           ? "studio/image-ads"
           : outputStudio(output);
-      router.push(workspaceHref(studio, workspace, { campaign: saved.id }));
+      open(workspaceHref(studio, workspace, { campaign: saved.id }));
     } catch (err) {
       setStatus(
         err instanceof Error
           ? err.message
           : "Your draft could not be saved. Try again.",
       );
+    } finally {
       setBusy(false);
     }
   }
@@ -262,7 +264,7 @@ export default function BrandQuickStart({
             type="submit"
             disabled={Boolean(file && file.size > 3 * 1024 * 1024)}
           >
-            Create campaign draft
+            {busy ? "Creating campaign draft…" : "Create campaign draft"}
           </button>
         </fieldset>
         <p aria-live="polite" role="status" className={styles.status}>

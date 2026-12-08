@@ -1,0 +1,19 @@
+.progress {
+  display: inline-block;
+  flex: none;
+  width: .8rem;
+  height: .8rem;
+  margin-inline-start: auto;
+  border: 1.5px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress { animation: none; }
+}

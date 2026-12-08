@@ -30,6 +30,7 @@ export async function renderCard(
   index: number,
   workspace: string,
   cache?: PhotoCache,
+  previewWidth?: number,
 ): Promise<Stage> {
   const { default: K } = await import("konva");
   const card = design.cards[index];
@@ -54,7 +55,8 @@ export async function renderCard(
           .trim() || name
       : name;
   };
-  const stage = new K.Stage({ container: host, width: w, height: h });
+  const scale = previewWidth ? Math.min(1, previewWidth / w) : 1;
+  const stage = new K.Stage({ container: host, width: w * scale, height: h * scale, scaleX: scale, scaleY: scale });
   const layer = new K.Layer({ listening: false });
   stage.add(layer);
   const margin = Math.round(w * 0.055),

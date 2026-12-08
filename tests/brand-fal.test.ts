@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { getMotionPreset, motionLibrary, motionRecommendation } from "../src/lib/brands/motion-presets";
 import sharp from "sharp";
 import {
   generationRequest,
@@ -47,6 +49,28 @@ const video = "https://fal.media/files/fixture/video.mp4";
 const mockResponse = (body: unknown) =>
   Response.json(body, { headers: { "x-fal-request-id": "fixture-job-123" } });
 
+test("fashion motion presets have local framing examples and send an editable direction to the quoted model", () => {
+  assert.equal(new Set(motionLibrary.map(item => item.name)).size, 19);
+  for (const preset of motionLibrary) {
+    assert.ok(existsSync("public" + preset.thumbnail));
+    const recommendation = motionRecommendation(preset.name);
+    const body = providerInput(request({ model: recommendation.model, motion: preset.name }), product, img);
+    assert.equal(body.duration, "5");
+    assert.ok(String(body.prompt).includes(preset.prompt));
+  }
+  const motionPrompt = "Hold on the approved jacket collar.";
+  const custom = providerInput(request({ model: "video-pro", motion: "Runway walk", motionPrompt }), product, img);
+  assert.ok(String(custom.prompt).includes(motionPrompt));
+  assert.ok(!String(custom.prompt).includes(getMotionPreset("Runway walk").prompt));
+  assert.throws(() => request({ model: "standard", motionPrompt }));
+  const sourceAssetId = randomUUID(), endAssetId = randomUUID();
+  assert.throws(() => request({ model: "video-standard", endAssetId }));
+  assert.throws(() => request({ model: "video-pro", sourceAssetId, endAssetId: sourceAssetId }));
+  const paired = providerInput(request({ model: "video-pro", sourceAssetId, endAssetId }), product, img, undefined, undefined, { endFrameUrl: "https://local.test/signed-end" });
+  assert.equal(paired.tail_image_url, "https://local.test/signed-end");
+  assert.equal(paired.duration, "5");
+});
+
 test("registry rejects missing switches, stale price checks and invalid credit allowances", () => {
   assert.ok(studioQuotes({}, now).every((model) => !model.enabled));
   for (const env of [
@@ -66,7 +90,7 @@ test("registry rejects missing switches, stale price checks and invalid credit a
   const quotes = studioQuotes(allowed, now);
   assert.deepEqual(
     quotes.map((q) => q.credits),
-    [1, 2, 1, 2, 5, 7, 1, 23, 2, 2, 1, 14, 6],
+    [1, 2, 3, 1, 2, 5, 7, 12, 1, 23, 2, 2, 1, 14, 6, 1, 3],
   );
   assert.equal(quotes.find((m) => m.key === "concept")?.enabled, false);
   assert.ok(
@@ -142,6 +166,7 @@ test("photography, both try-ons and Kling use their own validated input contract
   assert.equal(transfer.garment_image, "coat");
   assert.equal(transfer.model_image, "person");
   assert.equal(transfer.num_samples, 1);
+  assert.equal(transfer.mode, "quality");
   assert.throws(() =>
     providerInput(request({ model: "tryon" }), product, "coat"),
   );
@@ -153,6 +178,50 @@ test("photography, both try-ons and Kling use their own validated input contract
   assert.equal(film.image_url, "still");
   assert.equal(film.duration, "5");
   assert.equal(film.image_urls, undefined);
+});
+
+test("editorial photography and Kling 3 use the quoted premium settings and require explicit consent", () => {
+  const quotes = studioQuotes(allowed, now);
+  for (const [key, usd, credits] of [["editorial", 0.15, 3], ["video-cinema", 0.56, 12]] as const) {
+    const quote = quotes.find(q => q.key === key)!;
+    const input = request({ model: key, confirmUsd: usd, confirmCredits: credits,
+      sourceAssetId: key === "video-cinema" ? randomUUID() : undefined, confirmVideo: key === "video-cinema" });
+    assert.equal(quote.minimumPlan, "pro");
+    assert.equal(quote.estimatedUsd, usd);
+    assert.equal(quote.credits, credits);
+    assert.ok(submissionIssue(input, quote));
+    assert.equal(submissionIssue({ ...input, confirmPremium: true }, quote), null);
+    assert.ok(submissionIssue({ ...input, confirmPremium: true, confirmUsd: 0.08 }, quote));
+  }
+  const still = providerInput(request({ model: "editorial", ratio: "16:9" }), product, "coat", "talent");
+  assert.deepEqual(still.image_urls, ["coat", "talent"]);
+  assert.equal(still.aspect_ratio, "16:9");
+  assert.equal(still.resolution, "2K");
+  assert.equal(still.num_images, 1);
+  assert.equal(still.limit_generations, true);
+  assert.equal(still.enable_web_search, false);
+  const film = providerInput(request({ model: "video-cinema" }), product, "approved-frame");
+  assert.equal(film.start_image_url, "approved-frame");
+  assert.equal(film.image_url, undefined);
+  assert.equal(film.generate_audio, false);
+  assert.equal(film.duration, "5");
+});
+
+test("photography and motion carry the actual product and campaign through to the provider", () => {
+  const garment = { ...product, colors: "Forest green", materials: "Wool blend", details: "Four horn buttons" };
+  const brief = { platform: "Instagram", objective: "Product sales", direction: "Quiet autumn streets" } as const;
+  const closeup = providerInput(request({ style: "Product close-up" }), garment, "coat", undefined, brief);
+  const hero = providerInput(request({ style: "Website hero" }), garment, "coat");
+  const film = providerInput(request({ model: "video-standard", motion: "Product detail reveal" }), garment, "approved", undefined, brief);
+  for (const prompt of [String(closeup.prompt), String(film.prompt)]) {
+    for (const detail of [...Object.values(brief), garment.colors, garment.materials, garment.details]) {
+      assert.ok(prompt.includes(detail));
+    }
+    assert.match(prompt, /source of truth/);
+  }
+  assert.match(String(closeup.prompt), /construction detail/);
+  assert.match(String(hero.prompt), /clean space/);
+  assert.match(String(film.prompt), /same detail in focus/);
 });
 
 test("batches require two or three distinct products and separate item confirmation", () => {

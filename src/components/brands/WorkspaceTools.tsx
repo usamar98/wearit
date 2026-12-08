@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import { useRouter } from "next/navigation";
+import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -14,6 +15,8 @@ import {
   workspaceHref,
 } from "@/lib/brands/merchant-journey";
 import BrandQuickStart from "./BrandQuickStart";
+import BrandIdentityPreview from "./BrandIdentityPreview";
+import styles from "./workspace.module.css";
 import {
   assetUrl,
   defaultBrief,
@@ -39,6 +42,9 @@ type Props = {
   experiments?: string[];
   returnTo?: string;
   extended?: boolean;
+  assetFilters?: { name: string; kind: string; approval: string };
+  assetCount?: number;
+  plannerHandoff?: Record<string,string>;
 };
 export default function WorkspaceTools({
   workspace,
@@ -51,24 +57,32 @@ export default function WorkspaceTools({
   experiments = [],
   returnTo = "/brands/dashboard",
   extended = false,
+  assetFilters = { name: "", kind: "", approval: "" },
+  assetCount = assets.length,
+  plannerHandoff,
 }: Props) {
   const [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
     [product, setProduct] = useState<Product | null>(null),
     [step, setStep] = useState(1);
   const router = useRouter();
+  const navigation = useWorkspaceRouter();
   const workspaceKey = useRef("");
+  const productUpload = useRef<{file:File;id:string}|null>(null);
   async function submit(
     e: FormEvent<HTMLFormElement>,
-    fn: (data: FormData) => Promise<void>,
+    fn: (data: FormData) => Promise<string | void>,
   ) {
     e.preventDefault();
+    if (busy) return;
     const data = new FormData(e.currentTarget);
+    const open = navigation.afterSave();
     setBusy(true);
     setNote("");
     try {
-      await fn(data);
-      router.refresh();
+      const destination = await fn(data);
+      if (destination) open(destination);
+      else router.refresh();
     } catch (err) {
       setNote(
         err instanceof Error ? err.message : "Could not complete this action.",
@@ -98,7 +112,7 @@ export default function WorkspaceTools({
                 output: d.get("firstOutput"),
               },
             });
-            router.push(resumeWorkspace(returnTo, saved.id));
+            return resumeWorkspace(returnTo, saved.id);
           })
         }
       >
@@ -136,13 +150,14 @@ export default function WorkspaceTools({
           video generation require credits and a separate confirmation.
         </p>
         <button disabled={busy} className="brand-primary">
-          Create workspace
+          {busy ? "Creating workspace…" : "Create workspace"}
         </button>
         {status}
       </form>
     );
   if (view === "brand-kit")
     return (
+      <BrandIdentityPreview key={workspace} workspace={workspace} kit={kit}>
       <form
         className="brand-form"
         onSubmit={(e) =>
@@ -255,10 +270,14 @@ export default function WorkspaceTools({
         </button>
         {status}
       </form>
+      </BrandIdentityPreview>
     );
-  if (view === "assets")
+  if (view === "assets") {
+    const hasFilters = Boolean(assetFilters.name || assetFilters.kind || assetFilters.approval);
     return (
       <>
+        <details className={styles.uploadPanel} open={!assetCount && !hasFilters}>
+          <summary>Upload an original</summary>
         <form
           className="brand-form"
           onSubmit={(e) =>
@@ -273,7 +292,6 @@ export default function WorkspaceTools({
             })
           }
         >
-          <h2>Upload an original</h2>
           <div className="brand-form-grid">
             <label>
               Asset name
@@ -307,14 +325,40 @@ export default function WorkspaceTools({
             Upload asset
           </button>
         </form>
+        </details>
         {status}
+        {(assetCount > 0 || hasFilters) && <form action="/brands/assets" method="get"
+          role="search" aria-label="Asset filters" className={styles.filters}
+          onSubmit={event => {
+            event.preventDefault();
+            const params = new URLSearchParams();
+            for (const [key, value] of new FormData(event.currentTarget)) {
+              if (typeof value === "string" && value) params.append(key, value);
+            }
+            navigation.push("/brands/assets?" + params, { scroll: false });
+          }}
+          key={JSON.stringify([workspace, assetFilters.name, assetFilters.kind, assetFilters.approval])}>
+          <input type="hidden" name="workspace" value={workspace} />
+          <label>Find an asset<input type="search" name="assetName" maxLength={160} placeholder="Search by name" defaultValue={assetFilters.name} /></label>
+          <label>Media type<select name="assetKind" defaultValue={assetFilters.kind}>
+            <option value="">All types</option><option value="product">Product photos</option><option value="logo">Logos</option>
+            <option value="model">Model references</option><option value="image">Generated photos</option><option value="video">Videos</option><option value="design">Designs</option>
+          </select></label>
+          <label>Approval<select name="assetApproval" defaultValue={assetFilters.approval}>
+            <option value="">All statuses</option><option value="approved">Approved</option><option value="review">Awaiting review</option>
+          </select></label>
+          <button type="submit" className="brand-primary">Apply filters</button>
+          {hasFilters && <Link href={workspaceHref("assets", workspace)} scroll={false}>Clear filters</Link>}
+        </form>}
+        {(assetCount > 0 || hasFilters) && <p role="status" className={styles.resultCount}>{assetCount} {hasFilters ? "matching " : ""}{assetCount === 1 ? "asset" : "assets"}</p>}
+        {!assetCount && <p className={styles.libraryEmpty}>{hasFilters ? "No assets match these filters." : "Upload a product photo, logo or model reference to start your library."}</p>}
         <div className="brand-tiles">
           {assets.map((a) => (
-            <article className="brand-tile" key={a.id}>
+            <article className="brand-tile" key={a.id} id={"asset-" + a.id}>
               {a.kind === "video" ? (
                 <video
                   controls
-                  preload="metadata"
+                  preload="none"
                   src={assetUrl(workspace, a.id)}
                 />
               ) : (
@@ -397,6 +441,7 @@ export default function WorkspaceTools({
         </div>
       </>
     );
+  }
   if (view === "products")
     return (
       <>
@@ -412,18 +457,34 @@ export default function WorkspaceTools({
                   ? Math.round(Number(d.get("price")) * 100)
                   : null,
               };
+              const file=d.get("productPhoto");
+              if(file instanceof File && file.size){
+                if(d.get("permission")!=="yes")throw new Error("Confirm that you have commercial rights to the photograph.");
+                if(productUpload.current?.file===file)data.asset_id=productUpload.current.id;
+                else {
+                  const media=new FormData();
+                  media.set("kind","product");media.set("name",String(d.get("name")));media.set("file",file);media.set("permission","yes");
+                  const upload=await fetch("/api/brands/assets?"+new URLSearchParams({workspace}),{method:"POST",body:media});
+                  const result=await upload.json();if(!upload.ok)throw new Error(result.error || "The product photo could not be uploaded.");
+                  productUpload.current={file,id:result.id};data.asset_id=result.id;
+                }
+              }
+              const productId=product?.id || crypto.randomUUID();
               await save({
                 action: "product",
                 workspace,
-                id: product?.id || crypto.randomUUID(),
+                id: productId,
                 data,
               });
               setProduct(null);
               setNote("Product saved.");
+              productUpload.current=null;
+              if(plannerHandoff)return workspaceHref("campaigns/planner",workspace,{...plannerHandoff,product:productId});
             })
           }
         >
           <h2>{product ? "Edit product" : "Add a product"}</h2>
+          {plannerHandoff && <p>Save this product to return to the campaign planner with your selected research.</p>}
           <div className="brand-form-grid">
             {(
               [
@@ -477,10 +538,12 @@ export default function WorkspaceTools({
                   ))}
               </select>
             </label>
+            {plannerHandoff && <><label>Upload an original photograph<input name="productPhoto" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+              <label><input type="checkbox" name="permission" value="yes"/>I have commercial rights to use the uploaded photograph.</label></>}
           </div>
-          <a href={workspaceHref("assets", workspace)}>
+          <Link href={workspaceHref("assets", workspace)}>
             Upload a product photograph
-          </a>
+          </Link>
           <button disabled={busy} className="brand-primary">
             Save product
           </button>
@@ -530,6 +593,7 @@ export default function WorkspaceTools({
               )}
               <h3>{p.name}</h3>
               <p>{p.sku || p.category}</p>
+              <Link href={workspaceHref("campaigns/planner",workspace,{...plannerHandoff,product:p.id})}>Plan a campaign for {p.name}</Link>
               <button
                 onClick={() => {
                   setProduct(p);
@@ -600,11 +664,7 @@ export default function WorkspaceTools({
               brief,
             });
             const studio = outputStudio(outputs[0] as Brief["outputs"][number]);
-            router.push(
-              workspaceHref(studio, workspace, {
-                campaign: saved.id,
-              }),
-            );
+            return workspaceHref(studio, workspace, { campaign: saved.id });
           });
         }}
       >
@@ -737,7 +797,7 @@ export default function WorkspaceTools({
             </button>
           )}
           <button disabled={busy} className="brand-primary">
-            {step < 3 ? "Continue" : "Create editable campaign"}
+            {busy ? "Creating campaign…" : step < 3 ? "Continue" : "Create editable campaign"}
           </button>
         </div>
         {status}
@@ -747,13 +807,13 @@ export default function WorkspaceTools({
           <h2>Saved campaigns</h2>
           {campaigns.map((c) => (
             <p key={c.id}>
-              <a
+              <Link
                 href={workspaceHref("campaigns", workspace, {
                   campaign: c.id,
                 })}
               >
                 {c.name}
-              </a>{" "}
+              </Link>{" "}
               · {c.approved ? "Approved" : "Draft"}
             </p>
           ))}

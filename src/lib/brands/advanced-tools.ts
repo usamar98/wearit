@@ -3,6 +3,8 @@ export const advancedTools = [
   { key: "brand-model", path: "studio/brand-models", label: "Brand model", action: "Generate brand model" },
   { key: "outfit", path: "studio/outfit-photos", label: "Outfit photo", action: "Generate outfit photo" },
   { key: "reframe", path: "studio/media-tools", label: "Reframe photo", action: "Extend photo" },
+  { key: "background-remove", path: "studio/media-tools", label: "Remove background", action: "Remove background" },
+  { key: "image-upscale", path: "studio/media-tools", label: "Upscale photo", action: "Upscale photo" },
   { key: "motion-transfer", path: "studio/media-tools", label: "Transfer motion", action: "Transfer motion" },
   { key: "video-upscale", path: "studio/media-tools", label: "Upscale video", action: "Upscale video" },
 ] as const;

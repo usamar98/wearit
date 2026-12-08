@@ -2,23 +2,29 @@
 
 Merchants review the generation quote and confirm rights to the inputs before each submission. Every generated photo and video enters the private asset library for approval. Campaign jobs retain the product and campaign so merchants can reuse approved assets and download them together.
 
+The video studio includes 19 editable movement directions. Select a preset to see its still-image framing reference and recommended source ratio. Kling 2.5 Pro accepts an optional second approved photograph as its final frame. Both images must belong to the same workspace and product, with compatible campaign provenance. The five-second Pro request uses the same $0.35 estimate with either one or two frames. [Kling Pro input schema and pricing](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt)
+
 ## Model catalog
 
-The model catalog lists the estimated provider charges for the configured output settings. Credits assume USD 0.05 per credit and round up for each generation. Verify the listed rates before enabling paid jobs.
+The rates below were checked against fal’s public model documentation on 7 December 2026, with the Nano Banana Pro and Kling 3 Pro rates checked on 8 December. The model pages currently list commercial use. The merchant must hold rights to every source image. Credits shown assume a verified internal allowance of USD 0.05 per credit, rounded up for each generation.
 
 | WearBrief use | fal endpoint | Billed output | Estimated USD | Business credits | Availability |
 | --- | --- | --- | ---: | ---: | --- |
 | Standard product photography | [fal-ai/nano-banana/edit](https://fal.ai/models/fal-ai/nano-banana/edit/llms.txt) | One image | 0.0398 | 1 | Starter, Pro, Max |
 | Advanced photography | [fal-ai/nano-banana-2/edit](https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt) | One 1K image | 0.08 | 2 | Pro, Max, premium confirmation |
+| Editorial photography | [fal-ai/nano-banana-pro/edit](https://fal.ai/models/fal-ai/nano-banana-pro/edit/llms.txt) | One 2K image | 0.15 | 3 | Pro, Max, premium confirmation |
 | Budget virtual try-on | [fal-ai/image-apps-v2/virtual-try-on](https://fal.ai/models/fal-ai/image-apps-v2/virtual-try-on/llms.txt) | One image | 0.04 | 1 | Starter, Pro, Max |
 | Garment transfer | [fal-ai/fashn/tryon/v1.6](https://fal.ai/models/fal-ai/fashn/tryon/v1.6/llms.txt) | One sample | 0.075 | 2 | Pro, Max, premium confirmation |
 | Standard product film | [fal-ai/kling-video/v2.5-turbo/standard/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/standard/image-to-video/llms.txt) | Five seconds | 0.21 | 5 | Pro, Max, video confirmation |
 | Premium product film | [fal-ai/kling-video/v2.5-turbo/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt) | Five seconds | 0.35 | 7 | Pro, Max, both confirmations |
+| Kling 3 Pro product film | [fal-ai/kling-video/v3/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | Five seconds, audio disabled | 0.56 | 12 | Pro, Max, both confirmations |
 | Text-to-image concept | [fal-ai/flux-1/schnell](https://fal.ai/models/fal-ai/flux-1/schnell/llms.txt) | One megapixel | 0.003 | 1 for 1 MP | Catalog entry only. This endpoint generates from text. |
 | Talking ad | [Kling O3 Standard](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) | 10-second vertical video with generated speech | 1.12 | 23 | Pro, Max |
 | Brand model | [Nano Banana 2](https://fal.ai/models/fal-ai/nano-banana-2) | One 1K portrait | 0.08 | 2 | Pro, Max |
 | Outfit photography | [Nano Banana 2 Edit](https://fal.ai/models/fal-ai/nano-banana-2/edit) | One 1K photograph featuring 2–4 products | 0.08 | 2 | Pro, Max |
 | Reframe photo | [Image Reframe](https://fal.ai/models/fal-ai/image-editing/reframe) | One square, portrait or landscape image | 0.04 | 1 | Starter, Pro, Max |
+| Remove background | [Bria Background Remove](https://fal.ai/models/fal-ai/bria/background/remove) | One unprompted image, transparent PNG | 0.018 | 1 | Starter, Pro, Max, image utilities enabled |
+| Upscale photo | [Clarity Upscaler](https://fal.ai/models/fal-ai/clarity-upscaler) | 2× both dimensions, up to 4 MP at $0.03/MP | 0.12 ceiling | 3 | Starter, Pro, Max, image utilities enabled |
 | Transfer motion | [Kling 2.6 Motion Control](https://fal.ai/models/fal-ai/kling-video/v2.6/standard/motion-control) | Up to 10 seconds at $0.07 per second | 0.70 ceiling | 14 | Pro, Max |
 | Upscale video | [ByteDance Video Upscaler](https://fal.ai/models/fal-ai/bytedance-upscaler/upscale/video) | Up to 10 seconds of 4K video at 30 fps | 0.288 ceiling | 6 | Pro, Max |
 
@@ -28,11 +34,11 @@ Create a **Brand model** from appearance, hair, age and build. Approve the portr
 
 Use an approved on-model photo in **Talking ads**. Choose a script starter or write up to 24 words. Play the result with sound and compare it with the submitted script. The campaign ZIP includes the approved video and its submitted script in `advertising-copy.txt`. In **Media tools**, choose a new frame, apply movement from a 3–10 second reference clip, or upscale an approved product video up to 10 seconds long. A newly uploaded motion reference must be a self-contained MP4 of at most 3 MiB. Each edit creates a separate reviewable asset.
 
-Standard product photography takes one garment photo and an optional authorized model reference. The standard product film animates one approved still for five seconds.
+The studio submits one output per confirmation. Shot setups apply framing, lighting, subject, aspect ratio and style together. Merchants can adjust the settings before submitting. Photo and film prompts include the product’s recorded color, material and details, plus the selected campaign’s brief when present. The 2K editorial option disables web search. FASHN uses its quality setting for both the merchant studio and the personal fitting room. Kling animates the approved still for five seconds using its original framing. The Kling 3 option explicitly disables audio for the quoted rate.
 
 Max workspaces can select two or three products for batch photography. The first submission fixes the product list. Each product has its own confirmation, reservation, provider request and result. Closing the batch leaves already submitted jobs in generation history. The studio waits for a merchant to confirm the next item.
 
-Authorized uploaded models and approved synthetic-model photographs can be saved with a reference name, background, lighting, style, framing and aspect ratio in the photography studio. Selecting a saved reference applies those preferences to photo edits. Both Nano Banana edits accept a model reference. Both try-on models require one and use their endpoint-specific garment transfer controls. Kling uses the model already present in its approved starting image.
+Authorized uploaded models and approved synthetic-model photographs can be saved with a reference name, background, lighting, style, framing and aspect ratio in the photography studio. Selecting a saved reference applies those preferences to photo edits. All three Nano Banana edits accept a model reference. Both try-on models require one and use their endpoint-specific garment transfer controls. Kling uses the model already present in its approved starting image.
 
 ## Production configuration
 
@@ -40,6 +46,7 @@ Authorized uploaded models and approved synthetic-model photographs can be saved
 | --- | --- |
 | FAL_KEY | Server-side inference key shared with the personal fitting room. [Get a fal key](https://fal.ai/dashboard/keys) |
 | ENABLE_BRAND_GENERATION | Default false. Set true to allow confirmed merchant submissions after budget setup. |
+| ENABLE_BRAND_IMAGE_UTILITIES | Default false. Enables private background removal and 2× image upscaling after the cutout PNG migration and regular fal spending controls are configured. |
 | ENABLE_VIDEO_GENERATION | Default false. Set true to offer eligible accounts product films, talking ads, motion transfer and video upscaling. |
 | BRAND_DAILY_GENERATION_USD | Rolling per-user generation spending limit. The default of 1 USD permits photo jobs. One talking ad needs at least 1.12 USD remaining in this allowance and the fal budget. For example, 3 USD permits two talking ads when the day's allowance is unused. |
 | FAL_PRICING_VERIFIED_AT | UTC date in YYYY-MM-DD form, after the operator checks each enabled endpoint against the rate and options in the registry. Update code and quotes if pricing changes. Checks expire after 30 days. |
@@ -68,8 +75,14 @@ Pause new submissions with ENABLE_BRAND_GENERATION=false before rolling back app
 
 For rollback, retain the brand_jobs, brand_assets, brand_generation_imports and brand_media_removals records and their storage objects together. Restore database and private bucket backups from a consistent recovery point if necessary. Check outstanding import/removal rows and match accepted provider IDs against the billing report before resuming spending. Each submission includes the opaque WearIt job ID in the wearit_job request tag to help investigate a lost acknowledgement. Leave the bucket private throughout recovery.
 
+## Private image utilities
+
+Both hosted models list commercial use on their fal model cards. Bria receives an image URL only. Adding a prompt changes its billing tier. Clarity receives a signed workspace image, fixed 2× scaling, low creativity, high resemblance and the enabled safety checker. Its published rate is per megapixel. The registry uses a 4 MP maximum when reserving provider spend and shows the fixed application credit quote before the merchant confirms. The ledger labels a completed job's recorded amount as a reserved estimate until reconciled against provider billing. [Bria schema](https://fal.ai/models/fal-ai/bria/background/remove/api) · [Clarity schema](https://fal.ai/models/fal-ai/clarity-upscaler/api)
+
+Both operations require an approved photo linked to the selected workspace product and campaign. WearBrief decodes the private source before reserving credits, with a 12 MB file limit, single-frame raster formats and bounded dimensions. Bria accepts up to 4 MP and its stored PNG must contain both transparency and visible pixels. Clarity accepts up to 1 MP. A published upscale must measure exactly twice the original width and height. Outputs enter the usual private garment review and can be added to a campaign after approval. The migration is `20261208220000_brand_cutout_png.sql`.
+
 ## Local verification
 
-Run **node --import tsx --test tests/brand-fal.test.ts**. Fixtures cover the SDK queue round trip, model-specific schemas, plan-independent spend confirmations, pricing expiry, bounded file import, image conversion and ambiguous submission replay prevention. The test transport never contacts fal. Chargeable generation, actual balance, merchant entitlements, production private storage and a deployed cron require separate operational verification.
+Run **node --import tsx --test tests/brand-fal.test.ts tests/brand-image-utilities.test.ts**. Fixtures cover the SDK queue round trip, model-specific schemas, plan-independent spend confirmations, pricing expiry, bounded file import, image conversion, PNG transparency and ambiguous submission replay prevention. The test transport never contacts fal. Chargeable generation, actual balance, merchant entitlements, production private storage and a deployed cron require separate operational verification.
 
 Run **node --test tests/brand-generation-db.test.mjs** for concurrent publication, deletion and service-role privilege checks against the real migrations in local Postgres.

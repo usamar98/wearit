@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import { assetUrl, type Asset } from "@/lib/brands/content";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import { reviewCategories, type PublicJob } from "@/lib/brands/fal-contract";
@@ -56,7 +56,7 @@ export function AdvancedStudioResults({ workspace, tool, studio, sources, assets
         <div className={styles.resultControls}>
           {approved ? (
             <>
-              <a className={base.primary} href={assetUrl(workspace, output) + "&download=1"}>Download {job.video ? "video" : "photo"}</a>
+              <a className={base.primary} href={assetUrl(workspace, output) + "&download=1"}>Download {job.video ? "video" : tool.key==="background-remove" ? "transparent PNG" : "photo"}</a>
               {tool.key === "brand-model" && <Link className={styles.outline} href={workspaceHref("studio/photography", workspace, { model: output })}>Use in photography</Link>}
               {canEdit && !job.video && tool.key !== "brand-model" && <PhotoCampaignActions workspace={workspace} photo={output} campaign={campaign} />}
               {campaign && <Link className={styles.outline} href={workspaceHref("campaigns", workspace, { campaign })}>Open campaign package</Link>}

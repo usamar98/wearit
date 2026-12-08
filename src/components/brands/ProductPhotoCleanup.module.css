@@ -1,0 +1,119 @@
+.tool {
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1.2rem, 4vw, 2.5rem);
+  border: 1px solid #ccc9c3;
+  border-radius: 16px;
+  background: #fff;
+  color: #171717;
+}
+.tool :is(h2, h3, p, figure) {
+  margin: 0;
+}
+.tool h2 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+.tool p,
+.tool small {
+  line-height: 1.5;
+}
+.tool small,
+.tool figcaption {
+  color: #51504d;
+}
+.tool legend {
+  font-weight: 650;
+  margin-bottom: 0.45rem;
+}
+.controls,
+.links {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.8rem 1.4rem;
+}
+.controls label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.controls :is(input, select) {
+  max-width: 100%;
+  accent-color: #151515;
+}
+.controls select {
+  color: #171717;
+  background: white;
+  border: 1px solid #a9a8a4;
+  border-radius: 5px;
+  padding: 0.5rem;
+}
+.preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.preview figure {
+  min-width: 0;
+}
+.preview figure > div {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4/5;
+  background-color: #f2f0eb;
+  border: 1px solid #d4d2cd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.preview img {
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.preview .checker {
+  background-color: white;
+  background-image: conic-gradient(
+    #d7d7d5 25%,
+    transparent 0 50%,
+    #d7d7d5 0 75%,
+    transparent 0
+  );
+  background-size: 18px 18px;
+}
+.preview figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.84rem;
+}
+.tool > a {
+  justify-self: start;
+}
+.tool aside {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid #d4d2cd;
+  padding-top: 1rem;
+}
+.links a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tool input[type="file"] {
+  font-size: 0.88rem;
+}
+@media (max-width: 500px) {
+  .preview {
+    gap: 0.5rem;
+  }
+  .tool {
+    border-radius: 10px;
+  }
+  .controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

@@ -1,11 +1,14 @@
 import {
   isAdvancedModel,
+  isImageUtility,
   modelKeys,
   type GenerationInput,
   type ModelKey,
   type StudioQuote,
 } from "./fal-contract";
 import { advancedPayload, type AdvancedReferences } from "./fal-advanced";
+import { getMotionPreset } from "./motion-presets";
+import type { Brief, Product } from "./content";
 import type { BrandPlan } from "./plans";
 
 type Definition = {
@@ -23,7 +26,7 @@ type Definition = {
 export const models: Record<ModelKey, Definition> = {
   standard: {
     endpoint: "fal-ai/nano-banana/edit",
-    label: "Standard photography",
+    label: "Nano Banana · catalog edit",
     micros: 39800,
     billingUnit: "image",
     kind: "edit",
@@ -34,7 +37,7 @@ export const models: Record<ModelKey, Definition> = {
   },
   advanced: {
     endpoint: "fal-ai/nano-banana-2/edit",
-    label: "Advanced photography · 1K",
+    label: "Nano Banana 2 · 1K edit",
     micros: 80000,
     billingUnit: "1K image",
     kind: "edit",
@@ -43,9 +46,20 @@ export const models: Record<ModelKey, Definition> = {
     commercial: true,
     maxOutputs: 1,
   },
+  editorial: {
+    endpoint: "fal-ai/nano-banana-pro/edit",
+    label: "Nano Banana Pro · 2K editorial",
+    micros: 150000,
+    billingUnit: "2K image",
+    kind: "edit",
+    minimumPlan: "pro",
+    premium: true,
+    commercial: true,
+    maxOutputs: 1,
+  },
   tryon: {
     endpoint: "fal-ai/image-apps-v2/virtual-try-on",
-    label: "Virtual try-on",
+    label: "Virtual try-on · pose match",
     micros: 40000,
     billingUnit: "image",
     kind: "tryon",
@@ -56,7 +70,7 @@ export const models: Record<ModelKey, Definition> = {
   },
   "garment-transfer": {
     endpoint: "fal-ai/fashn/tryon/v1.6",
-    label: "Specialized garment transfer",
+    label: "FASHN v1.6 · detailed fit",
     micros: 75000,
     billingUnit: "generation",
     kind: "tryon",
@@ -67,7 +81,7 @@ export const models: Record<ModelKey, Definition> = {
   },
   "video-standard": {
     endpoint: "fal-ai/kling-video/v2.5-turbo/standard/image-to-video",
-    label: "Standard film · 5 seconds",
+    label: "Kling 2.5 Turbo Standard · 5 seconds",
     micros: 210000,
     billingUnit: "5 seconds",
     kind: "video",
@@ -78,9 +92,20 @@ export const models: Record<ModelKey, Definition> = {
   },
   "video-pro": {
     endpoint: "fal-ai/kling-video/v2.5-turbo/pro/image-to-video",
-    label: "Premium film · 5 seconds",
+    label: "Kling 2.5 Turbo Pro · 5 seconds",
     micros: 350000,
     billingUnit: "5 seconds",
+    kind: "video",
+    minimumPlan: "pro",
+    premium: true,
+    commercial: true,
+    maxOutputs: 1,
+  },
+  "video-cinema": {
+    endpoint: "fal-ai/kling-video/v3/pro/image-to-video",
+    label: "Kling 3 Pro · 5-second silent film",
+    micros: 560000,
+    billingUnit: "5 seconds, audio off",
     kind: "video",
     minimumPlan: "pro",
     premium: true,
@@ -126,6 +151,16 @@ export const models: Record<ModelKey, Definition> = {
     billingUnit: "image",
     kind: "edit", minimumPlan: "starter", premium: false, commercial: true, maxOutputs: 1,
   },
+  "background-remove": {
+    endpoint: "fal-ai/bria/background/remove", label: "Bria · transparent product cutout",
+    micros: 18000, billingUnit: "one image without a prompt",
+    kind: "edit", minimumPlan: "starter", premium: false, commercial: true, maxOutputs: 1,
+  },
+  "image-upscale": {
+    endpoint: "fal-ai/clarity-upscaler", label: "Clarity · 2× photo upscale",
+    micros: 120000, billingUnit: "up to 4 output megapixels at $0.03/MP",
+    kind: "edit", minimumPlan: "starter", premium: false, commercial: true, maxOutputs: 1,
+  },
   "motion-transfer": {
     endpoint: "fal-ai/kling-video/v2.6/standard/motion-control",
     label: "Kling 2.6 Motion Control · up to 10 seconds",
@@ -167,6 +202,8 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
           ? "Live brand generation is disabled."
           : env.BRAND_PROVIDER_PAUSED === "true"
             ? "Provider spending is paused."
+            : isImageUtility(key) && env.ENABLE_BRAND_IMAGE_UTILITIES !== "true"
+              ? "Private AI image tools are paused."
             : env.NODE_ENV === "test"
               ? "Live generation is disabled during tests."
               : model.kind === "video" && env.ENABLE_VIDEO_GENERATION !== "true"
@@ -237,16 +274,37 @@ export function submissionIssue(
     return "Choose an authorized model reference.";
   if (quote.mode === "video" && input.modelAssetId)
     return "Video uses the subject in the approved still.";
-  if (quote.mode !== "video" && input.sourceAssetId && input.model !== "reframe")
+  if (quote.mode !== "video" && input.sourceAssetId && input.model !== "reframe" && !isImageUtility(input.model))
     return "Photography uses the product's original photo.";
   return null;
 }
 
+const photoDirection: Record<GenerationInput["style"], string> = {
+  Catalog: "Make the garment easy to compare across a product grid. Use neutral color rendering, even exposure and a defined outline.",
+  Studio: "Define the edges with a restrained fill and natural contact shadows. Keep the studio surfaces quiet.",
+  Lifestyle: "Build a believable setting for wearing this item. Keep environmental detail out of the garment silhouette.",
+  "On-model": "Show the garment's natural ease, hem position and how the fabric falls. Keep arms clear of the principal construction details.",
+  "Luxury editorial": "Separate the garment tonally from the set, use a deliberate asymmetric frame and let the fabric retain its real finish.",
+  Streetwear: "Use an urban editorial perspective with clean silhouette separation. Keep garment proportions true to the reference.",
+  "Product close-up": "Frame one actually visible construction detail, such as a closure, seam, weave or print. Keep it sharply resolved with gentle falloff.",
+  Seasonal: "Suggest the season through the setting and light. Preserve the garment's actual color and weight.",
+  "Website hero": "Keep the product readable at banner size. Set the focal garment to one side and leave clean space for the site headline.",
+  Collection: "Create one lookbook plate with consistent camera height, white balance and floor line suitable for neighboring products.",
+};
+
+type Garment = Pick<Product, "name" | "category"> & Partial<Pick<Product, "colors" | "materials" | "details">>;
+type CreativeBrief = Partial<Pick<Brief, "platform" | "objective" | "style" | "direction">>;
+
+function field(value: unknown, limit: number) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, limit) : "";
+}
+
 export function providerInput(
   input: GenerationInput,
-  product: { name: string; category: string } | null | undefined,
+  product: Garment | null | undefined,
   imageUrl?: string,
   modelUrl?: string,
+  brief?: CreativeBrief | null,
   references?: AdvancedReferences,
 ): Record<string, unknown> {
   if (isAdvancedModel(input.model)) {
@@ -267,41 +325,46 @@ export function providerInput(
           model_image: modelUrl,
           garment_image: imageUrl,
           category: "auto",
-          mode: "balanced",
+          mode: "quality",
           num_samples: 1,
           output_format: "jpeg",
         };
   }
-  const fidelity =
-    "Preserve the original garment color, silhouette, fabric texture, pattern, logos, seams, buttons and zippers. Keep the original design intact. No added branding, lettering or graphic overlays.";
-  if (models[input.model].kind === "video")
+  const garment = [
+    field(product.name, 160), field(product.category, 80), field(product.colors, 120),
+    field(product.materials, 160), field(product.details, 220),
+  ].filter(Boolean).join(" / ");
+  const campaign = [field(brief?.platform, 35), field(brief?.objective, 70), field(brief?.style, 80), field(brief?.direction, 260)]
+    .filter(Boolean).join(" / ");
+  const fidelity = "Use the photographed garment as the source of truth. Preserve color, cut, seam positions, closures, print scale and existing lettering. Keep real texture visible. Add no new lettering, logos or sales graphics.";
+  if (models[input.model].kind === "video") {
     return {
-      image_url: imageUrl,
+      ...(input.model === "video-cinema" ? { start_image_url: imageUrl, generate_audio: false } : { image_url: imageUrl }),
+      ...(input.model === "video-pro" && references?.endFrameUrl ? { tail_image_url: references.endFrameUrl } : {}),
       duration: "5",
-      prompt:
-        input.motion +
-        ". Keep the framing and subject of the approved source still. " +
-        fidelity,
+      prompt: [
+        "Five-second single take. " + (field(input.motionPrompt, 400) || getMotionPreset(input.motion).prompt),
+        "Maintain the approved still's subject, lighting and styling. No cut or invented reverse view.",
+        "Product reference: " + garment + ".", campaign && "Creative brief: " + campaign + ".", fidelity,
+      ].filter(Boolean).join(" "),
       negative_prompt:
-        "warped garment, flicker, added text, logo changes, distorted hands",
+        "flicker, texture crawling, shifting seams, altered logos, warped hands, jump cuts, text overlays",
     };
+  }
   const subject = modelUrl
     ? "Use the second image as the authorized model reference."
     : input.talent === "Synthetic adult model"
       ? "Create an original synthetic adult fashion model wearing the product."
       : "Show the garment without a model.";
   const prompt = [
-    input.style +
-      " fashion photograph of " +
-      product.name.slice(0, 160) +
-      " (" +
-      product.category.slice(0, 80) +
-      ").",
-    "The first image is the merchant's product. " + subject,
+    "Produce one " + input.style + " fashion photograph. The first image is the merchant's garment. " + subject,
+    "Product reference: " + garment + ".",
+    campaign && "Campaign direction (visual mood only): " + campaign + ".",
     "Background: " + input.background + ".",
-    "Lighting: " + input.lighting + ". Composition: " + input.composition + ".",
+    "Lighting: " + input.lighting + ". Composition: " + input.composition + " in " + input.ratio + ".",
+    photoDirection[input.style],
     fidelity,
-  ].join(" ");
+  ].filter(Boolean).join(" ");
   const edit = {
     prompt,
     image_urls: modelUrl ? [imageUrl, modelUrl] : [imageUrl],
@@ -310,6 +373,7 @@ export function providerInput(
     num_images: 1,
     limit_generations: true,
   };
+  if (input.model === "editorial") return { ...edit, resolution: "2K", enable_web_search: false };
   return input.model === "advanced"
     ? {
         ...edit,

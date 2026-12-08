@@ -5,6 +5,7 @@ import BrandWorkspace, {
 } from "@/components/brands/BrandWorkspace";
 import { brandMetadata, brandResource } from "@/lib/brands/marketing";
 import { BrandResourcePage } from "@/components/brands/BrandResourcePage";
+import { WorkspaceTransition } from "@/components/brands/WorkspaceTransition";
 type Props = {
   params: Promise<{ section: string[] }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -25,5 +26,5 @@ export default async function Page({ params, searchParams }: Props) {
     resource = brandResource("/brands/" + path);
   if (resource) return <BrandResourcePage resource={resource} />;
   if (!privateBrandRoute(path)) notFound();
-  return <BrandWorkspace path={path} query={await searchParams} />;
+  return <WorkspaceTransition><BrandWorkspace path={path} query={await searchParams} /></WorkspaceTransition>;
 }

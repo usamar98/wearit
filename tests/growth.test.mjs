@@ -5,6 +5,26 @@ import { PGlite } from "@electric-sql/pglite";
 import { schema, seedUsers, alice } from "./platform-fixture.mjs";
 import { discoverability } from "../src/lib/seo/environment.ts";
 import { entryChannel } from "../src/lib/growth/events.ts";
+
+test("daily visitors deduplicate measured sessions per UTC day and keep empty days", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(schema);
+    await db.exec("set time zone 'Asia/Karachi'");
+    const visitor = randomUUID(), second = randomUUID();
+    await db.query("insert into growth_visitors (id,landing,cluster,channel) select unnest($1::uuid[]),'/','Home','direct'", [[visitor, second]]);
+    for (const [id, daysAgo, hour] of [[visitor, 1, 0], [visitor, 1, 23], [second, 1, 23], [visitor, 2, 23], [visitor, 8, 12]]) {
+      await db.query(`insert into growth_sessions (id,visitor_id,landing,cluster,channel,started_at)
+        values (gen_random_uuid(),$1,'/','Home','direct',(((now() at time zone 'UTC')::date - $2::int) + make_interval(hours => $3)) at time zone 'UTC')`, [id, daysAgo, hour]);
+    }
+    const result = await db.query("select visitors::int as count from wearbrief_daily_visitors() order by day desc");
+    assert.deepEqual(result.rows.map(row => row.count), [0, 2, 1, 0, 0, 0, 0]);
+    const grants = await db.query("select has_function_privilege('authenticated','wearbrief_daily_visitors()','execute') as member, has_function_privilege('anon','wearbrief_daily_visitors()','execute') as guest, has_function_privilege('service_role','wearbrief_daily_visitors()','execute') as server");
+    assert.deepEqual(grants.rows[0], { member: false, guest: false, server: true });
+  } finally {
+    await db.close();
+  }
+});
 test("only an explicitly configured production host allows indexing", () => {
   for (const value of [
     "",

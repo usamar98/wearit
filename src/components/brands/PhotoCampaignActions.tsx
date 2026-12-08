@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "./WorkspaceNavLink";
+import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useState } from "react";
 import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 
@@ -16,20 +16,22 @@ const outputs = [
 export function PhotoCampaignActions({ workspace, photo, campaign }: {
   workspace: string; photo: string; campaign?: string;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const router = useWorkspaceRouter();
+  const [opening, setOpening] = useState("");
   const [error, setError] = useState("");
 
   async function open(studio: string) {
-    setBusy(true);
+    if (opening) return;
+    const navigate = router.afterSave();
+    setOpening(studio);
     setError("");
     try {
       const draft = await saveWorkspace({ action: "campaignFromPhoto", workspace, asset: photo });
-      router.push(workspaceHref(studio, workspace, { campaign: draft.id, source: photo }));
+      navigate(workspaceHref(studio, workspace, { campaign: draft.id, source: photo }));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The campaign could not be opened.");
     } finally {
-      setBusy(false);
+      setOpening("");
     }
   }
 
@@ -40,7 +42,9 @@ export function PhotoCampaignActions({ workspace, photo, campaign }: {
           <Link key={studio} prefetch={false} className="brand-plain"
             href={workspaceHref(studio, workspace, { campaign, source: photo })}>{label}</Link>
         ) : (
-          <button key={studio} type="button" disabled={busy} onClick={() => open(studio)}>{label}</button>
+          <button key={studio} type="button" disabled={Boolean(opening)} onClick={() => open(studio)}>
+            {opening === studio ? "Preparing campaign…" : label}
+          </button>
         ))}
       </div>
       {error && <p role="alert">{error}</p>}

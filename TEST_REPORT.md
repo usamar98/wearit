@@ -1,4 +1,17 @@
-# WearIt commercial release verification
+# WearBrief commercial release verification
+
+## V3 verification · December 8, 2026
+
+- All **187 unit and database checks** passed with zero skips. The suite covers duplicate requests, uncertain provider billing, budget limits, workspace isolation, campaign approvals, offline ZIP review and reliable Stripe webhook handling. The checkout tests used Stripe fixtures and genuine signature verification. A hosted Stripe Sandbox purchase is still pending.
+- TypeScript and ESLint passed. The production build completed and generated all **171 static outputs**.
+- All **182 browser checks** passed in 4.8 minutes on local production build `VKjTYAgrxlRC_5FcYW_-h`. The suite ran 91 scenarios at each of two viewport sizes and covered first-product onboarding, market research, budgeted campaign planning, private media, independent ad variations, ZIP downloads, payment entry points and existing consumer workflows.
+- Desktop and mobile Chromium both verified the seasonal-calendar handoff and the public product-photo cleanup tool. The cleanup test decoded the downloaded PNG, checked its transparent border and opaque garment details, enlarged it and rejected an invalid upload. Calendar dates carried through to the editable campaign plan.
+- Desktop and mobile tests of the private image tools covered confirmation, credit reservation, oversize rejection before spending, separate campaign approvals, real output dimensions and transparency, and delivery in the ZIP. The fal transport returned fixture media. Production model fidelity and billing remain staging checks.
+- The final production-mode SEO crawl passed for **64 public pages**, **150 internal link destinations** and **74 social images**. The sitemap contained all 64 public URLs. The crawl checked both server HTML and hydrated pages. The private merchant and admin routes returned noindex. Neither the browser nor the server guard observed a paid-provider request during the crawl. [Crawl and evidence](SEO_COMPETITOR_REPORT.md)
+- Browser tests use headless Chrome at desktop and mobile viewport sizes, temporary local databases and mocked ad, search and generation responses. They validate actual PNG, JPEG, video fixture bytes and ZIP contents. These tests measure application behavior; they do not evaluate the visual quality of paid inference or report any real search volumes.
+- Regressions uncovered during the run included a keyboard tool search opening Products when a merchant requested Assets, an outdated homepage-order assertion, and an animated scroll interfering with the keyboard skip link. The search now prioritizes matching tool names, and the skip link moves focus directly to the examples.
+
+## Earlier release evidence
 
 December 7, 2026. Baseline was `7ec712b`. Final application revision was `9c16540` on `codex/wearit-for-brands`. The public reference deployment was the earlier main release `83fe163`. The local environment used Node 22.14, npm 10.9.2, Next.js 16.5, Playwright Chromium and an installed PostgreSQL 17 binary for native database fixtures.
 

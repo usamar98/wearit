@@ -38,6 +38,37 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.8rem;
 }
+.presets {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.presets legend {
+  padding: 0 0 .45rem;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.presets > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.presets button, .choice {
+  border: 1px solid var(--mono-300);
+  border-radius: 6px;
+  padding: .45rem .65rem;
+  background: var(--mono-0);
+  color: var(--mono-900);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.presets button[aria-pressed="true"] {
+  background: var(--mono-950);
+  border-color: var(--mono-950);
+  color: white;
+}
+.choice { margin-top: .85rem; }
 .fields label {
   display: grid;
   gap: 0.3rem;
@@ -211,6 +242,14 @@
   cursor: pointer;
   font-weight: 600;
 }
+.motionReference {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+}
+.motionReference img { object-fit: cover; border-radius: .35rem; }
+.motionReference p { margin: 0; font-size: .84rem; }
+.controls textarea { width: 100%; padding: .6rem; font: inherit; }
 .report form {
   display: grid;
   gap: 0.6rem;

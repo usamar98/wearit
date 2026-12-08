@@ -295,30 +295,50 @@ export function originalRadarBrief(
   ad: RadarAd,
   analysis?: RadarAnalysis | null,
 ) {
-  let direction = ad.format?.toUpperCase().includes("VIDEO")
-    ? "Film your own garment in motion. Open on one construction detail, show how it moves, and close with a styling suggestion."
-    : "Photograph your own garment on a neutral background, then show one complete outfit and a close-up of the fabric.";
-  const hook =
-    analysis?.kind === "ai" ? analysis.fields["Marketing hook"] : null;
-  if (hook === "Occasion styling")
-    direction +=
-      " Style your own garment for a specific occasion your buyers attend.";
-  if (hook === "Product benefit")
-    direction += " Demonstrate one benefit your own product can substantiate.";
+  const format = ad.format?.toUpperCase() || "";
+  const video = /VIDEO|REEL/.test(format);
+  const series = /CAROUSEL|MULTI[_ -]?IMAGE/.test(format);
+  const hook = analysis?.fields["Marketing hook"] || openingSignal(ad);
+  const shot = series
+    ? "Build three cards for your own garment. Show the complete silhouette, isolate a construction detail, then return to the complete look with your call to action."
+    : video
+      ? "Film your own garment in three beats. Open on the full silhouette, move into a visible construction detail, then hold a clean closing frame for the call to action."
+      : "Photograph your own garment for a feed ad. Keep the silhouette readable at thumbnail size and leave space beside it for a short headline.";
+  const hookDirections: Record<string, string> = {
+    "Occasion styling": "Show how the piece fits one occasion your shoppers actually dress for.",
+    "Product benefit": "Demonstrate one visible benefit from your own product brief.",
+    "Offer-led opening": "Use only an offer confirmed in your campaign brief and make its terms readable.",
+    "Question": "Write an original styling question and answer it with the garment in the next frame.",
+    "New collection": "Introduce the specific piece by name, then show the detail that distinguishes it in your collection.",
+    "Product detail": "Use a close crop of a verifiable material, seam or fastening from your own product photo.",
+  };
+  const direction = [shot, hook && hookDirections[hook]].filter(Boolean).join(" ");
   const experiments = [
-    "Compare a material-detail opening with an outfit-first opening using the same product, audience and budget.",
+    video ? "Test a full look against a fabric detail in the opening two seconds. Keep spend fixed and compare early video retention."
+      : series ? "Test a complete look against a detail crop on the cover card. Keep the other cards fixed and compare outbound clicks per impression."
+      : "Test a full silhouette against a close crop of the same photograph. Compare outbound clicks per impression at equal spend.",
     ad.offer
-      ? "Test your own verified offer against a version led by product benefits."
-      : "Compare a styling invitation with a direct invitation to view your product.",
+      ? "Compare your verified offer headline with a product-detail headline. Measure product-page visits with the same image and audience."
+      : "Test a styling question against the product name as the headline. Compare product-page visits with the same photograph and audience.",
   ];
   return { direction, experiments };
+}
+function openingSignal(ad: RadarAd) {
+  const opening = ad.copy?.trim().split(/(?<=[.!?])\s|\n/, 1)[0]?.slice(0, 140);
+  if (!opening) return null;
+  if (opening.includes("?")) return "Question";
+  if (observedOffer(opening)) return "Offer-led opening";
+  if (/\b(new collection|new arrivals?|just dropped)\b/i.test(opening)) return "New collection";
+  if (/\b(wedding|party|black tie|occasion)\b/i.test(opening)) return "Occasion styling";
+  if (/\b(pleat(?:ed|s)?|stitch(?:ing)?|ribbed|embroidere?d|linen|cotton|merino|cashmere)\b/i.test(opening)) return "Product detail";
+  return null;
 }
 export function worksheet(ad: RadarAd): RadarAnalysis {
   return {
     kind: "worksheet",
     ...originalRadarBrief(ad),
     fields: {
-      "Marketing hook": null,
+      "Marketing hook": openingSignal(ad),
       "Creative format": ad.format,
       "Offer strategy": ad.offer,
       "Call to action": ad.cta,

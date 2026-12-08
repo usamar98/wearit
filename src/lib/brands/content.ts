@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { campaignCopy, initialCopyDirection } from "./copy";
 export const formats = {
   "Square feed": [1080, 1080],
   "Portrait feed": [1080, 1350],
@@ -106,10 +107,11 @@ export const briefSchema = z.object({
         "Lifestyle",
         "Product demonstration",
         "Promotion",
+        "Advertising copy",
       ]),
     )
     .min(1)
-    .max(7),
+    .max(8),
   direction: paragraph,
   experiments: z.array(short).max(8),
   verified: z.literal(true),
@@ -201,6 +203,11 @@ export const templates = [
     false,
   ],
   ["Race day", "Activewear", "panel", "#192c36", "#edf582", 0.68, true],
+  ["Gift counter", "Christmas gifting", "label", "#f7efe4", "#592d34", 0.66, false],
+  ["Midnight satin", "New Year’s partywear", "overlay", "#231f30", "#fcf2e2", 0.72, true],
+  ["Stockroom edit", "Boxing Day sale", "split", "#f3cdb1", "#291e18", 0.52, true],
+  ["First fitting", "Bridal", "panel", "#eee9df", "#302c29", 0.64, false],
+  ["Travel wardrobe", "Resort collection", "split", "#e2e8df", "#253f37", 0.59, true],
 ] as const;
 const assetRef = z.union([
   z.uuid(),
@@ -254,13 +261,21 @@ export type Campaign = {
   approved: boolean;
   revision: number;
 };
+function startingTemplate(product: Product, brief: Brief) {
+  const garment = [product.category, product.name, brief.style].join(" ").toLowerCase();
+  let name: (typeof templates)[number][0] = "Object study";
+  if (brief.objective === "New collection launch" || brief.objective === "Product announcement") name = "Fresh cut";
+  else if (/activewear|sportswear|training|athletic|running/.test(garment)) name = "Track club";
+  else if (/streetwear|hoodie|graphic tee/.test(garment)) name = "After hours";
+  else if (/blazer|tailor|suit|tuxedo/.test(garment)) name = "Tailoring notes";
+  else if (brief.format === "Stories & Reels" || brief.platform === "TikTok") name = "Gallery label";
+  else if (brief.offer || brief.objective === "Seasonal promotion") name = "First edition";
+  return templates.findIndex(template => template[0] === name);
+}
 export function firstDesign(kit: Kit, product: Product, brief: Brief): Design {
-  const caption = [product.description, brief.price, brief.offer]
-    .filter(Boolean)
-    .join(" · ")
-    .slice(0, 1400);
+  const { copy, hooks, script, variations, caption } = campaignCopy(product, brief, initialCopyDirection(product, brief));
   return {
-    template: 0,
+    template: startingTemplate(product, brief),
     format: brief.format,
     font: kit.font,
     background: kit.primary,
@@ -274,7 +289,7 @@ export function firstDesign(kit: Kit, product: Product, brief: Brief): Design {
     cards: [
       {
         title: product.name,
-        caption: product.category || product.name,
+        caption,
         offer: [brief.price, brief.offer]
           .filter(Boolean)
           .join(" · ")
@@ -286,18 +301,7 @@ export function firstDesign(kit: Kit, product: Product, brief: Brief): Design {
         zoom: 1,
       },
     ],
-    copy: [product.name, caption, brief.cta]
-      .filter(Boolean)
-      .join("\n")
-      .slice(0, 1400),
-    script:
-      "Open on " +
-      product.name +
-      ". Cut to a detail of the garment. End with “" +
-      brief.cta +
-      "”.",
-    hooks: "Meet " + product.name + ".",
-    variations: "Test a full-length opening against a close-up of the garment.",
+    copy, hooks, script, variations,
     videoIds: [],
   };
 }
@@ -309,20 +313,28 @@ export const demoPhotos: Record<string, string> = {
 export function carouselDesign(design: Design, product: Product): Design {
   if (design.cards.length !== 1) return design;
   const first = design.cards[0];
+  const detailTitle = [product.materials, product.colors, product.category]
+    .find(value => value?.trim() && value.length <= 65) || "A closer look";
+  const detailCaption = [product.details, product.description, product.colors]
+    .find(value => value?.trim() && value !== detailTitle) || product.name;
   return {
     ...design,
     cards: [
       first,
       {
         ...first,
-        title: "A closer look",
-        caption: product.materials || product.description || product.name,
+        title: detailTitle,
+        caption: detailCaption,
+        cta: "",
+        offer: "",
         zoom: 1.5,
       },
       {
         ...first,
-        title: product.name,
-        caption: product.colors || product.category || product.name,
+        title: first.offer || "The full silhouette",
+        caption: [product.name, product.colors].filter(Boolean).join(" · ").slice(0, 1400),
+        offer: "",
+        zoom: 1,
       },
     ],
   };

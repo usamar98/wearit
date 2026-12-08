@@ -55,6 +55,9 @@ test("For Brands responds immediately and streams the verified workspace before 
     await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Create a campaign", exact: true })).toBeVisible();
     await expect(page.getByText("Loading workspace activity…", { exact: true })).toBeVisible();
+    const studio = page.getByRole("region", { name: "Creative studio", exact: true });
+    await expect(studio.getByRole("link", { name: "Create product photography" })).toBeVisible();
+    await expect(studio.getByRole("link", { name: "Create a video ad" })).toBeVisible();
     activity.release();
     await expect(page.getByRole("heading", { name: "Recent campaigns", exact: true })).toBeVisible();
     await page.goBack();
@@ -128,7 +131,18 @@ test("For Brands follows the visitor’s current session across login and revoca
       await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?" + query);
       await expect(marketingHeading).toHaveCount(0);
       await expect(overview).toBeVisible();
-      await expect(page.getByRole("main").getByText("Navigation Studio", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("main").getByText("Navigation Studio", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    });
+
+    await test.step("the personal account opens the signed-in brand dashboard in one click", async () => {
+      await page.goto(fixture.origin + "/account");
+      const shortcuts = page.getByRole("navigation", { name: "Workspaces and wardrobe" });
+      await expect(shortcuts.getByRole("link", { name: /Virtual fitting room/ })).toHaveAttribute("href", "/try-on");
+      await expect(shortcuts.getByRole("link", { name: /Personal closet/ })).toHaveAttribute("href", "/closet");
+      await expect(shortcuts.getByRole("link", { name: /Saved looks/ })).toHaveAttribute("href", "/saved");
+      await shortcuts.getByRole("link", { name: /Brand workspace/ }).click();
+      await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard");
+      await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
     });
 
     await test.step("a revoked session sees the public page and must log in for the workspace", async () => {

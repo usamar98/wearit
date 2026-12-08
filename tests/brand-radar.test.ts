@@ -16,6 +16,17 @@ import {
 } from "../src/lib/brands/radar-provider";
 
 const seen = "2026-12-07T00:00:00.000Z";
+test("research briefs adapt the experiment to the channel format and observations", () => {
+  const ad = normalizeMeta({ ad_archive_id: "101", page_name: "Example label",
+    snapshot: { body: { text: "How do you style this jacket? The second sentence mentions a sale." }, display_format: "IMAGE" } }, seen)!;
+  assert.equal(worksheet(ad).fields["Marketing hook"], "Question");
+  const video = originalRadarBrief({ ...ad, format: "VIDEO" });
+  const sequence = originalRadarBrief({ ...ad, format: "CAROUSEL" });
+  assert.match(video.experiments[0], /retention/);
+  assert.match(sequence.experiments[0], /cover card/);
+  assert.ok([...sequence.experiments, ...video.experiments].every(text => text.length <= 160));
+  assert.doesNotMatch(sequence.direction, /How do you style this jacket|Example label/);
+});
 const input = (mode: string, more: Record<string, unknown> = {}) =>
   researchSchema.parse({ mode, ...more });
 test("Meta keyword, company and detail fixtures use their distinct documented envelopes", () => {

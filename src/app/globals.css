@@ -856,6 +856,15 @@ small {
 }
 .measure-control > div { margin-top: .65rem; }
 .measure-control > div button { display: block; margin-block: .65rem; }
+.studio-footer {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end;
+  gap: 10px 20px; padding: 18px clamp(18px, 4vw, 72px); border-top: 1px solid #e6e5df;
+  background: #fafaf8; color: #595a54; font-size: 12px;
+}
+.studio-footer a:hover { text-decoration: underline; }
+.studio-footer .measure-control button { font-size: inherit; }
+.studio-footer .measure-control { max-width: 34rem; }
+body:has(.studio-footer) { padding-bottom: 0; }
 .site-footer {
   border-top: 1px solid var(--line);
   background: var(--mono-100);

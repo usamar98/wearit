@@ -1,0 +1,139 @@
+import Image from "next/image";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clapperboard, FileImage, FolderOpen, Image as ImageIcon, Layers3, NotebookPen, Radar, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
+import { assetUrl, type Asset, type Campaign, type Kit } from "@/lib/brands/content";
+import { workspaceHref } from "@/lib/brands/merchant-journey";
+import Link from "./WorkspaceNavLink";
+import styles from "./workspace-overview.module.css";
+
+type Props = {
+  workspace: string;
+  canEdit: boolean;
+  campaigns: (Pick<Campaign, "id" | "name" | "approved"> & { product?: { name: string; asset_id: string | null } | null })[];
+  assets: Asset[];
+  jobs: { id: string; operation: string; state: string; created_at: string }[];
+  references: { id: string; ad: { advertiser?: string } | null }[];
+  wallet: { complimentary: boolean; generation: number; research: number };
+  kit: Kit;
+  products: number;
+  saved: number;
+  setup: ReactNode;
+};
+
+const planningTools = [
+  { path: "intelligence/demand", name: "Fashion Demand Radar", detail: "Find search demand by market", icon: TrendingUp },
+  { path: "intelligence/ads", name: "AdRadar", detail: "Research ads from other brands", icon: Radar },
+  { path: "campaigns/planner", name: "Campaign Planner", detail: "Turn research into a brief", icon: NotebookPen },
+];
+
+function SectionHead({ title, href, action }: { title: string; href: string; action: string }) {
+  return <div className={styles.sectionHead}><h2>{title}</h2><Link href={href}>{action}<ArrowRight size={14} aria-hidden="true" /></Link></div>;
+}
+
+function readable(value: string) {
+  const label = value.replace(/[._-]+/g, " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export default function WorkspaceOverview({ workspace, canEdit, campaigns, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
+  const href = (path: string) => workspaceHref(path, workspace);
+  const profile = [kit.name, kit.businessType, kit.website, kit.voice, kit.audience, kit.logo_id, kit.platforms.length];
+  const filled = profile.filter(Boolean).length;
+  const balances = [
+    { label: "Products", value: products, href: href("products") },
+    { label: "Saved ads", value: saved, href: href("intelligence/saved") },
+    ...(wallet.complimentary ? [{ label: "Admin testing", value: "Complimentary", href: href("billing") }] : [
+      { label: "Generation credits", value: wallet.generation, href: href("billing") },
+      { label: "Research credits", value: wallet.research, href: href("billing") },
+    ]),
+  ];
+
+  return <div className={styles.overview}>
+    <div className={styles.desk}>
+      <section className={styles.campaigns} aria-label="Recent campaigns">
+        <SectionHead title="Recent campaigns" action="View all" href={href("campaigns")} />
+        {campaigns.length ? <ul className={styles.campaignList}>
+          {campaigns.slice(0, 3).map(campaign => (
+            <li key={campaign.id}>
+              <Link className={styles.campaign} aria-label={campaign.name} href={workspaceHref("campaigns", workspace, { campaign: campaign.id })}>
+                <span className={styles.thumb}>
+                  {campaign.product?.asset_id
+                    ? <Image unoptimized src={assetUrl(workspace, campaign.product.asset_id)} alt="" width={48} height={54} />
+                    : <Layers3 aria-hidden="true" size={21} />}
+                </span>
+                <span className={styles.workName}><strong>{campaign.name}</strong><small>{campaign.product?.name || "Campaign"}</small></span>
+                <span className={styles.status}>{campaign.approved && <Check size={12} aria-hidden="true" />}{campaign.approved ? "Approved" : "Draft"}</span>
+                <span className={styles.resume}>Open <ArrowRight size={14} aria-hidden="true" /></span>
+              </Link>
+            </li>
+          ))}
+        </ul> : <div className={styles.emptyCampaign}>
+          <span className={styles.emptyIcon}><FolderOpen size={22} aria-hidden="true" /></span>
+          <div><strong>No campaigns yet</strong>
+            <p>{canEdit ? "Start with a product photo or plan your first shoot." : "Your team's campaigns will appear here."}</p>
+            {canEdit && (setup ? <a href="#first-product">Add your first product <ArrowRight size={14} aria-hidden="true" /></a>
+              : <Link href={href("campaigns/planner")}>Plan a campaign <ArrowRight size={14} aria-hidden="true" /></Link>)}
+          </div>
+        </div>}
+      </section>
+      <Link href="/brands/demo?example=street" className={styles.sample} aria-label="Explore the off-duty sample campaign">
+        <span className={styles.samplePhoto}><Image src="/editorial/off-duty.webp" alt="" fill sizes="(max-width: 720px) 60vw, (max-width: 1100px) 28vw, 320px" /></span>
+        <div className={styles.sampleCopy}>
+          <span>Sample campaign</span>
+          <strong>The off-duty <i>edit.</i></strong>
+          <small>Open in the editor <ArrowUpRight size={14} aria-hidden="true" /></small>
+        </div>
+      </Link>
+    </div>
+
+    {setup && <div id="first-product" className={styles.setup} tabIndex={-1}>{setup}</div>}
+
+    <section className={styles.research} aria-labelledby="research-tools">
+      <h2 id="research-tools">Research &amp; planning</h2>
+      <div className={styles.toolRow}>{planningTools.map(({ path, name, detail, icon: Icon }) => (
+        <Link key={path} href={href(path)} className={styles.researchLink}>
+          <span className={styles.toolIcon}><Icon aria-hidden="true" size={19} strokeWidth={1.65} /></span>
+          <span><strong>{name}</strong><small>{detail}</small></span>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </Link>
+      ))}</div>
+    </section>
+
+    <section className={styles.library} aria-label="Brand resources">
+      <section className={styles.panel}>
+        <SectionHead title="Brand profile" action={canEdit ? "Edit details" : "View details"} href={href("brand-kit")} />
+        <div className={styles.profile}>
+          <div className={styles.kitPreview}>
+            <span style={{ background: kit.primary }} title={"Primary color " + kit.primary} />
+            <span style={{ background: kit.secondary }} title={"Secondary color " + kit.secondary} />
+            <small>{kit.font}</small>
+          </div>
+          <p>{filled} of {profile.length} details saved{kit.businessType ? " · " + kit.businessType : ""}.</p>
+          <progress value={filled} max={profile.length} aria-label="Brand profile completion" />
+        </div>
+      </section>
+      <section className={styles.panel}>
+        <SectionHead title="Recent assets" href={href("assets")} action="Open library" />
+        {assets.length ? <ul className={styles.rows}>{assets.slice(0, 3).map(asset => {
+          const Icon = asset.kind === "video" ? Clapperboard : ImageIcon;
+          return <li key={asset.id}><Link href={href("assets") + "#asset-" + asset.id}><Icon size={16} aria-hidden="true" />
+            <strong>{asset.name}</strong><small>{asset.approved ? "Approved" : "In review"}</small></Link></li>;
+        })}</ul> : <div className={styles.empty}><FileImage size={18} aria-hidden="true" /><p>Your saved garment photos, videos and logos appear here.</p></div>}
+      </section>
+      <section className={styles.panel}>
+        <SectionHead title="Saved advertisements" href={href("intelligence/saved")} action="View saved" />
+        {references.length ? <ul className={styles.rows}>{references.map(reference => (
+          <li key={reference.id}><Link href={href("intelligence/saved")}><Radar size={16} aria-hidden="true" /><strong>{reference.ad?.advertiser || "Saved reference"}</strong></Link></li>
+        ))}</ul> : <div className={styles.empty}><Radar size={18} aria-hidden="true" /><p>Save an ad in AdRadar to keep it with your research.</p></div>}
+      </section>
+    </section>
+
+    <section className={styles.usage} aria-label="Workspace totals">
+      {balances.map(item => <Link key={item.label} href={item.href}><strong>{item.value}</strong><span>{item.label}</span></Link>)}
+    </section>
+    <details className={styles.history}><summary>Generation and research history <ChevronDown aria-hidden="true" size={16} /></summary>
+      {jobs.length ? <ul>{jobs.map(job => <li key={job.id}><strong>{readable(job.operation)}</strong><span>{readable(job.state)}</span><time dateTime={job.created_at}>{job.created_at.slice(0, 10)}</time></li>)}</ul>
+        : <p>Your first generation or AdRadar search will appear here.</p>}
+    </details>
+  </div>;
+}

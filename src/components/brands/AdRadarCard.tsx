@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "./WorkspaceNavLink";
 import type { RadarReference } from "@/lib/brands/radar";
 import css from "./AdRadar.module.css";
 
@@ -28,6 +28,7 @@ export function AdRadarCard({
   workspaceId,
   researchCost,
   busy,
+  preparingCampaign,
   ai,
   live,
   detail,
@@ -39,6 +40,7 @@ export function AdRadarCard({
   workspaceId: string;
   researchCost: string;
   busy: boolean;
+  preparingCampaign: boolean;
   ai: boolean;
   live: boolean;
   detail: boolean;
@@ -112,6 +114,7 @@ export function AdRadarCard({
           </a>
         )}
         {!detail && <Link href={url}>Research details</Link>}
+        {r.saved && <Link href={"/brands/campaigns/planner?"+new URLSearchParams({workspace:workspaceId,reference:r.id})}>Plan from this saved ad</Link>}
       </div>
       <div className={css.tools}>
         <button
@@ -120,7 +123,7 @@ export function AdRadarCard({
           disabled={busy}
           onClick={() => actions.campaign(r)}
         >
-          Create My Campaign
+          {preparingCampaign ? "Saving reference…" : "Create My Campaign"}
         </button>
         <button
           type="button"
@@ -164,7 +167,7 @@ export function AdRadarCard({
           <dl className={css.facts}>
             {Object.entries(r.analysis.fields).map(([name, value]) => (
               <div className={css.pair} key={name}>
-                <dt>{name}</dt>
+                <dt>{name} <small>· {["Creative format","Call to action"].includes(name) ? "Observed" : "Interpretation"}</small></dt>
                 <dd>{value || "Insufficient source evidence"}</dd>
               </div>
             ))}

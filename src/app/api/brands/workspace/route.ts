@@ -22,7 +22,7 @@ import {
   productSchema,
   type Kit,
 } from "@/lib/brands/content";
-import { readBrandWallet } from "@/lib/brands/credits";
+import { readMemberWallet } from "@/lib/brands/credits";
 import { brandBillingLive } from "@/lib/brands/billing-mode";
 import { designKind, formatConflictMessage, readDesignSlot, readLegacyDesign } from "@/lib/brands/design-storage";
 
@@ -34,6 +34,7 @@ const command = z.discriminatedUnion("action", [
     revision: z.int().nonnegative(),
     format: z.enum(["png", "jpeg", "zip"]),
     kind: z.enum(["image", "carousel"]).optional(),
+    variant: z.number().int().min(1).max(12).optional(),
   }),
   z.object({ action: z.literal("campaignFromPhoto"), workspace: z.uuid(), asset: z.uuid() }),
   z.object({
@@ -83,6 +84,8 @@ const command = z.discriminatedUnion("action", [
     id: z.uuid(),
     revision: z.number().int().nonnegative(),
     approved: z.boolean(),
+    variant: z.number().int().min(1).max(12).optional(),
+    label: z.string().trim().min(1).max(80).optional(),
     design: designSchema,
   }),
 ]);
@@ -157,7 +160,7 @@ export async function POST(req: Request) {
         );
       return Response.json({ id: created.data });
     }
-    const { db, user } = await requireBrandWriter(input.workspace);
+    const { db, user, workspace, role } = await requireBrandWriter(input.workspace);
     const workspaceId = input.workspace;
     await limitBrandWrite(db, input.workspace, user.id);
     if (input.action === "campaignFromPhoto") {
@@ -248,13 +251,14 @@ export async function POST(req: Request) {
         );
     }
     if (input.action === "export") {
-      const wallet = await readBrandWallet(workspaceId, user);
+      const wallet = await readMemberWallet(workspace.owner_id, role, user);
       if (!wallet.plan || (input.format === "zip" && wallet.plan === "starter"))
         throw new PlatformError(
           403,
           "This export requires active studio access with the selected format.",
         );
-      const slot = input.kind ? await readDesignSlot(db, workspaceId, input.id, input.kind) : null;
+      if ((input.variant ?? 1)>1 && !input.kind) throw new PlatformError(400,"Choose a variant format.");
+      const slot = input.kind ? await readDesignSlot(db, workspaceId, input.id, input.kind,input.variant) : null;
       const version = slot?.separateFormats ? slot.version : await readLegacyDesign(db, workspaceId, input.id);
       if (
         !version?.approved || !version.design ||
@@ -342,7 +346,7 @@ export async function POST(req: Request) {
           "A carousel requires at least three cards.",
         );
       if (input.approved || design.cards.length > 1 || design.videoIds.length) {
-        const wallet = await readBrandWallet(input.workspace, user);
+        const wallet = await readMemberWallet(workspace.owner_id, role, user);
         if (input.approved && !wallet.plan)
           throw new PlatformError(
             403,
@@ -387,7 +391,8 @@ export async function POST(req: Request) {
           "Choose an approved source photograph for every card.",
         );
       const kind = designKind(design);
-      const storage = await readDesignSlot(db, workspaceId, input.id, kind);
+      const variant = input.variant ?? 1;
+      const storage = await readDesignSlot(db, workspaceId, input.id, kind, variant);
       if (!storage.separateFormats) {
         const previous = await readLegacyDesign(db, workspaceId, input.id);
         // The save RPC compares this revision again under the database lock.
@@ -396,7 +401,8 @@ export async function POST(req: Request) {
         if (previous.design && designKind(previous.design) !== kind)
           throw new PlatformError(409, formatConflictMessage(designKind(previous.design)));
       }
-      const { data, error } = await db.rpc("brand_save_design", {
+      const { data, error } = await db.rpc(variant===1 ? "brand_save_design" : "brand_save_design_variant", {
+        ...(variant>1?{p_variant:variant,p_label:input.label ?? (kind==="carousel"?"Carousel ":"Image ad ")+variant}:{}),
         p_workspace: input.workspace,
         p_campaign: input.id,
         p_user: user.id,

@@ -1,5 +1,14 @@
 # WearBrief production launch checklist
 
+## V3 research and Campaign Planner
+
+- [ ] Apply the V3 migrations listed in the [implementation report](IMPLEMENTATION_REPORT.md) to staging in filename order. Check owner, editor, viewer and cross-workspace access. Historical campaigns must still open without a plan.
+- [ ] With provider switches off, open the public homepage and ad resizer, then sign in, save a standard campaign plan and reopen it. Confirm the package contains the approved plan and only the selected campaign's approved assets.
+- [ ] Keep `ENABLE_BRAND_DEMAND=false` and `DATAFORSEO_DEMAND_BUDGET_USD=0` until the account owner approves a ceiling and verifies current pricing. Check the observed fal balance and existing reservations independently. Provider flags and dry-run authorization belong to different operations.
+- [ ] Use the private SEO operator workflow in dry-run mode. Record scope, domains, markets, endpoint costs and prior cache coverage before authorizing any external report. Human-review evidence and candidate pages before publication.
+- [ ] Complete a Stripe Sandbox checkout on the staging domain, replay the signed webhook and verify a single grant. Record a receipt for any separately authorized paid provider sample. Publish and submit the canonical sitemap only after the release owner approves staging.
+- [ ] Test the public cleanup tool with an ordinary garment image and inspect the downloadable alpha channel. In staging, keep `ENABLE_BRAND_IMAGE_UTILITIES=false` until pricing and spend are approved. For any authorized fal sample, verify fine edges or the exact 2× dimensions, approve the result, and open the downloaded campaign gallery offline.
+
 Use this checklist for the release owner, database operator, finance owner and merchant support lead. Check a box only after recording the environment, date, result and responsible person. Local fixture evidence is available in the [audit evidence](docs/audit-evidence/). Hosted acceptance and live activation require separate release decisions.
 
 ## Stage the release

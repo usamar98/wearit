@@ -5,6 +5,7 @@ import { growthIdentity, sendGA } from "./server";
 type BrandAction =
   | "brand_product_uploaded"
   | "brand_ad_search_performed"
+  | "brand_demand_researched"
   | "brand_generation_started"
   | "brand_checkout_started";
 const contextHash = (action: string, key: string) =>

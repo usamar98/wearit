@@ -13,7 +13,7 @@ export async function requireBrandWorkspace(workspaceId: string) {
   const db = adminDb();
   const membership = await db
     .from("brand_members")
-    .select("role")
+    .select("role,brand_workspaces!inner(owner_id,name)")
     .eq("workspace_id", workspaceId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -24,18 +24,12 @@ export async function requireBrandWorkspace(workspaceId: string) {
     );
   if (!membership.data)
     throw new PlatformError(403, "You do not have access to this workspace.");
-  const workspace = await db
-    .from("brand_workspaces")
-    .select("id,owner_id,name")
-    .eq("id", workspaceId)
-    .single();
-  if (workspace.error || !workspace.data)
-    throw new PlatformError(404, "Workspace unavailable.");
+  const workspace = membership.data.brand_workspaces as unknown as { owner_id: string; name: string };
   return {
     user,
     db,
     role: membership.data.role as "owner" | "editor" | "viewer",
-    workspace: workspace.data,
+    workspace: { id: workspaceId, ...workspace },
   };
 }
 export async function requireBrandWriter(workspaceId: string) {

@@ -12,7 +12,8 @@ import {
 } from "../src/lib/brands/marketing.ts";
 
 test("the public brand index contains only authored pages, working image files and valid related links", () => {
-  assert.equal(brandPublicPaths.length, 26);
+  assert.equal(brandPublicPaths.length, 27);
+  assert.ok(brandPublicPaths.includes("/brands/tools/product-photo-cleanup"));
   assert.ok(brandPublicPaths.includes("/adradar"));
   assert.equal(new Set(brandPublicPaths).size, brandPublicPaths.length);
   assert.equal(
@@ -35,7 +36,7 @@ test("the public brand index contains only authored pages, working image files a
   }
   for (const resource of brandResourcePages)
     assert.ok(brandPublicPaths.includes(resource.related), resource.related);
-  assert.equal(brandResourcePages.filter((p) => p.tool).length, 5);
+  assert.equal(brandResourcePages.filter((p) => p.tool).length, 6);
   for (const path of [
     "/brands/dashboard",
     "/brands/billing",

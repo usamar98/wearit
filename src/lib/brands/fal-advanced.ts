@@ -3,6 +3,7 @@ import type { AdvancedModelKey, GenerationInput } from "./fal-contract";
 export type AdvancedReferences = {
   garmentUrls?: string[];
   motionUrl?: string;
+  endFrameUrl?: string;
 };
 
 const singlePhoto = {
@@ -37,6 +38,10 @@ export function advancedPayload(
   }
   if (!sourceUrl) throw new Error("Choose a source asset.");
   switch (model) {
+    case "background-remove":
+      return {image_url:sourceUrl};
+    case "image-upscale":
+      return {image_url:sourceUrl,upscale_factor:2,creativity:0.15,resemblance:0.9,enable_safety_checker:true};
     case "talking-ad": {
       if (!input.script) throw new Error("Enter a short spoken script.");
       return {

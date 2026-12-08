@@ -79,14 +79,14 @@ test("outfit styling requires two to four different products and preserves all s
   const body = request("outfit", { productId, outfitProductIds });
   const input = generationRequest.parse({ ...body, modelAssetId: randomUUID() });
   const garmentUrls = ["trousers", "jacket", "shoes"];
-  const payload = providerInput(input, null, "shirt", "model", { garmentUrls });
+  const payload = providerInput(input, null, "shirt", "model", null, { garmentUrls });
   assert.deepEqual(payload.image_urls, ["shirt", ...garmentUrls, "model"]);
   assert.match(String(payload.prompt), /first 4 reference photographs/);
   assert.equal(payload.num_images, 1);
   assert.equal(payload.resolution, "1K");
-  assert.throws(() => providerInput(input, null, "shirt", "model", { garmentUrls: ["trousers"] }));
-  assert.throws(() => providerInput(input, null, "shirt", undefined, { garmentUrls }));
-  assert.deepEqual(providerInput(generationRequest.parse(body), null, "shirt", undefined, { garmentUrls }).image_urls,
+  assert.throws(() => providerInput(input, null, "shirt", "model", null, { garmentUrls: ["trousers"] }));
+  assert.throws(() => providerInput(input, null, "shirt", undefined, null, { garmentUrls }));
+  assert.deepEqual(providerInput(generationRequest.parse(body), null, "shirt", undefined, null, { garmentUrls }).image_urls,
     ["shirt", ...garmentUrls]);
   for (const ids of [[], [productId], [outfitProductIds[0], outfitProductIds[0]], [...outfitProductIds, randomUUID()]])
     assert.ok(!generationRequest.safeParse({ ...body, outfitProductIds: ids }).success);
@@ -100,7 +100,7 @@ test("reframing, motion transfer and 4K upscale pass each endpoint its specific 
   assert.equal(submissionIssue(input, quotes.find((item) => item.key === "reframe")!), null);
   assert.ok(!generationRequest.safeParse({ ...reframe, ratio: "4:5" }).success);
   const motion = generationRequest.parse(request("motion-transfer", { productId, sourceAssetId, motionAssetId: randomUUID() }));
-  const transfer = providerInput(motion, null, "approved-still", undefined, { motionUrl: "private-movement" });
+  const transfer = providerInput(motion, null, "approved-still", undefined, null, { motionUrl: "private-movement" });
   assert.equal(transfer.image_url, "approved-still");
   assert.equal(transfer.video_url, "private-movement");
   assert.equal(transfer.character_orientation, "image");

@@ -12,7 +12,7 @@ export type BrandJob = {
   user_id: string;
   request_key: string;
   operation: string;
-  provider: BrandProvider;
+  provider: BrandProvider | "dataforseo";
   provider_request_id: string | null;
   state:
     | "queued"
@@ -89,7 +89,12 @@ export async function brandWorkspaceAccess(
   };
 }
 export async function readBrandWallet(workspaceId: string, user: User) {
-  const { ownerId, role } = await brandWorkspaceAccess(workspaceId, user.id);
+  const membership = await brandWorkspaceAccess(workspaceId, user.id);
+  return readMemberWallet(membership.ownerId, membership.role, user);
+}
+
+// For server callers that have already verified this user's workspace membership.
+export async function readMemberWallet(ownerId: string, role: "owner" | "editor" | "viewer", user: User) {
   const complimentary = role === "owner" && ownerId === user.id && hasTestAccess(user);
   const db = adminDb(), live = brandBillingLive();
   // Selecting the stored row also works while an existing project awaits migration.

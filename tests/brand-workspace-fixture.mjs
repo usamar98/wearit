@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,fixtureFalBudget="1",signup=false,schemaSql=schema,onDataRead}={}) {
+export async function startMerchantFixture({mockProviders=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -63,6 +63,7 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
     "brand_assets",
     "brand_campaigns",
     "brand_campaign_designs",
+    "brand_campaign_exports",
     "brand_ad_references",
     "brand_ad_observations",
     "brand_competitors",
@@ -93,7 +94,7 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
           !assets.has(key)
         )
           return json({}, 404);
-        res.writeHead(200, { "Content-Type": key.endsWith(".mp4")?"video/mp4":key.endsWith(".jpg")?"image/jpeg":"image/webp",...(url.searchParams.has("download")?{"Content-Disposition":"attachment"}:{}) });
+        res.writeHead(200, { "Content-Type": key.endsWith(".mp4")?"video/mp4":key.endsWith(".jpg")?"image/jpeg":key.endsWith(".png")?"image/png":"image/webp",...(url.searchParams.has("download")?{"Content-Disposition":"attachment"}:{}) });
         return res.end(assets.get(key));
       }
       if (![adminKey, publicKey].includes(req.headers.apikey))
@@ -102,6 +103,12 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
       for await (const chunk of req) chunks.push(chunk);
       const bytes = Buffer.concat(chunks);
       const body = () => (bytes.length ? JSON.parse(bytes.toString()) : {});
+      if (method==="GET" && /^\/storage\/v1\/object\/(?:authenticated\/)?brand-media\//.test(path)) {
+        const objectKey=path.replace(/^\/storage\/v1\/object\/(?:authenticated\/)?/,"");
+        if (req.headers.apikey!==adminKey || !assets.has(objectKey)) return json({},404);
+        res.writeHead(200,{"Content-Type":"application/octet-stream"});
+        return res.end(assets.get(objectKey));
+      }
       if ((path === "/auth/v1/token" || path === "/auth/v1/signup") && method === "POST") {
         const creds = body();
         if (creds.email !== email || creds.password !== password || (path.endsWith("signup") ? registered : !registered))
@@ -124,7 +131,11 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
           ? json(user)
           : json({}, 401);
       const ownSettingsRead=method==="GET" && req.headers.authorization==="Bearer "+token && ["/rest/v1/profiles","/rest/v1/brand_account_closures"].includes(path) && url.searchParams.get("user_id")==="eq."+alice;
-      if (req.headers.apikey !== adminKey && !ownSettingsRead) return json({}, 403);
+      const reportWorkspace = url.searchParams.get("workspace_id")?.slice(3);
+      const memberDemandRead = method==="GET" && activeSession && req.headers.authorization==="Bearer "+token && path==="/rest/v1/brand_jobs"
+        && url.searchParams.get("provider")==="eq.dataforseo" && reportWorkspace && /^[a-f0-9-]{36}$/i.test(reportWorkspace)
+        && (await db.query("select 1 from brand_members where workspace_id=$1 and user_id=$2",[reportWorkspace,alice])).rows.length>0;
+      if (req.headers.apikey !== adminKey && !ownSettingsRead && !memberDemandRead) return json({}, 403);
       if (path.startsWith("/storage/v1/object/upload/sign/brand-media/")) {
         const key = path.slice("/storage/v1/object/upload/sign/".length);
         if (method === "POST") {
@@ -157,8 +168,14 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
         assets.set(key, bytes);
         return json({ Key: key });
       }
-      const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output","brand_campaign_package"];
+      const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output","brand_campaign_package","brand_save_campaign_plan"];
       const rpc=path.slice("/rest/v1/rpc/".length);
+      if (adminReporting && path.startsWith("/rest/v1/rpc/")) {
+        if (rpc === "wearbrief_daily_visitors" || rpc === "wearit_provider_cost_summary")
+          return json((await db.query("select * from public." + rpc + "()")).rows);
+        if (rpc === "wearit_growth_report" || rpc === "brand_growth_report")
+          return json((await db.query("select public." + rpc + "() as report")).rows[0].report);
+      }
       if(path==="/rest/v1/rpc/wearit_report_share"){
         await db.query("select wearit_report_share($1)",[body().p_hash]);
         return json(null);
@@ -167,7 +184,7 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
         if(accountExit.failPreflight)return json({message:"Temporary database outage"},503);
         return json((await db.query("select brand_plan_account_exit($1) as result",[body().p_user])).rows[0].result);
       }
-      if(path.startsWith("/rest/v1/rpc/") && studioRPCs.includes(rpc)){
+      if(path.startsWith("/rest/v1/rpc/") && (studioRPCs.includes(rpc) || rpc==="brand_save_design_variant")){
         const entries=Object.entries(body());
         const result=await db.query("select "+rpc+"("+entries.map(([k],i)=>col(k)+"=>$"+(i+1)).join(",")+") as result",entries.map(([,v])=>v!==null && typeof v==="object"?JSON.stringify(v):v));
         return json(result.rows[0].result);
@@ -218,6 +235,7 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
       const table = path.slice("/rest/v1/".length);
       if (!path.startsWith("/rest/v1/") || !tables.has(table))
         return json({}, 404);
+      if (onDataRead && (method === "GET" || method === "HEAD")) await onDataRead(table);
       const p = url.searchParams,
         values = [],
         params = (v) => {
@@ -229,34 +247,43 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
         if (
           !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)
         ) {
-          if(v.startsWith("in.(") && v.endsWith(")")) filters.push(col(k)+" in ("+v.slice(4,-1).split(",").map(params).join(",")+")");
+          if(k==="result->report" && v==="not.is.null") filters.push("result->'report' is not null");
+          else if(["payload->>keyword","payload->>country","payload->>language"].includes(k) && v.startsWith("eq.")) filters.push("(payload->>"+params(k.slice(9))+")="+params(v.slice(3)));
+          else if(v.startsWith("in.(") && v.endsWith(")")) filters.push(col(k)+" in ("+v.slice(4,-1).split(",").map(params).join(",")+")");
+          else if(v.startsWith("imatch.")) filters.push(col(k)+" ~* "+params(v.slice(7)));
           else if(v.startsWith("cs.")) filters.push(col(k)+" @> "+params(v.slice(3))+"::jsonb");
           else if(v.startsWith("gt.")) filters.push(col(k)+">"+params(v.slice(3)));
           else if(v.startsWith("eq.")) filters.push(col(k) + "=" + params(v.slice(3)));
           else throw new Error("Unknown fixture filter " + k);
         }
       const where = filters.length ? " where " + filters.join(" and ") : "";
-      let rows;
+      let rows, total;
       if (method === "GET" || method === "HEAD") {
-        await onDataRead?.(table);
         let selection = p.get("select") || "*";
         if (selection.includes("brand_workspaces!inner")) {
-          const field = selection.match(
-            /brand_workspaces!inner\((name|owner_id)\)/,
-          )[1];
+          const fields = selection.match(/brand_workspaces!inner\(((?:name|owner_id)(?:,(?:name|owner_id))*)\)/)[1].split(",");
           selection =
             selection.slice(0,selection.indexOf(",brand_workspaces!inner")).split(",").map(col).join(",") +
-            ",(select jsonb_build_object('" +
-            field +
-            "',w." +
-            field +
+            ",(select jsonb_build_object(" + fields.map(field => "'" + field + "',w." + col(field)).join(",") +
             ") from brand_workspaces w where w.id=brand_members.workspace_id) as brand_workspaces";
+        } else if (table === "brand_campaigns" && selection.includes(",product:brand_products(")) {
+          const [fields, productFields] = selection.split(",product:brand_products(");
+          const projected = productFields.slice(0, -1);
+          const product = projected === "*" ? "to_jsonb(product)" : "jsonb_build_object(" +
+            projected.split(",").map(field => "'" + field + "',product." + col(field)).join(",") + ")";
+          selection = fields.split(",").map(col).join(",") +
+            ",(select " + product + " from brand_products product where product.workspace_id=brand_campaigns.workspace_id" +
+            " and product.id=brand_campaigns.product_id) as product";
         } else if (selection !== "*")
           selection = selection.split(",").map(col).join(",");
         const order = p.get("order")?.split(",").map(value => {
           const [field, direction] = value.split(".");
           return col(field) + (direction === "desc" ? " desc" : " asc");
         }).join(",");
+        if (req.headers.prefer?.includes("count=exact")) {
+          const count = await db.query("select count(*)::int as total from " + col(table) + where, values);
+          total = count.rows[0].total;
+        }
         const limit = p.get("limit")
           ? Number.parseInt(p.get("limit"), 10)
           : 1000;
@@ -321,7 +348,8 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
       } else return json({}, 405);
       res.setHeader(
         "Content-Range",
-        rows.length ? "0-" + (rows.length - 1) + "/" + rows.length : "*/0",
+        (rows.length ? (Number(p.get("offset") || 0)) + "-" + (Number(p.get("offset") || 0) + rows.length - 1) : "*") +
+          "/" + (total ?? rows.length),
       );
       return json(
         req.headers.accept?.includes("vnd.pgrst.object")
@@ -330,6 +358,7 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
         method === "POST" ? 201 : 200,
       );
     } catch (error) {
+      if (error.code==="42703" && path==="/rest/v1/brand_campaign_designs") return json({code:error.code,message:error.message},400);
       if (error.code === "42P01" && path === "/rest/v1/brand_campaign_designs")
         return json({ code: "PGRST205", message: "Could not find the table 'public.brand_campaign_designs' in the schema cache" }, 404);
       if (error.code === "42883" && path === "/rest/v1/rpc/brand_campaign_package")
@@ -370,15 +399,20 @@ export async function startMerchantFixture({mockProviders=false,fixtureFalBudget
         SCRAPECREATORS_API_KEY: "",
         STRIPE_SECRET_KEY: "",
         STRIPE_BRANDS_SECRET_KEY: "",
-        NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: "false",
+        NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: adminReporting ? "true" : "false",
+        ...(adminReporting ? { ADMIN_USER_IDS: alice } : {}),
         NEXT_TELEMETRY_DISABLED: "1",
         ...(mockProviders ? {
-          BRAND_PROVIDER_PAUSED:"false",ENABLE_BRAND_GENERATION:"true",ENABLE_VIDEO_GENERATION:"true",
+          BRAND_PROVIDER_PAUSED:"false",ENABLE_BRAND_GENERATION:"true",ENABLE_VIDEO_GENERATION:"true",ENABLE_BRAND_IMAGE_UTILITIES:"true",
           FAL_KEY:"offline-fixture",FAL_PRICING_VERIFIED_AT:new Date().toISOString().slice(0,10),
           FAL_VERIFIED_BALANCE_USD:"12",FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:fixtureFalBudget,
           BRAND_DAILY_GENERATION_USD:fixtureFalBudget,
           FAL_MINIMUM_RESERVE_USD:"8",ENABLE_LIVE_GENERATION_TESTS:"false",BRAND_GENERATION_CREDIT_USD:"0.05",
           ENABLE_ADRADAR:"true",SCRAPECREATORS_API_KEY:"offline-fixture",SCRAPECREATORS_MAX_REQUEST_USD:"0.01",SCRAPECREATORS_APPLICATION_BUDGET_USD:"1"
+        } : {}),
+        ...(mockProviders && mockCopy ? {
+          ENABLE_BRAND_COPY:"true",GEMINI_API_KEY:"offline-fixture",GEMINI_MODEL:"fixture-model",
+          BRAND_ANALYSIS_MAX_REQUEST_USD:"0.01",GEMINI_BRAND_APPLICATION_BUDGET_USD:"1",
         } : {}),
       },
     },

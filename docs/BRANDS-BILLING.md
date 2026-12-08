@@ -116,6 +116,12 @@ group by entitlement_id,kind,reason order by entitlement_id,kind,reason;
 
 The alert table records reservations at or above 80 percent of a provider ceiling. No automatic top-up or paid retry runs. For an ambiguous job, use its stored provider request ID to compare provider status and billing evidence. Preserve an unresolved reservation while the outcome is unknown. A completed generation also requires the authorized output to be stored in WearIt. Confirmed unbilled failures may be closed through the service-only settlement function. Terminal settlements are idempotent. A failed settlement with a nonzero charge is rejected.
 
+## Demand Radar receipts
+
+Demand Radar tags each DataForSEO task with the WearBrief job UUID. The application saves the returned task ID in `brand_jobs.provider_request_id` in the same transaction as the report and actual USD micro-units. The budget in `DATAFORSEO_DEMAND_BUDGET_USD` covers cumulative commitments across workspaces. Existing user research and concurrency limits also apply. A fresh successful report can be reused by its workspace for seven days. Its original request key continues to retrieve the same result after those seven days.
+
+If a request times out, use the job UUID or provider task ID to find the receipt in the provider account. The reservation remains counted until an operator verifies the outcome. The service-only `brand_finish_demand` function accepts the job UUID, provider task ID, settlement state, result JSON and actual USD micro-units. Use `failed` and zero only for a confirmed unbilled failure. Recovering a successful report requires the matching original provider evidence. For a confirmed billed request with unrecoverable data, record the verified cost with `completed` and an outcome such as `{"outcome":"unavailable"}`. The application excludes those entries from saved reports and the successful-result cache.
+
 ## Refund and dispute review
 
 For business payments with automatic tax, `brand_entitlements.amount_paid` records the settled package value after discount and excluding tax. Compare partial refunds on that same basis when supplying retained cents to an operator review. Use Stripe's verified receipt for the gross charge and tax breakdown. A price may inherit its inclusive or exclusive tax behavior from the account. [Stripe price tax behavior](https://docs.stripe.com/tax/products-prices-tax-codes-tax-behavior)

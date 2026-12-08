@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { approvedPackage } from "@/lib/brands/campaign-package";
 import { campaignPackageSetupMessage, readCampaignPackage } from "@/lib/brands/campaign-package-server";
-import { readBrandWallet } from "@/lib/brands/credits";
+import { readMemberWallet } from "@/lib/brands/credits";
 import { brandError, requireBrandWriter } from "@/lib/brands/server";
 import { PlatformError } from "@/lib/platform/server";
 
@@ -12,14 +12,14 @@ export async function GET(request: Request) {
     const workspace = z.uuid().parse(query.get("workspace"));
     const campaign = z.uuid().parse(query.get("campaign"));
     const context = await requireBrandWriter(workspace);
-    const wallet = await readBrandWallet(workspace, context.user);
+    const wallet = await readMemberWallet(context.workspace.owner_id, context.role, context.user);
     if (wallet.plan !== "pro" && wallet.plan !== "max")
       throw new PlatformError(403, "Campaign ZIP downloads require an active business plan with ZIP exports.");
 
     const snapshot = await readCampaignPackage(workspace, campaign);
     if (!snapshot) throw new PlatformError(503, campaignPackageSetupMessage);
     const record = approvedPackage(snapshot);
-    if (!record.assets.length && !record.designs.length)
+    if (!record.planner?.approvedAt && !record.assets.length && !record.designs.length)
       throw new PlatformError(409, "Approve a campaign asset or design before downloading.");
     // The package RPC intentionally returns only product and campaign metadata.
     // Include submitted dialogue for approved clips in this snapshot.

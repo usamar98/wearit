@@ -120,3 +120,10 @@
 }
 
 .action:hover { background: #423f38; }
+.handoff { display: flex; justify-content: space-between; align-items: center; gap: 2rem; margin: 2rem auto 0; padding-top: 1.6rem; border-top: 1px solid #cdc8bf; text-align: left; }
+.handoff h3 { font: 400 clamp(1.6rem, 3vw, 2.5rem)/1.1 var(--serif); margin: 0 0 .55rem; }
+.handoff p { max-width: 66ch; margin: 0; line-height: 1.55; }
+.handoff p a, .workflowLinks > a:last-child { text-decoration: underline; text-underline-offset: .2em; }
+.workflowLinks { display: grid; gap: .8rem; text-align: center; flex-shrink: 0; }
+.workflowLinks .action { margin: 0; }
+@media (max-width: 700px) { .handoff { display: grid; gap: 1rem; } .workflowLinks { justify-self: start; } }
