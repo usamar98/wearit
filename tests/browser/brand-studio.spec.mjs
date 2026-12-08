@@ -239,6 +239,93 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
   }
 });
 
+test("a brand model, multi-garment shoot, talking ad and media edits use the same private campaign", async ({ page }) => {
+  test.setTimeout(150000);
+  const fixture = await startMerchantFixture({ mockProviders: true, fixtureFalBudget: "4" });
+  try {
+    const workspace = await merchant(page, fixture);
+    const api = fixture.origin + "/api/brands";
+    const call = async (response, expected = 200) => {
+      const result = await response;
+      const value = await result.json();
+      expect(result.status(), JSON.stringify(value)).toBe(expected);
+      return value;
+    };
+    const { id: primary, asset_id: original } = (await fixture.db.query(
+      "select id,asset_id from brand_products where workspace_id=$1", [workspace],
+    )).rows[0];
+    const upload = (kind, name, mimeType, buffer) => call(page.request.post(api + "/assets?workspace=" + workspace, {
+      multipart: { kind, name, permission: "yes", file: { name, mimeType, buffer } },
+    }), 201);
+    const second = await upload("product", "Navy blazer.webp", "image/webp", await readFile("public/home-studio/ivory-blazer-model.webp"));
+    const blazer = randomUUID();
+    await call(page.request.post(api + "/workspace", { data: { action: "product", workspace, id: blazer,
+      data: { name: "Navy blazer", asset_id: second.id } } }));
+    const { id: campaign } = await call(page.request.post(api + "/workspace", {
+      data: { action: "campaignFromPhoto", workspace, asset: original },
+    }));
+    const { quotes } = await call(page.request.get(api + "/generate?workspace=" + workspace));
+    async function generate(model, options) {
+      const quote = quotes.find(q => q.key === model);
+      expect(quote.enabled, quote.reason).toBe(true);
+      const payload = { model, ...options, workspaceId: workspace, requestKey: randomUUID(), rightsConfirmed: true,
+        confirmCredits: quote.credits, confirmUsd: quote.estimatedUsd, confirmVideo: quote.mode === "video", confirmPremium: quote.premium };
+      const { job } = await call(page.request.post(api + "/generate", { data: payload }));
+      expect(job.state, JSON.stringify(job)).toBe("processing");
+      const { job: done } = await call(page.request.post(api + "/generate", { data: { action: "refresh", workspaceId: workspace, jobId: job.id } }));
+      expect(done.state, JSON.stringify(done)).toBe("completed");
+      expect(done.modelKey).toBe(model);
+      const asset = api + "/assets/" + done.assetId + "?workspace=" + workspace;
+      expect((await page.request.get(asset + "&download=1")).status()).toBe(409);
+      await call(page.request.patch(asset, { data: { action: "approve" } }));
+      return done.assetId;
+    }
+    const { rows: [otherProduct] } = await fixture.db.query(
+      "with other as (insert into brand_workspaces(owner_id,name) select owner_id,'Other workspace' from brand_workspaces where id=$1 returning id) insert into brand_products(workspace_id,name) select id,'Other garment' from other returning id",
+      [workspace],
+    );
+    for (const options of [
+      { model: "outfit", outfitProductIds: [otherProduct.id] },
+      { model: "talking-ad", sourceAssetId: second.id, script: "A closer look at our blazer." },
+    ]) {
+      const quote = quotes.find(q => q.key === options.model);
+      const requestKey = randomUUID();
+      await call(page.request.post(api + "/generate", { data: {
+        ...options, productId: primary, campaignId: campaign, workspaceId: workspace, requestKey,
+        rightsConfirmed: true, confirmCredits: quote.credits, confirmUsd: quote.estimatedUsd,
+        confirmVideo: quote.mode === "video", confirmPremium: quote.premium,
+      } }), 400);
+      const reserved = await fixture.db.query("select id from brand_jobs where workspace_id=$1 and request_key=$2", [workspace, requestKey]);
+      expect(reserved.rows).toHaveLength(0);
+    }
+    const portrait = await generate("brand-model", { modelTraits: { name: "Mira", age: "26–40", bodyType: "Athletic", appearance: "Brown eyes and warm olive skin", hair: "Short dark curls" } });
+    await page.goto(fixture.origin + "/brands/studio/photography?" + new URLSearchParams({ workspace, model: portrait }));
+    await expect(page.getByRole("combobox", { name: "Subject", exact: true })).toHaveValue("My reference model");
+    const scope = { productId: primary, campaignId: campaign };
+    const styled = await generate("outfit", { ...scope, outfitProductIds: [blazer], modelAssetId: portrait });
+    const script = "I paired our new velvet dress with this tailored blazer.";
+    const talking = await generate("talking-ad", { ...scope, sourceAssetId: styled, script });
+    await page.goto(fixture.origin + "/brands/studio/talking-ads?" + new URLSearchParams({ workspace, campaign, source: styled }));
+    await expect(page.getByText(script, { exact: true })).toBeVisible();
+    const reframed = await generate("reframe", { ...scope, sourceAssetId: styled, ratio: "16:9" });
+    const motion = await upload("video", "Walking.mp4", "video/mp4", await readFile("tests/fixtures/brand-sample.mp4"));
+    const animated = await generate("motion-transfer", { ...scope, sourceAssetId: styled, motionAssetId: motion.id });
+    const upscaled = await generate("video-upscale", { ...scope, sourceAssetId: talking });
+    await page.goto(fixture.origin + "/brands/campaigns?" + new URLSearchParams({ workspace, campaign }));
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download campaign ZIP" }).click();
+    const archive = unzipSync(await readFile(await (await downloading).path()));
+    const paths = JSON.parse(strFromU8(archive["asset-files.json"]));
+    for (const id of [styled, talking, reframed, animated, upscaled]) expect(archive[paths[id]]?.length).toBeGreaterThan(0);
+    expect(paths[portrait]).toBeUndefined();
+    expect(paths[motion.id]).toBeUndefined();
+    expect(strFromU8(archive["advertising-copy.txt"])).toContain(script);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("photography and video run through persistent queues, fidelity review, approval and private downloads", async ({
   page,
 }) => {

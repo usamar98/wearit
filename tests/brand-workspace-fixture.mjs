@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,signup=false,schemaSql=schema,onDataRead}={}) {
+export async function startMerchantFixture({mockProviders=false,fixtureFalBudget="1",signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -253,7 +253,10 @@ export async function startMerchantFixture({mockProviders=false,signup=false,sch
             ") from brand_workspaces w where w.id=brand_members.workspace_id) as brand_workspaces";
         } else if (selection !== "*")
           selection = selection.split(",").map(col).join(",");
-        const order = p.get("order")?.split(".");
+        const order = p.get("order")?.split(",").map(value => {
+          const [field, direction] = value.split(".");
+          return col(field) + (direction === "desc" ? " desc" : " asc");
+        }).join(",");
         const limit = p.get("limit")
           ? Number.parseInt(p.get("limit"), 10)
           : 1000;
@@ -264,11 +267,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false,sch
               " from " +
               col(table) +
               where +
-              (order
-                ? " order by " +
-                  col(order[0]) +
-                  (order[1] === "desc" ? " desc" : " asc")
-                : "") +
+              (order ? " order by " + order : "") +
               " limit " +
               params(limit) + " offset " + params(Number(p.get("offset") || 0)),
             values,
@@ -376,7 +375,8 @@ export async function startMerchantFixture({mockProviders=false,signup=false,sch
         ...(mockProviders ? {
           BRAND_PROVIDER_PAUSED:"false",ENABLE_BRAND_GENERATION:"true",ENABLE_VIDEO_GENERATION:"true",
           FAL_KEY:"offline-fixture",FAL_PRICING_VERIFIED_AT:new Date().toISOString().slice(0,10),
-          FAL_VERIFIED_BALANCE_USD:"12",FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:"1",
+          FAL_VERIFIED_BALANCE_USD:"12",FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:fixtureFalBudget,
+          BRAND_DAILY_GENERATION_USD:fixtureFalBudget,
           FAL_MINIMUM_RESERVE_USD:"8",ENABLE_LIVE_GENERATION_TESTS:"false",BRAND_GENERATION_CREDIT_USD:"0.05",
           ENABLE_ADRADAR:"true",SCRAPECREATORS_API_KEY:"offline-fixture",SCRAPECREATORS_MAX_REQUEST_USD:"0.01",SCRAPECREATORS_APPLICATION_BUDGET_USD:"1"
         } : {}),

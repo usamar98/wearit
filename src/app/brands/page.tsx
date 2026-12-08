@@ -9,7 +9,7 @@ export const generateMetadata = () => brandMetadata("/brands");
 const faqs = [
   [
     "Can I use the same approved photo in different ads?",
-    "Yes. In Campaign Builder, open the approved photo and choose an image ad, a carousel or a five-second video. Keep the outputs with the same product and campaign so you can review and download them together.",
+    "Yes. Use an approved photo in an image ad, a carousel or a five-second product video. An on-model photo can also become a ten-second talking ad with your script. Review the results and download approved assets together from Campaign Builder.",
   ],
   [
     "Can I try the studio before opening a workspace?",
@@ -21,7 +21,7 @@ const faqs = [
   ],
   [
     "Can I use my own logo, models and prices?",
-    "Upload your garment photograph, brand logo and model references you have permission to use. Save verified prices and offers in the product brief. Review generated photos against the original before approving them.",
+    "Upload your logo and authorized model photos, or create and approve a reusable AI brand model. In Outfit photography you can style two to four of your products on one model. Save verified prices and offers in the product brief.",
   ],
   [
     "What is included in a campaign download?",

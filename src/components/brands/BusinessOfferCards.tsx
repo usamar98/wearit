@@ -30,6 +30,8 @@ function Features() {
       <li>One brand workspace with a product library and brand kit</li>
       <li>AdRadar research and saved campaign references</li>
       <li>Product photography, video ads and editable carousels</li>
+      <li>Reusable brand models and multi-garment outfit shoots</li>
+      <li>Talking ads, photo reframing, motion transfer and video upscaling</li>
       <li>Campaign ZIPs with approved assets and ad copy</li>
     </ul>
   );

@@ -1,16 +1,19 @@
 import {
+  isAdvancedModel,
   modelKeys,
   type GenerationInput,
   type ModelKey,
   type StudioQuote,
 } from "./fal-contract";
+import { advancedPayload, type AdvancedReferences } from "./fal-advanced";
+import type { BrandPlan } from "./plans";
 
 type Definition = {
   endpoint: string;
   label: string;
   micros: number;
   billingUnit: string;
-  kind: "edit" | "tryon" | "video" | "concept";
+  kind: "edit" | "portrait" | "tryon" | "video" | "concept";
   minimumPlan: "starter" | "pro";
   premium: boolean;
   commercial: boolean;
@@ -95,6 +98,48 @@ export const models: Record<ModelKey, Definition> = {
     commercial: true,
     maxOutputs: 1,
   },
+  "talking-ad": {
+    endpoint: "fal-ai/kling-video/o3/standard/reference-to-video",
+    label: "Kling O3 · 10-second talking ad",
+    micros: 1120000,
+    billingUnit: "10 seconds with sound",
+    kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
+  "brand-model": {
+    endpoint: "fal-ai/nano-banana-2",
+    label: "Nano Banana 2 · brand model portrait",
+    micros: 80000,
+    billingUnit: "1K image",
+    kind: "portrait", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
+  outfit: {
+    endpoint: "fal-ai/nano-banana-2/edit",
+    label: "Nano Banana 2 · outfit styling",
+    micros: 80000,
+    billingUnit: "1K image",
+    kind: "edit", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
+  reframe: {
+    endpoint: "fal-ai/image-editing/reframe",
+    label: "Reframe · image outpainting",
+    micros: 40000,
+    billingUnit: "image",
+    kind: "edit", minimumPlan: "starter", premium: false, commercial: true, maxOutputs: 1,
+  },
+  "motion-transfer": {
+    endpoint: "fal-ai/kling-video/v2.6/standard/motion-control",
+    label: "Kling 2.6 Motion Control · up to 10 seconds",
+    micros: 700000,
+    billingUnit: "up to 10 seconds",
+    kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
+  "video-upscale": {
+    endpoint: "fal-ai/bytedance-upscaler/upscale/video",
+    label: "ByteDance · 4K video upscale",
+    micros: 288000,
+    billingUnit: "up to 10 seconds, 4K at 30 fps",
+    kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
 };
 type Config = Record<string, string | undefined>;
 export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
@@ -111,6 +156,8 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
     new Date(verified).toISOString().slice(0, 10) === date &&
     now >= verified &&
     now - verified <= 30 * 86400000;
+  const dailyUsd = Number(env.BRAND_DAILY_GENERATION_USD || "1");
+  const dailyMicros = Number.isFinite(dailyUsd) && dailyUsd > 0 ? Math.ceil(dailyUsd * 1e6) : 0;
   return modelKeys.map((key) => {
     const model = models[key];
     const reason =
@@ -126,7 +173,9 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
                 ? "Video generation is disabled."
                 : !priceFresh || allowance <= 0 || allowance > 50000
                   ? "Generation pricing needs verification."
-                  : null;
+                  : model.micros > dailyMicros
+                    ? "This generation exceeds the configured daily generation spend limit."
+                    : null;
     return {
       key,
       label: model.label,
@@ -145,6 +194,23 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
     };
   });
 }
+export function memberStudioPricing(
+  env: Config, role: "owner" | "editor" | "viewer",
+  wallet: { plan: BrandPlan | null; generation: number; complimentary: boolean },
+) {
+  const quotes = studioQuotes(env).map(quote => {
+    if (!quote.enabled) return quote;
+    const reason =
+      role === "viewer" ? "Editing access is required to generate."
+        : !wallet.plan ? "Choose a business package to generate."
+        : quote.minimumPlan === "pro" && wallet.plan === "starter" ? "This model requires Brand Pro or Max."
+        : !wallet.complimentary && quote.credits != null && quote.credits > wallet.generation
+          ? "This model needs more generation credits than this workspace has." : null;
+    return reason ? { ...quote, enabled: false, reason } : quote;
+  });
+  return { quotes, generationCredits: wallet.generation, complimentary: wallet.complimentary };
+}
+
 export function submissionIssue(
   input: GenerationInput,
   quote: StudioQuote,
@@ -152,6 +218,7 @@ export function submissionIssue(
   if (!quote.enabled || quote.credits === null)
     return quote.reason ?? "Generation is unavailable.";
   if (
+    input.model !== quote.key ||
     input.confirmCredits !== quote.credits ||
     input.confirmUsd !== quote.estimatedUsd
   )
@@ -161,7 +228,8 @@ export function submissionIssue(
   if (quote.premium && !input.confirmPremium)
     return "Confirm premium generation.";
   if (quote.mode === "video" && (!input.confirmVideo || !input.sourceAssetId))
-    return "Choose an approved still and confirm video generation.";
+    return input.model === "video-upscale" ? "Choose an approved video and confirm the upscale."
+      : "Choose an approved still and confirm video generation.";
   if (
     (quote.requiresModel || input.talent === "My reference model") &&
     !input.modelAssetId
@@ -169,19 +237,24 @@ export function submissionIssue(
     return "Choose an authorized model reference.";
   if (quote.mode === "video" && input.modelAssetId)
     return "Video uses the subject in the approved still.";
-  if (quote.mode !== "video" && input.sourceAssetId)
+  if (quote.mode !== "video" && input.sourceAssetId && input.model !== "reframe")
     return "Photography uses the product's original photo.";
   return null;
 }
 
 export function providerInput(
   input: GenerationInput,
-  product: { name: string; category: string },
-  imageUrl: string,
+  product: { name: string; category: string } | null | undefined,
+  imageUrl?: string,
   modelUrl?: string,
+  references?: AdvancedReferences,
 ): Record<string, unknown> {
+  if (isAdvancedModel(input.model)) {
+    return advancedPayload(input.model, input, imageUrl, modelUrl, references);
+  }
   if (input.model === "concept")
     throw new Error("Concept generation is unavailable.");
+  if (!product || !imageUrl) throw new Error("A product photo is required.");
   if (input.model === "tryon" || input.model === "garment-transfer") {
     if (!modelUrl) throw new Error("A model reference is required.");
     return input.model === "tryon"

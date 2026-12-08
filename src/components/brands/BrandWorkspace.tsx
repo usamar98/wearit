@@ -25,6 +25,10 @@ import BrandQuickStart from "./BrandQuickStart";
 import BrandEditor from "./BrandEditor";
 import CampaignOverview from "./CampaignOverview";
 import GenerationStudio from "./GenerationStudio";
+import AdvancedStudio from "./AdvancedStudio";
+import { advancedTools } from "@/lib/brands/advanced-tools";
+import { profileSchema } from "@/lib/brands/fal-contract";
+import { memberStudioPricing } from "@/lib/brands/fal-registry";
 import AdRadar from "./AdRadar";
 const menu = [
   ["dashboard", "Overview"],
@@ -39,6 +43,10 @@ const menu = [
   ["studio/image-ads", "Image ads"],
   ["studio/video-ads", "Video ads"],
   ["studio/carousel-ads", "Carousel ads"],
+  ["studio/talking-ads", "Talking ads"],
+  ["studio/brand-models", "Brand models"],
+  ["studio/outfit-photos", "Outfit photography"],
+  ["studio/media-tools", "Media tools"],
   ["billing", "Billing"],
   ["settings", "Settings"],
 ] as const;
@@ -52,7 +60,7 @@ export function privateBrandRoute(path: string) {
 type Query = Record<string, string | string[] | undefined>;
 type Membership = {
   workspace_id: string;
-  role: string;
+  role: "owner" | "editor" | "viewer";
   brand_workspaces: { name: string };
 };
 export default async function BrandWorkspace({
@@ -76,6 +84,9 @@ export default async function BrandWorkspace({
     "plan",
     "campaign",
     "source",
+    "tool",
+    "product",
+    "model",
     "reference",
     "ad",
     "adId",
@@ -182,6 +193,10 @@ export default async function BrandWorkspace({
               <Link href={href("intelligence/ads")}>
                 Research competitor ads
               </Link>
+              <Link href={href("studio/talking-ads")}>Make a talking ad</Link>
+              <Link href={href("studio/brand-models")}>Create a brand model</Link>
+              <Link href={href("studio/outfit-photos")}>Style an outfit</Link>
+              <Link href={href("studio/media-tools")}>Edit photos and videos</Link>
             </div>
           )}
           {streamOverview ? (
@@ -217,6 +232,14 @@ async function renderWorkspaceContent({
   const inStudio = view.startsWith("studio/");
   const selectedId = get("campaign");
   const sourceId = get("source");
+  const modelId = get("model");
+  const toolsForPage = advancedTools.filter(tool => tool.path === view);
+  const requestedTool = get("tool") === "upscale" ? "video-upscale" : get("tool");
+  const activeTool = toolsForPage.find(tool => tool.key === requestedTool) ?? toolsForPage[0];
+  if (activeTool && requestedTool && activeTool.key !== requestedTool) notFound();
+  const requestedProduct = activeTool && activeTool.key !== "brand-model" ? get("product") : "";
+  if (requestedProduct && !z.uuid().safeParse(requestedProduct).success) notFound();
+  if (modelId && (view !== "studio/photography" || !z.uuid().safeParse(modelId).success)) notFound();
   const overview = view === "campaigns" && !!selectedId;
   if (sourceId && (!selectedId || !inStudio || !z.uuid().safeParse(sourceId).success)) notFound();
   if (selectedId && !z.uuid().safeParse(selectedId).success) notFound();
@@ -283,15 +306,17 @@ async function renderWorkspaceContent({
     campaigns = (c.data || []) as Campaign[];
   const campaign =
     campaigns.find((c) => c.id === get("campaign")) ||
-    (!get("campaign") ? campaigns[0] : null);
+    (!selectedId && !activeTool ? campaigns[0] : null);
   if (get("campaign") && !campaign) notFound();
-  let product = products.find((p) => p.id === campaign?.product_id);
-  if ((inStudio || overview) && campaign && !product) {
+  if (requestedProduct && campaign && requestedProduct !== campaign.product_id) notFound();
+  const productKey = campaign?.product_id || requestedProduct;
+  let product = products.find((p) => p.id === productKey);
+  if ((inStudio || overview) && productKey && !product) {
     const row = await db
       .from("brand_products")
       .select("*")
       .eq("workspace_id", id)
-      .eq("id", campaign.product_id)
+      .eq("id", productKey)
       .maybeSingle();
     if (row.error) throw new Error("Campaign product unavailable.");
     if (row.data) {
@@ -299,16 +324,30 @@ async function renderWorkspaceContent({
       products.push(product);
     }
   }
-  if (sourceId) {
-    let selected = assets.find(asset => asset.id === sourceId);
+  if (requestedProduct && !product) notFound();
+  async function getAsset(assetId: string) {
+    let selected = assets.find(asset => asset.id === assetId);
     if (!selected) {
       const row = await db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
-        .eq("workspace_id", id).eq("id", sourceId).maybeSingle();
-      if (row.error) throw new Error("The approved photograph could not be loaded.");
+        .eq("workspace_id", id).eq("id", assetId).maybeSingle();
+      if (row.error) throw new Error("The selected asset could not be loaded.");
       selected = row.data ?? undefined;
       if (selected) assets.push(selected);
     }
-    if (!selected || !product || !isCampaignPhoto(selected, product, selectedId)) notFound();
+    return selected;
+  }
+  if (sourceId) {
+    const selected = await getAsset(sourceId);
+    if (!selected || !product) notFound();
+    if (activeTool?.key === "video-upscale") {
+      if (selected.kind !== "video" || !selected.approved || selected.metadata?.productId !== product.id ||
+        (selected.metadata.campaignId && selected.metadata.campaignId !== selectedId)) notFound();
+    } else if (!isCampaignPhoto(selected, product, selectedId)) notFound();
+  }
+  if (modelId) {
+    const model = await getAsset(modelId);
+    if (!model?.approved || (model.kind !== "model" && !(model.kind === "image" &&
+      model.metadata?.syntheticModel === true && profileSchema.safeParse(model.metadata.modelProfile).success))) notFound();
   }
   const listCount =
     view === "products"
@@ -551,11 +590,20 @@ async function renderWorkspaceContent({
           <p>Membership role · {role}</p>
         </div>
       )}
-      {view.startsWith("studio/") && setup}
+      {view.startsWith("studio/") && !activeTool && setup}
+      {activeTool && <>
+        {activeTool.key !== "brand-model" && <div className="brand-toolbar">
+          {campaign ? <Link href={href("campaigns", { campaign: campaign.id })}>{campaign.name} · Overview and downloads</Link> :
+            <Link href={href("campaigns")}>Choose a campaign to keep its outputs together</Link>}
+        </div>}
+        <AdvancedStudio workspaceId={id} products={products} assets={assets} initialTool={activeTool.key}
+          canEdit={canEdit} campaignId={selectedId || undefined} initialProductId={product?.id} initialSourceId={sourceId || undefined}
+          pricing={memberStudioPricing(process.env, role, wallet)} />
+      </>}
       {!setup &&
         (view === "studio/photography" || view === "studio/video-ads") && (
           <GenerationStudio
-            key={[id, view, selectedId, sourceId].join("/")}
+            key={[id, view, selectedId, sourceId, modelId].join("/")}
             workspaceId={id}
             products={products}
             assets={assets}
@@ -570,6 +618,7 @@ async function renderWorkspaceContent({
               get("campaign") ? campaign?.product_id : undefined
             }
             initialSourceId={sourceId || undefined}
+            initialModelId={modelId || undefined}
           />
         )}
       {!setup &&

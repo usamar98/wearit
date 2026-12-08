@@ -27,8 +27,9 @@ globalThis.fetch = async (input, init) => {
         return Response.json({ detail: "Fixture denied" }, { status: 401 });
       if (payload.prompt?.includes("Fixture lost acknowledgement"))
         throw new Error("Fixture connection closed after submission");
-      const video = url.pathname.includes("/image-to-video");
-      if (!video && !url.pathname.endsWith("/nano-banana/edit"))
+      const video = ["/image-to-video", "/reference-to-video", "/motion-control", "/upscale/video"].some(suffix => url.pathname.endsWith(suffix));
+      const photo = ["/nano-banana/edit", "/nano-banana-2", "/nano-banana-2/edit", "/image-editing/reframe"].some(suffix => url.pathname.endsWith(suffix));
+      if (!video && !photo)
         throw new Error("Unexpected fixture model");
       const id = "fixture-" + randomUUID();
       accepted.set(id, video);

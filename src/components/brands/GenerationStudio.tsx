@@ -18,6 +18,7 @@ import {
   photoStyles,
   ratios,
   reviewCategories,
+  isAdvancedModel,
   type GarmentReview,
   type StudioQuote,
   type PublicJob,
@@ -43,6 +44,7 @@ type Props = {
   campaignId?: string;
   initialProductId?: string;
   initialSourceId?: string;
+  initialModelId?: string;
   initialStyle?: string;
   allowBatch?: boolean;
 };
@@ -92,6 +94,7 @@ export default function GenerationStudio({
   campaignId,
   initialProductId,
   initialSourceId,
+  initialModelId,
   initialStyle,
   allowBatch = false,
 }: Props) {
@@ -104,8 +107,8 @@ export default function GenerationStudio({
   const [modelKey, setModel] = useState<ModelKey>(
     video ? "video-standard" : "standard",
   );
-  const [talent, setTalent] = useState("Garment only");
-  const [referenceId, setReference] = useState("");
+  const [talent, setTalent] = useState(initialModelId ? "My reference model" : "Garment only");
+  const [referenceId, setReference] = useState(initialModelId ?? "");
   const [batch, setBatch] = useState<StudioBatch | null>(null);
   const [batchDone, setBatchDone] = useState<string[]>([]);
   const [history, setHistory] = useState<History>({ quotes: [], jobs: [] });
@@ -141,7 +144,7 @@ export default function GenerationStudio({
           batch.productIds.includes(item.id) && !batchDone.includes(item.id),
       )
     : products;
-  const jobs = history.jobs.filter(item => item.video === video && (!campaignId || item.campaignId === campaignId));
+  const jobs = history.jobs.filter(item => !isAdvancedModel(item.modelKey) && item.video === video && (!campaignId || item.campaignId === campaignId));
   const review = jobs.find((item) => item.id === reviewId) ?? jobs[0];
   const output = review?.assetId;
   const outputCampaign = review?.campaignId || campaignId;
@@ -378,7 +381,7 @@ export default function GenerationStudio({
               >
                 {history.quotes
                   .filter(
-                    (item) => item.mode === mode && item.key !== "concept",
+                    (item) => item.mode === mode && item.key !== "concept" && !isAdvancedModel(item.key),
                   )
                   .map((item) => (
                     <option key={item.key} value={item.key}>
@@ -763,7 +766,10 @@ export default function GenerationStudio({
             Refresh history
           </button>
         </div>
-        {!video && <ReferenceLibrary workspace={workspaceId} assets={assets} />}
+        {!video && <>
+          <ReferenceLibrary workspace={workspaceId} assets={assets} />
+          <Link className="brand-plain" href={workspaceHref("studio/brand-models", workspaceId)}>Create a brand model</Link>
+        </>}
       </section>
     </div>
   );

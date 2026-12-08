@@ -6,7 +6,7 @@ import {
   readBrandJson,
   requireBrandWorkspace,
 } from "@/lib/brands/server";
-import { generationRequest } from "@/lib/brands/fal-contract";
+import { generationRequest, modelKeys } from "@/lib/brands/fal-contract";
 import {
   studioInfo,
   submitGeneration,
@@ -29,8 +29,9 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const context = await requireBrandWorkspace(params.get("workspace") ?? "");
     const campaign = z.uuid().nullable().parse(params.get("campaign"));
+    const model = z.enum(modelKeys).nullable().parse(params.get("model"));
     return json({
-      ...(await studioInfo(context, campaign ?? undefined)),
+      ...(await studioInfo(context, campaign ?? undefined, model ?? undefined)),
       testBudget: {
         testing: falBudget().testing,
         ceiling: falBudget().testing ? falBudget().ceiling : 0,

@@ -1,6 +1,7 @@
 import { createFalClient } from "@fal-ai/client";
 import sharp from "sharp";
 import { z } from "zod";
+import { hasMp4Brand, inspectStudioVideo } from "./video-media";
 
 const mediaFile = z.object({ url: z.url() });
 const imageResult = z.object({ images: z.array(mediaFile).length(1) });
@@ -15,7 +16,8 @@ export function outputLocation(data: unknown, video: boolean) {
     url.port ||
     url.username ||
     url.password ||
-    !(url.hostname === "fal.media" || url.hostname.endsWith(".fal.media"))
+    !(url.hostname === "fal.media" || url.hostname.endsWith(".fal.media") ||
+      (video && url.hostname === "storage.googleapis.com" && url.pathname.startsWith("/falserverless/")))
   ) {
     throw new Error("Unrecognized output host.");
   }
@@ -67,7 +69,7 @@ export async function importFalMedia(
   transport: typeof fetch = fetch,
 ) {
   const location = outputLocation(data, video);
-  const limit = (video ? 32 : 12) * 1024 * 1024;
+  const limit = (video ? 48 : 12) * 1024 * 1024;
   const response = await transport(location, {
     redirect: "error",
     cache: "no-store",
@@ -96,16 +98,14 @@ export async function importFalMedia(
   }
   const bytes = Buffer.concat(chunks, length);
   if (video) {
-    if (
-      length < 16 ||
-      bytes.toString("ascii", 4, 8) !== "ftyp" ||
-      !["isom", "iso2", "mp41", "mp42", "avc1", "M4V ", "MSNV"].includes(
-        bytes.toString("ascii", 8, 12),
-      )
-    ) {
+    if (!hasMp4Brand(bytes)) {
       throw new Error("Unexpected video format.");
     }
-    return { bytes, mime: "video/mp4", extension: "mp4" };
+    // Keep existing provider videos available even when they have a fragmented timeline.
+    // Their length must still be verified before a duration-billed editing operation.
+    let videoInfo;
+    try { videoInfo = inspectStudioVideo(bytes); } catch { videoInfo = undefined; }
+    return { bytes, mime: "video/mp4", extension: "mp4", videoInfo };
   }
   const image = sharp(bytes, {
     limitInputPixels: 20_000_000,

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { limitBrandWrite, requireBrandWorkspace } from "./server";
+import { inspectStudioVideo, usableClipLength } from "./video-media";
 import {
   readBrandJob,
   readBrandWallet,
@@ -12,12 +13,15 @@ import {
 } from "./credits";
 import {
   modelKeys,
+  isAdvancedModel,
+  type AdvancedModelKey,
   type GenerationInput,
   type ModelKey,
   type PublicJob,
 } from "./fal-contract";
 import {
   models,
+  memberStudioPricing,
   providerInput,
   studioQuotes,
   submissionIssue,
@@ -33,6 +37,21 @@ type Context = Awaited<ReturnType<typeof requireBrandWorkspace>>;
 const databaseError = () =>
   new PlatformError(503, "Generation history is temporarily unavailable.");
 const BUCKET = "brand-media";
+const assetLabels: Record<Exclude<AdvancedModelKey, "brand-model">, string> = {
+  "talking-ad": "Talking ad",
+  outfit: "Outfit photo",
+  reframe: "Reframed photo",
+  "motion-transfer": "Motion transfer",
+  "video-upscale": "4K video",
+};
+
+function generatedAssetName(key: ModelKey, title: string, video: boolean) {
+  if (key === "brand-model") return title.slice(0, 160);
+  if (!isAdvancedModel(key)) return (title + (video ? " film" : " photograph")).slice(0, 160);
+  const suffix = " · " + assetLabels[key];
+  return title.slice(0, 160 - suffix.length) + suffix;
+}
+
 function jobModel(job: BrandJob) {
   const model = job.payload.model as ModelKey;
   if (
@@ -44,6 +63,11 @@ function jobModel(job: BrandJob) {
     throw new PlatformError(404, "Generation unavailable.");
   return model;
 }
+function talkingScript(model: ModelKey, payload: BrandJob["payload"]) {
+  return model === "talking-ad" && typeof payload.script === "string"
+    ? { script: payload.script.slice(0, 200) } : {};
+}
+
 export function presentJob(job: BrandJob): PublicJob {
   const model = jobModel(job);
   return {
@@ -53,6 +77,8 @@ export function presentJob(job: BrandJob): PublicJob {
     state: job.state,
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
+    modelKey: model,
+    ...talkingScript(model, job.payload),
     video: models[model].kind === "video",
     createdAt: job.created_at,
     sourceId:
@@ -63,11 +89,12 @@ export function presentJob(job: BrandJob): PublicJob {
       typeof job.result?.message === "string" ? job.result.message : null,
   };
 }
-export async function studioInfo(context: Context, campaignId?: string) {
+export async function studioInfo(context: Context, campaignId?: string, model?: ModelKey) {
   const query = context.db.from("brand_jobs").select("*")
     .eq("workspace_id", context.workspace.id).eq("provider", "fal").eq("kind", "generation");
+  const filters = { ...(campaignId && { campaignId }), ...(model && { model }) };
   const [history, wallet] = await Promise.all([
-    (campaignId ? query.contains("payload", { campaignId }) : query)
+    (campaignId || model ? query.contains("payload", filters) : query)
       .order("created_at", { ascending: false })
       .limit(40),
     readBrandWallet(context.workspace.id, context.user),
@@ -93,31 +120,17 @@ export async function studioInfo(context: Context, campaignId?: string) {
     }
   }
   return {
-    quotes: studioQuotes(process.env).map((quote) => {
-      if (!quote.enabled) return quote;
-      const reason =
-        context.role === "viewer"
-          ? "Editing access is required to generate."
-          : !wallet.plan
-            ? "Choose a business package to generate."
-            : quote.minimumPlan === "pro" && wallet.plan === "starter"
-              ? "This model requires Brand Pro or Max."
-              : !wallet.complimentary && quote.credits != null && quote.credits > wallet.generation
-                ? "This model needs more generation credits than this workspace has."
-                : null;
-      return reason ? { ...quote, enabled: false, reason } : quote;
-    }),
-    generationCredits: wallet.generation,
-    complimentary: wallet.complimentary,
+    ...memberStudioPricing(process.env, context.role, wallet),
     jobs,
   };
 }
 async function reference(
   context: Context,
   assetId: string | undefined | null,
-  kind: "product" | "model" | "still",
+  kind: "product" | "model" | "still" | "clip" | "motion",
 ) {
-  if (!assetId) throw new PlatformError(400, "Add a source photograph first.");
+  const isClip = kind === "clip" || kind === "motion";
+  if (!assetId) throw new PlatformError(400, isClip ? "Choose a source video." : "Add a source photograph first.");
   const workspace = context.workspace.id;
   const { data, error } = await context.db
     .from("brand_assets")
@@ -129,11 +142,12 @@ async function reference(
   if (
     !data ||
     !data.storage_path.startsWith(workspace + "/") ||
-    !["image/jpeg", "image/png", "image/webp"].includes(data.mime)
+    !(isClip ? data.mime === "video/mp4" : ["image/jpeg", "image/png", "image/webp"].includes(data.mime))
   )
-    throw new PlatformError(400, "Choose a private workspace photograph.");
+    throw new PlatformError(400, "Choose a matching asset from this workspace.");
   const valid =
-    kind === "still"
+    isClip ? data.approved && data.kind === "video"
+    : kind === "still"
       ? data.approved && ["product", "image", "design"].includes(data.kind)
       : kind === "model"
         ? data.kind === "model" ||
@@ -147,21 +161,45 @@ async function reference(
       400,
       kind === "still"
         ? "Choose an approved product still."
-        : "Choose a matching workspace reference.",
+        : "Choose an approved matching workspace reference.",
     );
+  if (isClip) {
+    let seconds = data.metadata?.durationSeconds;
+    if (typeof seconds !== "number") {
+      // Previously generated clips predate stored timing. Inspect their private original on demand.
+      const original = await context.db.storage.from(BUCKET).download(data.storage_path);
+      if (original.error || !original.data) throw databaseError();
+      if (original.data.size > 48 * 1024 * 1024) throw new PlatformError(400, "Choose a smaller video.");
+      const bytes = Buffer.from(await original.data.arrayBuffer());
+      try { seconds = inspectStudioVideo(bytes).durationSeconds; }
+      catch { throw new PlatformError(400, "Choose an MP4 with a readable video duration."); }
+    }
+    if (!usableClipLength(seconds, kind === "motion"))
+      throw new PlatformError(400, kind === "motion" ? "Choose a motion reference between 3 and 10 seconds." : "Choose a video up to 10 seconds long.");
+  }
   const signed = await context.db.storage
     .from(BUCKET)
     .createSignedUrl(data.storage_path, 3600);
   if (signed.error || !signed.data?.signedUrl)
     throw new PlatformError(
       503,
-      "Source photograph is temporarily unavailable.",
+      "The source asset is temporarily unavailable.",
     );
   return {
     id: data.id as string,
     url: signed.data.signedUrl,
     metadata: data.metadata as Record<string, unknown> | null,
   };
+}
+
+async function outfitReferences(context: Context, ids: string[]) {
+  const { data, error } = await context.db.from("brand_products").select("id,asset_id")
+    .eq("workspace_id", context.workspace.id).in("id", ids);
+  if (error) throw databaseError();
+  if (!data || data.length !== ids.length)
+    throw new PlatformError(400, "Choose outfit products from the same workspace.");
+  const assets = new Map(data.map(row => [row.id, row.asset_id]));
+  return Promise.all(ids.map(id => reference(context, assets.get(id), "product")));
 }
 
 export async function submitGeneration(
@@ -180,31 +218,27 @@ export async function submitGeneration(
       quote.enabled ? 400 : 503,
       issue ?? "Generation pricing unavailable.",
     );
-  const product = await context.db
-    .from("brand_products")
-    .select("id,name,category,asset_id")
-    .eq("workspace_id", context.workspace.id)
-    .eq("id", input.productId)
-    .maybeSingle();
-  if (product.error) throw databaseError();
-  if (!product.data) throw new PlatformError(404, "Product unavailable.");
-  if (input.campaignId) {
-    const campaign = await context.db
-      .from("brand_campaigns")
-      .select("id")
-      .eq("workspace_id", context.workspace.id)
-      .eq("product_id", input.productId)
-      .eq("id", input.campaignId)
-      .maybeSingle();
-    if (campaign.error) throw databaseError();
-    if (!campaign.data)
-      throw new PlatformError(400, "Choose a campaign for this product.");
-  }
+  const [product, campaign] = await Promise.all([
+    input.productId ? context.db.from("brand_products").select("id,name,category,asset_id")
+      .eq("workspace_id", context.workspace.id).eq("id", input.productId).maybeSingle() : null,
+    input.campaignId && input.productId ? context.db.from("brand_campaigns").select("id")
+      .eq("workspace_id", context.workspace.id).eq("product_id", input.productId)
+      .eq("id", input.campaignId).maybeSingle() : null,
+  ]);
+  if (product?.error || campaign?.error) throw databaseError();
+  const garment = product?.data ?? null;
+  if (input.model !== "brand-model" && !garment) throw new PlatformError(404, "Product unavailable.");
+  if (input.model === "brand-model" && (input.productId || input.campaignId))
+    throw new PlatformError(400, "Create a brand model in the workspace model library.");
+  if (input.campaignId && !campaign?.data)
+    throw new PlatformError(400, "Choose a campaign for this product.");
   const video = quote.mode === "video";
   if (input.batch) {
     if (
       video ||
       input.campaignId ||
+      !input.productId ||
+      isAdvancedModel(input.model) ||
       !input.batch.productIds.includes(input.productId)
     )
       throw new PlatformError(
@@ -256,28 +290,29 @@ export async function submitGeneration(
         "The batch changed. Start a new batch to choose different products.",
       );
   }
-  const source = await reference(
-    context,
-    video ? input.sourceAssetId : product.data.asset_id,
-    video ? "still" : "product",
-  );
+  const useSelection = video || input.model === "reframe";
+  const sourceKind = input.model === "video-upscale" ? "clip" : useSelection ? "still" : "product";
+  const [source, model, garments, motion] = await Promise.all([
+    garment ? reference(context, useSelection ? input.sourceAssetId : garment.asset_id, sourceKind) : null,
+    input.modelAssetId ? reference(context, input.modelAssetId, "model") : null,
+    input.model === "outfit" ? outfitReferences(context, input.outfitProductIds ?? []) : [],
+    input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
+  ]);
   if (
-    video &&
-    ((source.id !== product.data.asset_id && source.metadata?.productId !== input.productId) ||
+    useSelection && source && garment &&
+    ((source.id !== garment.asset_id && source.metadata?.productId !== garment.id) ||
       (input.campaignId && source.metadata?.campaignId && source.metadata.campaignId !== input.campaignId))
   )
     throw new PlatformError(
       400,
-      "Choose an approved image for this product and campaign.",
+      "Choose an approved asset for this product and campaign.",
     );
-  const model = input.modelAssetId
-    ? await reference(context, input.modelAssetId, "model")
-    : null;
   const providerBody = providerInput(
     input,
-    product.data,
-    source.url,
+    garment,
+    source?.url,
     model?.url,
+    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url },
   );
   const reservationKey = input.batch
     ? "batch/" + input.batch.id + "/" + input.productId
@@ -285,15 +320,15 @@ export async function submitGeneration(
   const payload = {
     ...input,
     requestKey: reservationKey,
-    title: product.data.name,
-    sourceId: source.id,
+    title: garment?.name ?? input.modelTraits?.name,
+    sourceId: source?.id ?? null,
     endpoint: models[input.model].endpoint,
   };
   const { job, fresh } = await reserveBrandJob({
     workspaceId: context.workspace.id,
     userId: context.user.id,
     key: reservationKey,
-    operation: video
+    operation: isAdvancedModel(input.model) ? input.model : video
       ? "product-video"
       : input.batch
         ? "batch-photography"
@@ -443,13 +478,19 @@ export async function refreshGeneration(job: BrandJob) {
       cacheControl: "0",
     });
     if (stored.error) throw databaseError();
+    const portrait = key === "brand-model";
+    const direction = {
+      style: job.payload.style,
+      background: job.payload.background,
+      lighting: job.payload.lighting,
+      composition: job.payload.composition,
+      ratio: job.payload.ratio,
+    };
     const record = await db.rpc("brand_publish_generation", {
       p_job: job.id,
       p_path: path,
       p_mime: file.mime,
-      p_name: (
-        String(job.payload.title) + (video ? " film" : " photograph")
-      ).slice(0, 160),
+      p_name: generatedAssetName(key, String(job.payload.title), video),
       p_metadata: {
         jobId: job.id,
         productId: job.payload.productId,
@@ -459,15 +500,17 @@ export async function refreshGeneration(job: BrandJob) {
         provider: "fal",
         size: file.bytes.length,
         batchId: (job.payload.batch as { id?: string } | undefined)?.id ?? null,
-        syntheticModel:
-          !video &&
-          job.payload.talent === "Synthetic adult model" &&
-          !job.payload.modelAssetId,
-        style: job.payload.style,
-        background: job.payload.background,
-        lighting: job.payload.lighting,
-        composition: job.payload.composition,
-        ratio: job.payload.ratio,
+        syntheticModel: portrait || (!video && job.payload.talent === "Synthetic adult model" && !job.payload.modelAssetId),
+        ...direction,
+        ...talkingScript(key, job.payload),
+        ...file.videoInfo,
+        ...(portrait && {
+          modelProfile: { name: job.payload.title, ...direction },
+          modelTraits: job.payload.modelTraits,
+        }),
+        ...(typeof job.payload.modelAssetId === "string" && { modelAssetId: job.payload.modelAssetId }),
+        ...(key === "outfit" && { outfitProductIds: job.payload.outfitProductIds }),
+        ...(key === "motion-transfer" && { motionAssetId: job.payload.motionAssetId }),
       },
     });
     if (record.error) throw databaseError();

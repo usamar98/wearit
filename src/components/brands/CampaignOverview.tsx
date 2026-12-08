@@ -41,6 +41,8 @@ export default async function CampaignOverview({ workspace, campaign, product, c
     { label: "Image ad", href: studio("image-ads"), detail: image ? (image.approved ? "Approved" : "Draft") : "Create an ad" },
     { label: "Carousel", href: studio("carousel-ads"), detail: carousel ? carousel.design.cards.length + (carousel.approved ? " approved cards" : " draft cards") : "Build a carousel" },
     { label: "Campaign video", href: studio("video-ads"), detail: approvedVideos.length + " approved" },
+    { label: "Talking ad", href: studio("talking-ads"), detail: "Write a presenter script" },
+    { label: "Outfit photography", href: studio("outfit-photos"), detail: "Style this product with other pieces" },
   ];
   return (
     <section className={styles.overview} aria-label="Campaign Builder">
@@ -86,6 +88,11 @@ export default async function CampaignOverview({ workspace, campaign, product, c
               <li key={video.id}>
                 <video controls playsInline preload="none" aria-label={video.name} src={assetUrl(workspace, video.id)} />
                 <strong>{video.name}</strong>
+                {canEdit && video.metadata?.productId === product.id &&
+                  (!video.metadata.campaignId || video.metadata.campaignId === campaign.id) &&
+                  <Link className="brand-plain" href={workspaceHref("studio/media-tools", workspace, {
+                    campaign: campaign.id, source: video.id, tool: "upscale",
+                  })}>Upscale video</Link>}
               </li>
             ))}
           </ul>

@@ -34,7 +34,7 @@ export async function requireBrandWorkspace(workspaceId: string) {
   return {
     user,
     db,
-    role: membership.data.role as string,
+    role: membership.data.role as "owner" | "editor" | "viewer",
     workspace: workspace.data,
   };
 }

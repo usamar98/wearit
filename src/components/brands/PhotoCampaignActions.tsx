@@ -9,6 +9,8 @@ const outputs = [
   ["studio/image-ads", "Create image ad"],
   ["studio/carousel-ads", "Build carousel"],
   ["studio/video-ads", "Animate for 5 seconds"],
+  ["studio/talking-ads", "Create a talking ad"],
+  ["studio/media-tools", "Reframe photo"],
 ] as const;
 
 export function PhotoCampaignActions({ workspace, photo, campaign }: {

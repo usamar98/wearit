@@ -40,6 +40,23 @@ export const motions = [
   "Product detail reveal",
   "Fashion editorial movement",
 ] as const;
+export const advancedModelKeys = [
+  "talking-ad", "brand-model", "outfit", "reframe", "motion-transfer", "video-upscale",
+] as const;
+export type AdvancedModelKey = (typeof advancedModelKeys)[number];
+export function isAdvancedModel(key: string | undefined): key is AdvancedModelKey {
+  return advancedModelKeys.some((model) => model === key);
+}
+export const modelAges = ["18–25", "26–40", "41–60", "61+"] as const;
+export const modelBodyTypes = ["Slender", "Average", "Athletic", "Plus-size"] as const;
+export const reframeRatios = ["1:1", "9:16", "16:9"] as const;
+export const modelTraitsSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  appearance: z.string().trim().min(1).max(120),
+  age: z.enum(modelAges),
+  bodyType: z.enum(modelBodyTypes),
+  hair: z.string().trim().min(1).max(120),
+}).strict();
 export const modelKeys = [
   "standard",
   "advanced",
@@ -48,6 +65,7 @@ export const modelKeys = [
   "video-standard",
   "video-pro",
   "concept",
+  ...advancedModelKeys,
 ] as const;
 export type ModelKey = (typeof modelKeys)[number];
 export type StudioMode = "photography" | "video";
@@ -78,12 +96,18 @@ export const generationRequest = z
   .object({
     workspaceId: z.uuid(),
     requestKey: z.uuid(),
-    productId: z.uuid(),
+    productId: z.uuid().optional(),
     campaignId: z.uuid().optional(),
     batch: batchSchema.optional(),
     model: z.enum(modelKeys),
     modelAssetId: z.uuid().optional(),
     sourceAssetId: z.uuid().optional(),
+    script: z.string().trim().min(1).max(200)
+      .refine((value) => value.split(/\s+/u).length <= 24, "Use up to 24 spoken words for a ten-second ad.")
+      .optional(),
+    modelTraits: modelTraitsSchema.optional(),
+    outfitProductIds: z.array(z.uuid()).min(1).max(3).optional(),
+    motionAssetId: z.uuid().optional(),
     style: z.enum(photoStyles).default("Catalog"),
     background: z.enum(backdrops).default("Warm ivory seamless"),
     lighting: z.enum(lights).default("Soft daylight"),
@@ -101,7 +125,36 @@ export const generationRequest = z
     confirmVideo: z.boolean().default(false),
     confirmBatch: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .superRefine((input, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+    if (input.model === "brand-model") {
+      if (input.productId || input.campaignId) issue("productId", "Create the model in the workspace's cast.");
+    } else if (!input.productId) issue("productId", "Choose a workspace product.");
+
+    const advancedFields = [
+      ["talking-ad", "script"], ["brand-model", "modelTraits"],
+      ["outfit", "outfitProductIds"], ["motion-transfer", "motionAssetId"],
+    ] as const;
+    for (const [model, key] of advancedFields) {
+      if ((input.model === model) !== (input[key] !== undefined))
+        issue(key, `${key} is required and can only be used with ${model}.`);
+    }
+    if (!isAdvancedModel(input.model)) return;
+    if (input.batch) issue("batch", "Submit one creative at a time.");
+    if (input.outfitProductIds) {
+      const ids = [input.productId, ...input.outfitProductIds];
+      if (new Set(ids).size !== ids.length) issue("outfitProductIds", "Choose different garments.");
+    }
+    if (input.modelAssetId && input.model !== "outfit")
+      issue("modelAssetId", "Only outfit styling accepts a separate model reference.");
+    if (input.model === "outfit" || input.model === "brand-model") {
+      if (input.sourceAssetId) issue("sourceAssetId", "This tool uses its own inputs.");
+    } else if (!input.sourceAssetId) issue("sourceAssetId", "Choose an approved source asset.");
+    if (input.model === "reframe" && !reframeRatios.some((ratio) => ratio === input.ratio))
+      issue("ratio", "Choose square, story or landscape framing.");
+  });
 export type GenerationInput = z.infer<typeof generationRequest>;
 export type StudioQuote = {
   key: ModelKey;
@@ -117,6 +170,8 @@ export type StudioQuote = {
   maxOutputs: number;
 };
 export type PublicJob = {
+  modelKey?: ModelKey;
+  script?: string;
   productId?: string;
   campaignId?: string;
   approved?: boolean;

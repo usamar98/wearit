@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import { useRef, useState, type FormEvent } from "react";
@@ -336,10 +337,12 @@ export default function WorkspaceTools({
                     Download
                   </a>
                 )}
-                {a.approved && ["product", "image"].includes(a.kind) && (
+                {a.approved && (a.kind === "product" || (a.kind === "image" && typeof a.metadata?.productId === "string")) && (
                   <PhotoCampaignActions workspace={workspace} photo={a.id}
                     campaign={typeof a.metadata?.campaignId === "string" ? a.metadata.campaignId : undefined} />
                 )}
+                {a.approved && (a.kind === "model" || (a.metadata?.syntheticModel === true && Boolean(a.metadata?.modelProfile))) &&
+                  <Link href={workspaceHref("studio/photography", workspace, { model: a.id })}>Use in photography</Link>}
                 {!a.approved && (
                   <button
                     disabled={busy}

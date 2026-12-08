@@ -1,12 +1,12 @@
-# WearIt for Brands generation
+# WearBrief for Brands generation
 
-Merchants select a workspace product, review its price, confirm image rights, and submit one image or one five-second film. Standard and advanced edits accept a product photo and an optional authorized model reference. Try-on requires both references. Kling animates an approved still for the selected product. Every output enters the private asset library awaiting approval.
+Merchants review the generation quote and confirm rights to the inputs before each submission. Every generated photo and video enters the private asset library for approval. Campaign jobs retain the product and campaign so merchants can reuse approved assets and download them together.
 
 ## Model catalog
 
-The rates below were checked against fal’s public model documentation on 7 December 2026. The model pages currently list commercial use. The merchant must hold rights to every source image. Credits shown assume a verified internal allowance of USD 0.05 per credit, rounded up for each generation.
+The model catalog lists the estimated provider charges for the configured output settings. Credits assume USD 0.05 per credit and round up for each generation. Verify the listed rates before enabling paid jobs.
 
-| WearIt use | fal endpoint | Billed output | Estimated USD | Business credits | Availability |
+| WearBrief use | fal endpoint | Billed output | Estimated USD | Business credits | Availability |
 | --- | --- | --- | ---: | ---: | --- |
 | Standard product photography | [fal-ai/nano-banana/edit](https://fal.ai/models/fal-ai/nano-banana/edit/llms.txt) | One image | 0.0398 | 1 | Starter, Pro, Max |
 | Advanced photography | [fal-ai/nano-banana-2/edit](https://fal.ai/models/fal-ai/nano-banana-2/edit/llms.txt) | One 1K image | 0.08 | 2 | Pro, Max, premium confirmation |
@@ -15,8 +15,20 @@ The rates below were checked against fal’s public model documentation on 7 Dec
 | Standard product film | [fal-ai/kling-video/v2.5-turbo/standard/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/standard/image-to-video/llms.txt) | Five seconds | 0.21 | 5 | Pro, Max, video confirmation |
 | Premium product film | [fal-ai/kling-video/v2.5-turbo/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt) | Five seconds | 0.35 | 7 | Pro, Max, both confirmations |
 | Text-to-image concept | [fal-ai/flux-1/schnell](https://fal.ai/models/fal-ai/flux-1/schnell/llms.txt) | One megapixel | 0.003 | 1 for 1 MP | Catalog entry only. This endpoint generates from text. |
+| Talking ad | [Kling O3 Standard](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) | 10-second vertical video with generated speech | 1.12 | 23 | Pro, Max |
+| Brand model | [Nano Banana 2](https://fal.ai/models/fal-ai/nano-banana-2) | One 1K portrait | 0.08 | 2 | Pro, Max |
+| Outfit photography | [Nano Banana 2 Edit](https://fal.ai/models/fal-ai/nano-banana-2/edit) | One 1K photograph featuring 2–4 products | 0.08 | 2 | Pro, Max |
+| Reframe photo | [Image Reframe](https://fal.ai/models/fal-ai/image-editing/reframe) | One square, portrait or landscape image | 0.04 | 1 | Starter, Pro, Max |
+| Transfer motion | [Kling 2.6 Motion Control](https://fal.ai/models/fal-ai/kling-video/v2.6/standard/motion-control) | Up to 10 seconds at $0.07 per second | 0.70 ceiling | 14 | Pro, Max |
+| Upscale video | [ByteDance Video Upscaler](https://fal.ai/models/fal-ai/bytedance-upscaler/upscale/video) | Up to 10 seconds of 4K video at 30 fps | 0.288 ceiling | 6 | Pro, Max |
 
-The application submits exactly one output. Nano Banana uses FAL’s single-generation limit. The advanced version selects 1K with web and image search disabled. Try-on adapters have their own field mappings. Kling derives its aspect ratio from its input still and always uses a five-second duration. A vertical approved image gives the best starting frame for a vertical advertisement.
+### Studio workflow
+
+Create a **Brand model** from appearance, hair, age and build. Approve the portrait and choose **Use in photography** to apply it to a shoot. **Outfit photography** takes the main garment and up to three additional workspace products, with an optional saved model. Open the tool from a campaign to include the result in its package.
+
+Use an approved on-model photo in **Talking ads**. Choose a script starter or write up to 24 words. Play the result with sound and compare it with the submitted script. The campaign ZIP includes the approved video and its submitted script in `advertising-copy.txt`. In **Media tools**, choose a new frame, apply movement from a 3–10 second reference clip, or upscale an approved product video up to 10 seconds long. A newly uploaded motion reference must be a self-contained MP4 of at most 3 MiB. Each edit creates a separate reviewable asset.
+
+Standard product photography takes one garment photo and an optional authorized model reference. The standard product film animates one approved still for five seconds.
 
 Max workspaces can select two or three products for batch photography. The first submission fixes the product list. Each product has its own confirmation, reservation, provider request and result. Closing the batch leaves already submitted jobs in generation history. The studio waits for a merchant to confirm the next item.
 
@@ -28,7 +40,8 @@ Authorized uploaded models and approved synthetic-model photographs can be saved
 | --- | --- |
 | FAL_KEY | Server-side inference key shared with the personal fitting room. [Get a fal key](https://fal.ai/dashboard/keys) |
 | ENABLE_BRAND_GENERATION | Default false. Set true to allow confirmed merchant submissions after budget setup. |
-| ENABLE_VIDEO_GENERATION | Default false. Set true to offer eligible accounts five-second films. |
+| ENABLE_VIDEO_GENERATION | Default false. Set true to offer eligible accounts product films, talking ads, motion transfer and video upscaling. |
+| BRAND_DAILY_GENERATION_USD | Rolling per-user generation spending limit. The default of 1 USD permits photo jobs. One talking ad needs at least 1.12 USD remaining in this allowance and the fal budget. For example, 3 USD permits two talking ads when the day's allowance is unused. |
 | FAL_PRICING_VERIFIED_AT | UTC date in YYYY-MM-DD form, after the operator checks each enabled endpoint against the rate and options in the registry. Update code and quotes if pricing changes. Checks expire after 30 days. |
 | BRAND_GENERATION_CREDIT_USD | Default 0.05. Accepts a positive amount up to 0.05 with up to six decimal places. A lower amount increases the credit charge. |
 | FAL_APPLICATION_BUDGET_USD | Cumulative application ceiling. Use 25 only after verifying the reported USD 33 balance and at least USD 8 of reserve. |

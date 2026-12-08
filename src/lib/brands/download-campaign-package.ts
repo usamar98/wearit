@@ -54,6 +54,11 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
       file.push(new Uint8Array(), true);
     }
     const copy = [record.name];
+    for (const asset of record.assets) {
+      if (asset.kind === "video" && typeof asset.metadata?.script === "string") {
+        copy.push(asset.name + " · Submitted script\n" + asset.metadata.script);
+      }
+    }
     const captions: string[] = [];
     for (const { kind, design, revision } of record.designs) {
       const folder = kind === "carousel" ? "carousel" : "image-ad";
