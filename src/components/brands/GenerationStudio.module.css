@@ -286,6 +286,27 @@
 .spokenCopy { display: grid; margin-top: 1rem; }
 .spokenCopy small { margin-top: .25rem; color: var(--mono-600); }
 .controls textarea { width: 100%; padding: .6rem; font: inherit; }
+.customBrief {
+  display: grid;
+  gap: .4rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--mono-200);
+}
+.customBrief label { font-size: .85rem; font-weight: 600; }
+.customBrief small, .durationControl p { font-size: .82rem; color: var(--mono-600); line-height: 1.45; }
+.durationControl { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .6rem 1rem; margin-top: .5rem; }
+.durationControl label { display: grid; min-width: 8rem; gap: .35rem; }
+.durationControl select {
+  padding: .55rem;
+  border: 1px solid var(--mono-200);
+  border-radius: 6px;
+  background: var(--mono-0);
+  color: var(--mono-950);
+  font: inherit;
+  font-weight: 400;
+}
+.durationControl p { margin: 0 0 .5rem; }
 .report form {
   display: grid;
   gap: 0.6rem;

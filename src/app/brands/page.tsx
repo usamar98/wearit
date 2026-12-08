@@ -13,7 +13,7 @@ const faqs = [
   ],
   [
     "Can I use the same approved photo in different ads?",
-    "Yes. Use an approved photo for an image ad or carousel. With an on-model photo, you can also direct a 15-second runway walk, editorial shoot or spoken product introduction. Review the results and download approved assets together from Campaign Builder.",
+    "Yes. Use an approved photo for an image ad, carousel or custom video. In Video ads, give MiniMax H3 Max one prompt and choose a duration from 5 to 30 seconds. You can also use an on-model photo for a 15-second runway walk, editorial shoot or spoken introduction. Download approved assets together from Campaign Builder.",
   ],
   [
     "How do I start a campaign?",

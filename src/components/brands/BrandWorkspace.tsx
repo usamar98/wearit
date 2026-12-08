@@ -88,6 +88,8 @@ export default async function BrandWorkspace({
     "variant",
     "new",
     "source",
+    "format",
+    "setup",
     "tool",
     "product",
     "model",
@@ -610,7 +612,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
                 allowBatch={wallet?.plan === "max"}
                 pricing={wallet ? memberStudioPricing(process.env, role, wallet) : undefined}
                 campaignId={get("campaign") ? campaign?.id : undefined}
-                initialClip={view === "studio/video-ads" && get("format") === "clip"}
+                initialVideoFormat={view === "studio/video-ads" ? get("format") : undefined}
                 initialStyle={view === "studio/photography" && get("setup") === "on-model"
                   ? "On-model" : (get("campaign") ? campaign?.brief.style : "") || kit.photography}
                 initialProductId={

@@ -1,9 +1,47 @@
 // Loaded only by the isolated Next test process. Only loopback traffic can leave this process.
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import { unzipSync } from "fflate";
 import sharp from "sharp";
 const original = globalThis.fetch.bind(globalThis);
 const accepted = new Map();
+let testTimelines;
+// Small, silent 1080p test patterns with real MP4 timelines for each selectable length.
+async function timeline(seconds) {
+  testTimelines ??= readFile("tests/fixtures/minimax-test-timelines.zip").then(bytes => unzipSync(bytes));
+  const bytes = (await testTimelines)[seconds + ".mp4"];
+  if (!bytes) throw new Error("Unsupported fixture duration.");
+  return new Response(bytes, { headers: { "content-type": "video/mp4" } });
+}
+
+function sourceTake(url) {
+  const media = new URL(url);
+  if (media.origin !== "https://fal.media") return null;
+  const match = /^\/fixture\/minimax\/(fixture-[a-z0-9-]+)\.mp4$/.exec(media.pathname);
+  return match ? accepted.get(match[1]) : null;
+}
+
+function fixtureAssembly(tracks) {
+  const visuals = tracks?.filter(track => track.type === "video");
+  if (visuals?.length !== 1) throw new Error("A single visual track is required.");
+  let elapsed = 0;
+  const frames = visuals[0].keyframes;
+  if (!Array.isArray(frames) || frames.length < 1 || frames.length > 2) throw new Error("Invalid take count.");
+  const sound = tracks.filter(track => track.type === "audio");
+  const audioFrames = sound[0]?.keyframes;
+  if (sound.length !== 1 || audioFrames?.length !== frames.length ||
+      frames.some((frame,index) => ["url","timestamp","duration"].some(key => frame[key] !== audioFrames[index][key]))) {
+    throw new Error("The generated soundtrack must follow the picture edit.");
+  }
+  for (const frame of frames) {
+    const take = sourceTake(frame.url);
+    if (take?.type !== "take" || frame.timestamp !== elapsed || !Number.isInteger(frame.duration) ||
+        frame.duration <= 0 || frame.duration > take.seconds * 1000) throw new Error("Invalid edit timeline or source.");
+    elapsed += frame.duration;
+  }
+  if (elapsed < 5000 || elapsed > 30000 || elapsed % 1000) throw new Error("Invalid ad duration.");
+  return { type: "edit", seconds: elapsed / 1000 };
+}
 let sequence = 0;
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
@@ -31,10 +69,18 @@ globalThis.fetch = async (input, init) => {
       const video = ["/image-to-video", "/reference-to-video", "/motion-control", "/upscale/video"].some(suffix => url.pathname.endsWith(suffix));
       const utility = url.pathname.endsWith("/bria/background/remove") ? "cutout" : url.pathname.endsWith("/clarity-upscaler") ? "upscale" : null;
       const photo = ["/nano-banana/edit", "/nano-banana-2", "/nano-banana-2/edit", "/image-editing/reframe"].some(suffix => url.pathname.endsWith(suffix));
-      if (!video && !photo && !utility)
+      const compose = url.pathname.endsWith("/ffmpeg-api/compose");
+      if (!video && !photo && !utility && !compose)
         throw new Error("Unexpected fixture model");
       const id = "fixture-" + randomUUID();
-      if(utility) {
+      if (url.pathname.endsWith("/minimax/h3-max/image-to-video")) {
+        if (typeof payload.prompt !== "string" || !payload.prompt.trim() || !payload.image_url ||
+            payload.resolution !== "1080P" || !Number.isInteger(payload.duration) ||
+            payload.duration < 5 || payload.duration > 15) throw new Error("Invalid H3 Max request.");
+        accepted.set(id, { type: "take", seconds: payload.duration });
+      } else if (compose) {
+        accepted.set(id, fixtureAssembly(payload.tracks));
+      } else if(utility) {
         const source=new URL(payload.image_url);
         if(source.hostname!=="127.0.0.1" || source.protocol!=="http:") throw Error("Fixture image must be a signed loopback resource.");
         const originalFile=await original(source);
@@ -57,6 +103,11 @@ globalThis.fetch = async (input, init) => {
     if (url.pathname.endsWith("/status"))
       return Response.json({ status: "COMPLETED", request_id: id });
     const video = accepted.get(id);
+    if (video?.type === "take" || video?.type === "edit") {
+      const file = "https://fal.media/fixture/minimax/" + id + ".mp4";
+      return Response.json(video.type === "take" ? { video: { url: file } } : { video_url: file },
+        { headers: { "x-fal-request-id": id } });
+    }
     if(typeof video==="object") return Response.json({image:{url:"https://fal.media/fixture/"+id+".png"}},{headers:{"x-fal-request-id":id}});
     return Response.json(
       video
@@ -66,6 +117,11 @@ globalThis.fetch = async (input, init) => {
     );
   }
   if (url.hostname === "fal.media") {
+    if (url.pathname.startsWith("/fixture/minimax/")) {
+      const file = sourceTake(url);
+      if (!file) return new Response(null, { status: 404 });
+      return timeline(file.seconds);
+    }
     if(url.pathname.endsWith(".png")){
       const id=url.pathname.slice("/fixture/".length,-4), value=accepted.get(id);
       if(!value?.utility)throw Error("Unregistered utility output.");

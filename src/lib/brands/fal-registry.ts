@@ -10,6 +10,7 @@ import {
 import { advancedPayload, type AdvancedReferences } from "./fal-advanced";
 import { getMotionPreset } from "./motion-presets";
 import { buildFashionFilmShots, fashionFilmDuration } from "./fashion-film";
+import { miniMaxEndpoint, miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxShotInput, planMiniMaxAd } from "./minimax-ad";
 import type { Brief, Product } from "./content";
 import type { BrandPlan } from "./plans";
 
@@ -128,6 +129,11 @@ export const models: Record<ModelKey, Definition> = {
     billingUnit: "15 seconds with native audio",
     kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
   },
+  "video-minimax": {
+    endpoint: miniMaxEndpoint, label: "MiniMax H3 Max · 1080p", micros: planMiniMaxAd(miniMaxMinSeconds).estimateMicros,
+    billingUnit: "per generated second plus final assembly", kind: "video",
+    minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
   concept: {
     endpoint: "fal-ai/flux-1/schnell",
     label: "Text-to-image concept",
@@ -209,7 +215,7 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
     now - verified <= 30 * 86400000;
   const dailyUsd = Number(env.BRAND_DAILY_GENERATION_USD || "1");
   const dailyMicros = Number.isFinite(dailyUsd) && dailyUsd > 0 ? Math.ceil(dailyUsd * 1e6) : 0;
-  return modelKeys.map((key) => {
+  function quoteFor(key: ModelKey, micros: number, durationSeconds?: number): StudioQuote {
     const model = models[key];
     const reason =
       model.kind === "concept"
@@ -226,17 +232,18 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
                 ? "Video generation is disabled."
                 : !priceFresh || allowance <= 0 || allowance > 50000
                   ? "Generation pricing needs verification."
-                  : model.micros > dailyMicros
+                  : micros > dailyMicros
                     ? "This generation exceeds the configured daily generation spend limit."
                     : null;
     return {
       key,
+      ...(durationSeconds !== undefined && { durationSeconds }),
       label: model.label,
       mode: model.kind === "video" ? "video" : "photography",
-      estimatedUsd: model.micros / 1e6,
+      estimatedUsd: micros / 1e6,
       credits:
         allowance > 0 && allowance <= 50000
-          ? Math.ceil(model.micros / allowance)
+          ? Math.ceil(micros / allowance)
           : null,
       enabled: !reason,
       reason,
@@ -245,6 +252,13 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
       minimumPlan: model.minimumPlan,
       maxOutputs: model.maxOutputs,
     };
+  }
+  return modelKeys.flatMap(key => {
+    if (key !== "video-minimax") return [quoteFor(key, models[key].micros)];
+    return Array.from({ length: miniMaxMaxSeconds - miniMaxMinSeconds + 1 }, (_, index) => {
+      const seconds = miniMaxMinSeconds + index;
+      return quoteFor(key, planMiniMaxAd(seconds).estimateMicros, seconds);
+    });
   });
 }
 export function memberStudioPricing(
@@ -271,7 +285,7 @@ export function submissionIssue(
   if (!quote.enabled || quote.credits === null)
     return quote.reason ?? "Generation is unavailable.";
   if (
-    input.model !== quote.key ||
+    input.model !== quote.key || input.durationSeconds !== quote.durationSeconds ||
     input.confirmCredits !== quote.credits ||
     input.confirmUsd !== quote.estimatedUsd
   )
@@ -329,6 +343,14 @@ export function providerInput(
   if (input.model === "concept")
     throw new Error("Concept generation is unavailable.");
   if (!product || !imageUrl) throw new Error("A product photo is required.");
+  if (input.model === "video-minimax") {
+    if (!input.adPrompt || !input.durationSeconds) throw new Error("Supply an ad brief and its duration.");
+    const { shotSeconds } = planMiniMaxAd(input.durationSeconds);
+    return miniMaxShotInput({
+      productName: product.name, adPrompt: input.adPrompt, imageUrl, index: 0,
+      shotCount: shotSeconds.length, durationSeconds: shotSeconds[0],
+    });
+  }
   if (isFashionFilmModel(input.model)) {
     if (!input.filmDirection || (input.filmDirection === "product-intro") !== (input.model === "video-fashion-film-audio"))
       throw new Error("The film direction must match the confirmed audio price.");

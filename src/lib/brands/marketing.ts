@@ -91,11 +91,11 @@ const workflows: Entry[] = [
   [
     "fashion-video-generator",
     "AI fashion video ads for clothing brands",
-    "Direct a 15-second fashion ad from an approved on-model photo. Choose a runway walk, an editorial modeling sequence or a spoken product introduction.",
+    "Turn an approved product photo and one prompt into a 5–30 second fashion ad with MiniMax H3 Max. Choose a runway, editorial or spoken preset for a directed 15-second film.",
     "Direct a model from one approved photo",
     [
       "Start with an on-model photo that clearly shows your garment. For a runway walk, keep the model’s feet and full silhouette in frame. For a spoken introduction, use a clear view of the face.",
-      "Choose your direction in Video ads. Review the three shots and the generation quote. For a product introduction, edit the line you want the presenter to say.",
+      "For a custom ad, select MiniMax, describe the movement and final shot, then choose the duration in seconds. Review the quote before generating. For a spoken introduction, choose the presenter preset and edit the line.",
       "Watch the film before approving it. Check the print and hem during movement and listen to the spoken line. Download the approved MP4 with the rest of the campaign.",
     ],
     "For a long wool coat, start with a full-length runway walk, move closer as the coat swings, and finish on a held pose. A knitwear launch can use a quieter editorial sequence to show the sleeve and texture.",
@@ -166,7 +166,7 @@ const workflows: Entry[] = [
     [
       "Upload a photo of the garment and start a campaign with its product name, offer and audience. Apply your saved brand kit or begin with the studio defaults.",
       "Create an on-model photograph. Compare the result with the original, including the fabric, seams, fastenings and any lettering. Approve the image you want to use.",
-      "Use that approved photo for an image ad, a carousel or a 15-second fashion video. Choose the headline and crop in the ad editor, or direct the model in Video ads.",
+      "Use that approved photo for an image ad, a carousel or a fashion video up to 30 seconds. Choose the headline and crop in the ad editor, or direct the model in Video ads.",
       "Review the finished assets and download the campaign package. Upload the files to your chosen ads manager to set targeting, budget and launch dates.",
     ],
     "For a jacket launch, use a full-length on-model shot for your feed ad. Crop the lapel for a carousel card, then open Video ads with the same photo to direct a runway walk.",

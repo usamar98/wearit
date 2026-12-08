@@ -52,7 +52,7 @@ export default function Pricing() {
           ],
           [
             "Which files will I receive?",
-            "Both plans include editable layouts, PNG and JPEG exports, carousel cards and campaign ZIPs. The video studio quotes each generation, including 15-second runway, editorial and spoken product ads.",
+            "Both plans include editable layouts, PNG and JPEG exports, carousel cards and campaign ZIPs. The video studio quotes each generation, including custom MiniMax ads from 5 to 30 seconds and 15-second runway, editorial and spoken ads.",
           ],
         ].map(([question, answer]) => (
           <details key={question}>

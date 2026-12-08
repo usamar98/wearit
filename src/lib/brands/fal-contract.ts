@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { motionNames } from "./motion-presets";
 import { fashionFilmDirections, fashionFilmInputError, fashionFilmScriptMaxLength, type FashionFilmDirection } from "./fashion-film";
+import { miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxPromptMaxLength } from "./minimax-ad";
 
 export const photoStyles = [
   "Catalog",
@@ -72,6 +73,7 @@ export const modelKeys = [
   "video-standard",
   "video-pro",
   "video-cinema",
+  "video-minimax",
   ...fashionFilmModels,
   "concept",
   ...advancedModelKeys,
@@ -125,6 +127,8 @@ export const generationRequest = z
     ratio: z.enum(ratios).default("4:5"),
     motion: z.enum(motions).default("Slow camera push-in"),
     motionPrompt: z.string().trim().min(1).max(400).optional(),
+    durationSeconds: z.int().min(miniMaxMinSeconds).max(miniMaxMaxSeconds).optional(),
+    adPrompt: z.string().trim().min(1).max(miniMaxPromptMaxLength).optional(),
     filmDirection: z.enum(fashionFilmDirections).optional(),
     filmScript: z.string().trim().min(1).max(fashionFilmScriptMaxLength).transform(value => value.replace(/\s+/gu, " ")).optional(),
     talent: z
@@ -142,6 +146,15 @@ export const generationRequest = z
   .superRefine((input, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
+    if (input.model === "video-minimax") {
+      if (!input.durationSeconds) issue("durationSeconds", "Choose an ad length from 5 to 30 seconds.");
+      if (!input.adPrompt) issue("adPrompt", "Describe the ad you want to create.");
+      if (!input.sourceAssetId) issue("sourceAssetId", "Choose an approved product photograph.");
+      if (input.batch) issue("batch", "Submit one ad at a time.");
+      if (input.modelAssetId) issue("modelAssetId", "The ad uses the subject in the starting photograph.");
+    } else if (input.durationSeconds !== undefined || input.adPrompt !== undefined) {
+      issue("model", "Choose MiniMax to set a custom ad prompt and duration.");
+    }
     if (isFashionFilmModel(input.model)) {
       const error = fashionFilmInputError(input.filmDirection, input.filmScript);
       if (error) issue(input.filmDirection ? "filmScript" : "filmDirection", error);
@@ -185,6 +198,7 @@ export const generationRequest = z
 export type GenerationInput = z.infer<typeof generationRequest>;
 export type StudioQuote = {
   key: ModelKey;
+  durationSeconds?: number;
   label: string;
   mode: StudioMode;
   estimatedUsd: number;
@@ -196,8 +210,13 @@ export type StudioQuote = {
   minimumPlan: "starter" | "pro";
   maxOutputs: number;
 };
+export function findStudioQuote(quotes: readonly StudioQuote[], key: ModelKey, durationSeconds?: number) {
+  return quotes.find(quote => quote.key === key &&
+    (key !== "video-minimax" || quote.durationSeconds === durationSeconds));
+}
 export type PublicJob = {
   modelKey?: ModelKey;
+  durationSeconds?: number;
   filmDirection?: FashionFilmDirection;
   script?: string;
   productId?: string;

@@ -1,4 +1,5 @@
 import { fashionFilmDuration } from "./fashion-film";
+import { matchesMiniMaxDuration } from "./minimax-ad";
 
 type Box = { type: string; start: number; end: number };
 
@@ -137,4 +138,9 @@ export function usableClipLength(seconds: unknown, motionReference: boolean) {
 
 export function matchesFashionFilmOutput(info: ReturnType<typeof inspectStudioVideo> | undefined, withSpeech: boolean) {
   return !!info && Math.abs(info.pictureDurationSeconds - fashionFilmDuration) <= 0.5 && (!withSpeech || info.hasAudio);
+}
+
+export function matchesMiniMaxOutput(info: ReturnType<typeof inspectStudioVideo> | undefined, requestedSeconds: number) {
+  return !!info?.hasAudio && matchesMiniMaxDuration(info.pictureDurationSeconds, requestedSeconds, true) &&
+    matchesMiniMaxDuration(info.durationSeconds, requestedSeconds, true);
 }

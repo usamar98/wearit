@@ -4,6 +4,8 @@ Merchants review the generation quote and confirm rights to the inputs before ea
 
 Video ads opens with a 15-second, three-shot fashion ad. Use an approved on-model product photo and choose a runway walk, editorial modeling sequence or spoken product introduction. The presenter delivers one editable line during the opening shot. The intro uses Kling’s native audio. Review the garment in motion and listen to the delivery before approving the MP4 for the campaign ZIP. [Kling 3 Pro input schema and pricing](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt)
 
+For a custom ad, select MiniMax H3 Max, choose an approved product photo, write one brief and select a whole number of seconds from 5 through 30. H3 Max uses its 1080P setting. Ads through 15 seconds use one generated take. Longer ads use two takes of similar length. The final assembly trims the takes to a single timeline and produces one MP4 for review, approval and campaign export. [MiniMax H3 Max](https://fal.ai/models/minimax/h3-max/image-to-video/llms.txt) · [fal video composition](https://fal.ai/models/fal-ai/ffmpeg-api/compose/api)
+
 For a five-second single take, choose the short clip format. It includes 19 editable movement directions. Kling 2.5 Pro accepts an optional second approved photograph of the same product as its final frame. The estimate is $0.35 with either one or two frames. [Kling 2.5 Pro documentation](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt)
 
 ## Model catalog
@@ -22,6 +24,7 @@ The rates below were checked against fal’s public model documentation on 7 Dec
 | Kling 3 Pro product film | [fal-ai/kling-video/v3/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | Five seconds, audio disabled | 0.56 | 12 | Pro, Max, both confirmations |
 | Runway or editorial ad | [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | 15 seconds, three shots, silent | 1.68 | 34 | Pro, Max, both confirmations |
 | Spoken product introduction | [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | 15 seconds, three shots, native audio | 2.52 | 51 | Pro, Max, both confirmations |
+| Custom MiniMax video ad | [H3 Max image-to-video](https://fal.ai/models/minimax/h3-max/image-to-video/llms.txt) and [FFmpeg Compose](https://fal.ai/models/fal-ai/ffmpeg-api/compose/llms.txt) | 5–30 seconds, trimmed to order | 0.801–4.806 expected | 20–103 reserved | Pro, Max, both confirmations |
 | Text-to-image concept | [fal-ai/flux-1/schnell](https://fal.ai/models/fal-ai/flux-1/schnell/llms.txt) | One megapixel | 0.003 | 1 for 1 MP | Catalog entry only. This endpoint generates from text. |
 | Talking ad | [Kling O3 Standard](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) | 10-second vertical video with generated speech | 1.12 | 23 | Pro, Max |
 | Brand model | [Nano Banana 2](https://fal.ai/models/fal-ai/nano-banana-2) | One 1K portrait | 0.08 | 2 | Pro, Max |
@@ -45,6 +48,8 @@ Max workspaces can select two or three products for batch photography. The first
 Authorized uploaded models and approved synthetic-model photographs can be saved with a reference name, background, lighting, style, framing and aspect ratio in the photography studio. Selecting a saved reference applies those preferences to photo edits. All three Nano Banana edits accept a model reference. Both try-on models require one and use their endpoint-specific garment transfer controls. Kling uses the model already present in its approved starting image.
 
 ## Production configuration
+
+MiniMax uses the existing fal key and video generation settings. At the December 9, 2026 rates, H3 Max at 1080P costs $0.16 per generated second and composition costs $0.0002 per output second. H3 Max can return a take around 0.7 seconds longer than requested, so WearBrief reserves one extra billable second per take. For a 30-second ad the expected provider cost is $4.806 and the reservation is $5.126. The remaining daily allowance, unspent application budget and available provider balance above reserve must each cover that amount. [H3 Max pricing and runtime](https://fal.ai/models/minimax/h3-max/image-to-video/llms.txt) · [Composition pricing](https://fal.ai/models/fal-ai/ffmpeg-api/compose/llms.txt)
 
 | Variable | Value or meaning |
 | --- | --- |

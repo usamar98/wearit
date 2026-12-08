@@ -2,23 +2,54 @@ import {
   fashionFilmDirections, fashionFilmDuration, fashionFilmPresets, fashionFilmScriptMaxLength,
   fashionFilmScriptMaxWords, type FashionFilmDirection,
 } from "@/lib/brands/fashion-film";
+import { miniMaxMaxSeconds, miniMaxMinSeconds, miniMaxPromptMaxLength } from "@/lib/brands/minimax-ad";
 import styles from "./GenerationStudio.module.css";
 
-type Format = FashionFilmDirection | "clip";
+export type FilmFormat = FashionFilmDirection | "clip" | "minimax";
+const formats = [
+  { id: "minimax", label: "Custom ad from a prompt", detail: "MiniMax H3 Max · 5–30s" },
+  ...fashionFilmDirections.map(id => ({
+    id, label: fashionFilmPresets[id].label, detail: `${fashionFilmDuration}s · ${id === "product-intro" ? "Spoken intro" : "Silent film"}`,
+  })),
+  { id: "clip", label: "Quick motion clip", detail: "5s · Camera motion" },
+] satisfies { id: FilmFormat; label: string; detail: string }[];
+const durations = Array.from({ length: miniMaxMaxSeconds - miniMaxMinSeconds + 1 }, (_, i) => miniMaxMinSeconds + i);
 
-export function FilmFormatPicker({ value, onChange }: { value: Format; onChange: (format: Format) => void }) {
+export function FilmFormatPicker({ value, onChange }: { value: FilmFormat; onChange: (format: FilmFormat) => void }) {
   return (
     <fieldset className={styles.filmFormats}>
       <legend>Ad format</legend>
       <div>
-        {([...fashionFilmDirections, "clip"] as const).map(format => (
-          <button key={format} type="button" aria-pressed={format === value} onClick={() => onChange(format)}>
-            <strong>{format === "clip" ? "Quick motion clip" : fashionFilmPresets[format].label}</strong>
-            <span>{format === "clip" ? "5s · Camera motion" : `${fashionFilmDuration}s · ${format === "product-intro" ? "Spoken intro" : "Silent film"}`}</span>
+        {formats.map(format => (
+          <button key={format.id} type="button" aria-pressed={format.id === value} onClick={() => onChange(format.id)}>
+            <strong>{format.label}</strong>
+            <span>{format.detail}</span>
           </button>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+export function MiniMaxBrief({ prompt, setPrompt, seconds, setSeconds, shots }: {
+  prompt: string; setPrompt: (next: string) => void; seconds: number; setSeconds: (next: number) => void; shots: number;
+}) {
+  return (
+    <section className={styles.customBrief} aria-label="Custom video brief">
+      <label htmlFor="minimax-ad-prompt">Ad prompt</label>
+      <textarea id="minimax-ad-prompt" name="adPrompt" required rows={4} value={prompt}
+        maxLength={miniMaxPromptMaxLength} onChange={event => setPrompt(event.target.value)}
+        aria-describedby="minimax-ad-help" placeholder="Follow the model as she walks into the light. Move in on the jacket’s embroidered cuff, then pull back as she turns." />
+      <small id="minimax-ad-help">Describe the action, camera movement, sound and final shot. For a modeling ad, start with a photo of someone wearing the garment.</small>
+      <div className={styles.durationControl}>
+        <label htmlFor="minimax-ad-duration">Ad duration
+          <select id="minimax-ad-duration" name="durationSeconds" value={seconds} onChange={event => setSeconds(Number(event.target.value))}>
+            {durations.map(duration => <option key={duration} value={duration}>{duration} seconds</option>)}
+          </select>
+        </label>
+        <p aria-live="polite">{shots === 1 ? "One continuous take" : `${shots} takes edited together`} · 1080p generation · MP4 export</p>
+      </div>
+    </section>
   );
 }
 

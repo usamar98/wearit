@@ -2,8 +2,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { limitBrandWrite, requireBrandWorkspace } from "./server";
-import { inspectStudioVideo, matchesFashionFilmOutput, usableClipLength } from "./video-media";
+import { inspectStudioVideo, matchesFashionFilmOutput, matchesMiniMaxOutput, usableClipLength } from "./video-media";
 import { fashionFilmDuration, fashionFilmPresets, isFashionFilmDirection } from "./fashion-film";
+import { planMiniMaxAd } from "./minimax-ad";
+import { advanceMiniMax, type QueueOutput } from "./minimax-workflow";
 import { inspectUtilitySource, utilityFileLimit, type UtilitySource } from "./image-utility";
 import {
   readBrandJob,
@@ -18,6 +20,7 @@ import {
   isAdvancedModel,
   isFashionFilmModel,
   isImageUtility,
+  findStudioQuote,
   type AdvancedModelKey,
   type GenerationInput,
   type ModelKey,
@@ -53,6 +56,7 @@ const assetLabels: Record<Exclude<AdvancedModelKey, "brand-model">, string> = {
 
 function generatedAssetName(key: ModelKey, title: string, video: boolean, filmDirection: unknown) {
   if (key === "brand-model") return title.slice(0, 160);
+  if (key === "video-minimax") return title.slice(0, 142) + " · MiniMax ad";
   if (isFashionFilmModel(key) && isFashionFilmDirection(filmDirection)) {
     const name = fashionFilmPresets[filmDirection].label;
     return title.slice(0, 160 - name.length - 3) + " · " + name;
@@ -89,6 +93,7 @@ export function presentJob(job: BrandJob): PublicJob {
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
     modelKey: model,
+    ...(model === "video-minimax" && typeof job.payload.durationSeconds === "number" && { durationSeconds: job.payload.durationSeconds }),
     ...(isFashionFilmModel(model) && isFashionFilmDirection(job.payload.filmDirection) && {
       filmDirection: job.payload.filmDirection,
     }),
@@ -99,8 +104,9 @@ export function presentJob(job: BrandJob): PublicJob {
       typeof job.payload.sourceId === "string" ? job.payload.sourceId : null,
     assetId:
       typeof job.result?.assetId === "string" ? job.result.assetId : null,
-    statusDetail:
-      typeof job.result?.message === "string" ? job.result.message : null,
+    statusDetail: typeof job.result?.message === "string" ? job.result.message
+      : model === "video-minimax" && job.state === "processing"
+        ? `Rendering shot 1 of ${planMiniMaxAd(Number(job.payload.durationSeconds)).shotSeconds.length}.` : null,
   };
 }
 export async function studioInfo(context: Context, campaignId?: string, model?: ModelKey) {
@@ -218,6 +224,19 @@ async function outfitReferences(context: Context, ids: string[]) {
   return Promise.all(ids.map(id => reference(context, assets.get(id), "product")));
 }
 
+async function dispatch(endpoint: string, body: object, jobId: string) {
+  const queue = queueClient(process.env.FAL_KEY!);
+  const ack = await queue.submit(endpoint, {
+    input: body,
+    abortSignal: AbortSignal.timeout(12_000),
+    headers: { "X-Fal-Store-IO": "0" },
+    tags: { wearit_job: jobId },
+    storageSettings: { expiresIn: "1d" },
+    startTimeout: 1200,
+  });
+  return acceptedId(ack.request_id);
+}
+
 export async function submitGeneration(
   context: Context,
   input: GenerationInput,
@@ -225,9 +244,8 @@ export async function submitGeneration(
   if (!["owner", "editor"].includes(context.role))
     throw new PlatformError(403, "Editing access is required.");
   await limitBrandWrite(context.db, context.workspace.id, context.user.id);
-  const quote = studioQuotes(process.env).find(
-    (item) => item.key === input.model,
-  )!;
+  const quote = findStudioQuote(studioQuotes(process.env), input.model, input.durationSeconds);
+  if (!quote) throw new PlatformError(400, "Choose an available model and duration.");
   const issue = submissionIssue(input, quote);
   if (issue || !quote.credits)
     throw new PlatformError(
@@ -317,6 +335,8 @@ export async function submitGeneration(
   ]);
   if (isFashionFilmModel(input.model) && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
     throw new PlatformError(400, "Choose an approved photograph of the garment on its model.");
+  if (input.model === "video-minimax" && source?.kind === "design")
+    throw new PlatformError(400, "Choose an approved product photograph.");
   if (
     useSelection && garment && [source, endFrame].some(frame => frame &&
       ((frame.id !== garment.asset_id && frame.metadata?.productId !== garment.id) ||
@@ -377,16 +397,7 @@ export async function submitGeneration(
   if (!fresh) return presentJob(job);
   let requestId: string;
   try {
-    const queue = queueClient(process.env.FAL_KEY!);
-    const ack = await queue.submit(models[input.model].endpoint, {
-      input: providerBody,
-      abortSignal: AbortSignal.timeout(12_000),
-      headers: { "X-Fal-Store-IO": "0" },
-      tags: { wearit_job: job.id },
-      storageSettings: { expiresIn: "1d" },
-      startTimeout: 1200,
-    });
-    requestId = acceptedId(ack.request_id);
+    requestId = await dispatch(models[input.model].endpoint, providerBody, job.id);
   } catch (error) {
     const state =
       error instanceof FalSubmissionDenied
@@ -416,7 +427,8 @@ export async function submitGeneration(
 
 export async function refreshGeneration(job: BrandJob) {
   const key = jobModel(job);
-  if (job.state === "completed" || job.state === "failed")
+  const miniMax = key === "video-minimax";
+  if (job.state === "completed" || job.state === "failed" || (miniMax && job.state === "requires_reconciliation"))
     return presentJob(job);
   const age = Date.now() - Date.parse(job.created_at);
   async function settle(
@@ -446,10 +458,10 @@ export async function refreshGeneration(job: BrandJob) {
     .update({ updated_at: new Date().toISOString() })
     .eq("id", job.id)
     .eq("state", job.state)
-    .select("id")
+    .select("*")
     .maybeSingle();
   if (touched.error) throw databaseError();
-  if (!touched.data) {
+  async function latest() {
     const changed = await db
       .from("brand_jobs")
       .select("*")
@@ -457,41 +469,78 @@ export async function refreshGeneration(job: BrandJob) {
       .eq("workspace_id", job.workspace_id)
       .single();
     if (changed.error) throw databaseError();
-    return presentJob(changed.data as BrandJob);
+    return changed.data as BrandJob;
+  }
+  if (!touched.data) return presentJob(await latest());
+  job = touched.data as BrandJob;
+
+  async function saveProgress(expected: BrandJob, result: Record<string, unknown>) {
+    const changed = await db.from("brand_jobs")
+      .update({ result, updated_at: new Date().toISOString() })
+      .eq("id", expected.id).eq("state", "processing")
+      .eq("result", JSON.stringify(expected.result)).select("*").maybeSingle();
+    if (changed.error) throw databaseError();
+    return changed.data ? changed.data as BrandJob : null;
+  }
+  async function readResult(stageEndpoint: string, stageId: string) {
+    const value = await queue.result(stageEndpoint, { requestId: stageId, abortSignal: AbortSignal.timeout(7000) });
+    if (value.requestId && value.requestId !== stageId) throw new Error("Mismatched result.");
+    return value.data;
+  }
+  async function poll(stageEndpoint: string, stageId: string): Promise<QueueOutput> {
+    const status = await queue.status(stageEndpoint, { requestId: stageId, logs: false, abortSignal: AbortSignal.timeout(7000) });
+    if (status.request_id !== stageId) throw new Error("Mismatched acknowledgement.");
+    if (status.status !== "COMPLETED") return { status: "waiting" };
+    try {
+      return { status: "ready", data: await readResult(stageEndpoint, stageId) };
+    } catch (error) {
+      // A matching server failure from a completed queue request is unbilled under fal's pricing policy.
+      const failure = error as { requestId?: string; status?: number };
+      if ("error" in status && typeof status.error === "string" && status.error &&
+          failure?.requestId === stageId && failure?.status && failure.status >= 500 && failure.status <= 599) {
+        return { status: "unbilled" };
+      }
+      throw error;
+    }
   }
   const video = models[key].kind === "video";
   try {
-    const status = await queue.status(endpoint, {
-      requestId,
-      logs: false,
-      abortSignal: AbortSignal.timeout(7000),
-    });
-    if (status.request_id !== requestId)
-      throw new Error("Mismatched acknowledgement.");
-    if (status.status !== "COMPLETED") return presentJob(job);
-    const output = await queue
-      .result(endpoint, { requestId, abortSignal: AbortSignal.timeout(7000) })
-      .catch((error) => {
-        // A completed job with a signed-in queue error and its matching HTTP 5xx result is unbilled per fal's pricing policy.
-        if (
-          "error" in status &&
-          typeof status.error === "string" &&
-          status.error &&
-          error?.requestId === requestId &&
-          error?.status >= 500 &&
-          error?.status <= 599
-        )
-          return null;
-        throw error;
+    let data: unknown;
+    let renderRequestIds: string[] | undefined;
+    const failed = () => settle("failed", { message: "The provider reported a server failure. Reserved credits were released." });
+    if (miniMax) {
+      if (job.result.miniMaxReview) return settle("requires_reconciliation", job.result);
+      const step = await advanceMiniMax(job, {
+        poll, result: readResult, latest, save: saveProgress, now: Date.now(),
+        canSubmit: process.env.BRAND_PROVIDER_PAUSED !== "true" && process.env.ENABLE_BRAND_GENERATION === "true" &&
+          process.env.ENABLE_VIDEO_GENERATION === "true",
+        submit: (stageEndpoint, body) => dispatch(stageEndpoint, body, job.id),
+        source: async () => {
+          const asset = await db.from("brand_assets").select("storage_path").eq("workspace_id", job.workspace_id)
+            .eq("id", job.payload.sourceId).eq("approved", true).maybeSingle();
+          if (asset.error || !asset.data?.storage_path?.startsWith(job.workspace_id + "/")) throw databaseError();
+          const signed = await db.storage.from(BUCKET).createSignedUrl(asset.data.storage_path, 3600);
+          if (signed.error || !signed.data?.signedUrl) throw databaseError();
+          return signed.data.signedUrl;
+        },
       });
-    if (!output)
-      return await settle("failed", {
-        message:
-          "The provider reported a server failure. Reserved credits were released.",
+      if (step.kind === "working") return presentJob(step.job);
+      if (step.kind === "review") return settle("requires_reconciliation", step.job.result);
+      if (step.kind === "failed") return failed();
+      data = step.data;
+      renderRequestIds = step.requestIds;
+    } else {
+      const output = await poll(endpoint, requestId);
+      if (output.status === "waiting") return presentJob(job);
+      if (output.status === "unbilled") return failed();
+      data = output.data;
+    }
+    const file = await importFalMedia(data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
+    if (miniMax && !matchesMiniMaxOutput(file.videoInfo, Number(job.payload.durationSeconds))) {
+      return settle("requires_reconciliation", {
+        ...job.result, message: "The assembled MP4 needs a duration or audio review. The existing provider requests are retained.",
       });
-    if (output.requestId && output.requestId !== requestId)
-      throw new Error("Mismatched result.");
-    const file = await importFalMedia(output.data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
+    }
     if (isFashionFilmModel(key) && !matchesFashionFilmOutput(file.videoInfo, key === "video-fashion-film-audio")) {
       return settle("requires_reconciliation", {
         message: "The delivered film needs a duration or audio review. The original provider request is retained.",
@@ -524,7 +573,7 @@ export async function refreshGeneration(job: BrandJob) {
       lighting: job.payload.lighting,
       composition: job.payload.composition,
       // Professional films inherit their framing from the actual source.
-      ...(!isFashionFilmModel(key) && {ratio: job.payload.ratio}),
+      ...(!isFashionFilmModel(key) && !miniMax && {ratio: job.payload.ratio}),
     };
     const record = await db.rpc("brand_publish_generation", {
       p_job: job.id,
@@ -548,6 +597,7 @@ export async function refreshGeneration(job: BrandJob) {
           nativeAudioRequested: key === "video-fashion-film-audio",
         }),
         ...talkingScript(key, job.payload),
+        ...(miniMax && { requestedDurationSeconds: job.payload.durationSeconds, adPrompt: job.payload.adPrompt, renderRequestIds }),
         ...file.videoInfo,
         ...(portrait && {
           modelProfile: { name: job.payload.title, ...direction },
@@ -561,6 +611,12 @@ export async function refreshGeneration(job: BrandJob) {
     if (record.error) throw databaseError();
     return presentJob(record.data as BrandJob);
   } catch {
+    if (miniMax && age > 3600_000) {
+      const reason = "The existing provider stage needs review. Reserved spend is held pending reconciliation.";
+      // Mark only the stale stage. An acknowledgement or concurrent poll can already have advanced the job.
+      const held = await saveProgress(job, { ...job.result, message: reason, miniMaxReview: true });
+      return held ? settle("requires_reconciliation", held.result) : presentJob(await latest());
+    }
     if (age > 3600_000 && job.state !== "requires_reconciliation")
       return settle("requires_reconciliation", {
         message:

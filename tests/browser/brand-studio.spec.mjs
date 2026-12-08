@@ -8,6 +8,7 @@ import { require as loadTypeScript } from "tsx/cjs/api";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
 import { schema } from "../platform-fixture.mjs";
 const { carouselDesign, defaultBrief, defaultKit, firstDesign } = loadTypeScript("../../src/lib/brands/content.ts", import.meta.url);
+const { inspectStudioVideo } = loadTypeScript("../../src/lib/brands/video-media.ts", import.meta.url);
 
 async function captureReview(page, locator, name) {
   const destination = process.env.WEARIT_STUDIO_EVIDENCE_DIR;
@@ -430,6 +431,138 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     expect(Buffer.from(files[video])).toEqual(await readFile("tests/fixtures/brand-sample.mp4"));
     expect(strFromU8(files["advertising-copy.txt"])).toContain("Velvet");
     expect(JSON.parse(strFromU8(files["campaign-brief.json"])).sourceAssetId).toBe(photo);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("MiniMax rejects a short quote for a long ad and resumes the same five-second render", async ({ page }) => {
+  test.setTimeout(90000);
+  const fixture = await startMerchantFixture({ mockProviders: true, fixtureFalBudget: "10" });
+  try {
+    const workspace = await merchant(page, fixture);
+    const product = (await fixture.db.query("select id,asset_id from brand_products where workspace_id=$1", [workspace])).rows[0];
+    const api = fixture.origin + "/api/brands/generate";
+    const history = await page.request.get(api + "?workspace=" + workspace);
+    expect(history.ok()).toBe(true);
+    const quote = (await history.json()).quotes.find(item => item.key === "video-minimax" && item.durationSeconds === 5);
+    expect(quote).toMatchObject({ enabled: true, credits: 20, estimatedUsd: 0.961 });
+    const brief = {
+      workspaceId: workspace, productId: product.id, sourceAssetId: product.asset_id,
+      model: "video-minimax", adPrompt: "Move slowly toward the sleeve and hold on the velvet texture.",
+      durationSeconds: 5, confirmUsd: quote.estimatedUsd, confirmCredits: quote.credits,
+      rightsConfirmed: true, confirmVideo: true, confirmPremium: true, requestKey: randomUUID(),
+    };
+    const changed = await page.request.post(api, { data: { ...brief, requestKey: randomUUID(), durationSeconds: 30 } });
+    expect(changed.status()).toBe(400);
+    const jobs = () => fixture.db.query("select id from brand_jobs where workspace_id=$1", [workspace]);
+    expect((await jobs()).rows).toHaveLength(0);
+    const submit = await page.request.post(api, { data: brief });
+    expect(submit.ok()).toBe(true);
+    const { job } = await submit.json();
+    const replay = await page.request.post(api, { data: brief });
+    expect(replay.ok()).toBe(true);
+    expect((await replay.json()).job.id).toBe(job.id);
+    let completed;
+    await expect.poll(async () => {
+      const refreshed = await page.request.post(api, { data: { action: "refresh", workspaceId: workspace, jobId: job.id } });
+      expect(refreshed.ok()).toBe(true);
+      completed = (await refreshed.json()).job;
+      return completed.state;
+    }, { timeout: 30000, intervals: [200, 500, 900] }).toBe("completed");
+    expect((await jobs()).rows).toEqual([{ id: job.id }]);
+    expect(completed).toMatchObject({ durationSeconds: 5, sourceId: product.asset_id, modelKey: "video-minimax" });
+    const clip = await page.request.get(fixture.origin + "/api/brands/assets/" + completed.assetId + "?workspace=" + workspace);
+    expect(clip.ok()).toBe(true);
+    const info = inspectStudioVideo(await clip.body());
+    expect(info.pictureDurationSeconds).toBeCloseTo(5, 1);
+    expect(info.hasAudio).toBe(true);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("MiniMax uses one brief and the chosen duration and exports a 30-second campaign ad", async ({ page }) => {
+  test.setTimeout(150000);
+  const fixture = await startMerchantFixture({ mockProviders: true, fixtureFalBudget: "10" });
+  try {
+    const workspace = await merchant(page, fixture);
+    const { asset_id: source } = (await fixture.db.query("select asset_id from brand_products where workspace_id=$1", [workspace])).rows[0];
+    const campaignResponse = await page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "campaignFromPhoto", workspace, asset: source },
+    });
+    expect(campaignResponse.ok()).toBe(true);
+    const { id: campaign } = await campaignResponse.json();
+    await page.goto(fixture.origin + "/brands/studio/video-ads?" + new URLSearchParams({ workspace, campaign, source, format: "minimax" }));
+    await expect(page.getByRole("button", { name: /Custom ad from a prompt/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Approved starting image")).toHaveValue(source);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    const duration = page.getByLabel("Ad duration");
+    const prompt = page.getByLabel("Ad prompt", { exact: true });
+    await expect(duration.locator("option")).toHaveCount(26);
+    await expect(page.getByRole("button", { name: "Generate 15-second custom ad" })).toBeDisabled();
+    await prompt.fill("Track the dress through soft daylight, then settle on the sleeve.");
+    const rights = page.getByRole("checkbox", { name: /I have permission to send/ });
+    const premium = page.getByRole("checkbox", { name: /I confirm the premium/ });
+    for (const [seconds, estimate, cap] of [["5", "$0.801", "$0.961"], ["17", "$2.7234", "$3.0434"], ["30", "$4.806", "$5.126"]]) {
+      await duration.selectOption(seconds);
+      await expect(page.getByText(/Estimated provider cost/)).toContainText(estimate);
+      await expect(page.getByText(/Maximum provider reservation/)).toContainText(cap);
+      await expect(premium).not.toBeChecked();
+      await premium.check();
+    }
+    await prompt.fill("Follow the model through soft daylight. Finish with a close view of the sleeve.");
+    await expect(premium).not.toBeChecked();
+    await rights.check();
+    await premium.check();
+    const confirm = page.getByRole("checkbox", { name: /Generate one 30-second ad/ });
+    const generate = page.getByRole("button", { name: "Generate 30-second custom ad" });
+    const requestKeys = [];
+    await page.route("**/api/brands/generate", async route => {
+      const request = route.request();
+      if (request.method() === "POST" && request.postDataJSON()?.model === "video-minimax") {
+        requestKeys.push(request.postDataJSON().requestKey);
+        if (requestKeys.length === 1) {
+          return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "Review the generation quote again." }) });
+        }
+      }
+      await route.continue();
+    });
+    await confirm.check();
+    await generate.click();
+    await expect(page.getByRole("alert").filter({ hasText: "Review the generation quote again." })).toBeVisible();
+    await expect(confirm).not.toBeChecked();
+    await rights.check();
+    await premium.check();
+    await confirm.check();
+    await generate.click();
+    const check = page.getByRole("button", { name: "Check status" });
+    await expect(check).toBeVisible();
+    expect(requestKeys).toHaveLength(2);
+    expect(requestKeys[1]).toBe(requestKeys[0]);
+    await page.reload();
+    const approve = page.getByRole("button", { name: "Approve for publication" });
+    await expect.poll(async () => {
+      if (await check.isVisible() && await check.isEnabled()) await check.click();
+      return approve.isVisible();
+    }, { timeout: 45000, intervals: [300, 700, 1000] }).toBe(true);
+    const film = page.getByLabel("Generated product film", { exact: true });
+    await expect.poll(() => film.evaluate(video => video.duration)).toBeCloseTo(30, 0);
+    await approve.click();
+    const mp4 = page.getByRole("link", { name: "Download MP4" });
+    await expect(mp4).toBeVisible();
+    const assetId = new URL(await mp4.getAttribute("href"), fixture.origin).pathname.split("/").pop();
+    await page.getByRole("link", { name: "Open campaign package" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download campaign ZIP" }).click();
+    const archive = unzipSync(await readFile(await (await download).path()));
+    const files = JSON.parse(strFromU8(archive["asset-files.json"]));
+    expect(files[assetId]).toMatch(/^videos\/.+\.mp4$/);
+    const response = await page.request.get(fixture.origin + "/api/brands/assets/" + assetId + "?workspace=" + workspace + "&download=1");
+    expect(response.ok()).toBe(true);
+    expect(Buffer.from(archive[files[assetId]])).toEqual(await response.body());
     expect(fixture.errors).toEqual([]);
   } finally {
     await fixture.close();
