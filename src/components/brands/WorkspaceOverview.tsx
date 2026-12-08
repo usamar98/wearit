@@ -1,17 +1,23 @@
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clapperboard, FileImage, FolderOpen, Image as ImageIcon, Layers3, NotebookPen, Radar, TrendingUp } from "lucide-react";
-import type { ReactNode } from "react";
-import { assetUrl, type Asset, type Campaign, type Kit } from "@/lib/brands/content";
+import { Suspense, type ReactNode } from "react";
+import { assetUrl, type Asset, type Kit } from "@/lib/brands/content";
+import type { CampaignPackage } from "@/lib/brands/campaign-package";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import Link from "./WorkspaceNavLink";
+import CampaignWorkflow, { type DashboardCampaign } from "./CampaignWorkflow";
+import WorkspaceToolGallery from "./WorkspaceToolGallery";
 import styles from "./workspace-overview.module.css";
 
 type Props = {
   workspace: string;
   canEdit: boolean;
-  campaigns: (Pick<Campaign, "id" | "name" | "approved"> & { product?: { name: string; asset_id: string | null } | null })[];
+  campaigns: DashboardCampaign[];
+  activeCampaignId?: string;
+  record: CampaignPackage | null;
+  canExport: boolean;
   assets: Asset[];
-  jobs: { id: string; operation: string; state: string; created_at: string }[];
+  jobs: Promise<{ id: string; operation: string; state: string; created_at: string }[] | null>;
   references: { id: string; ad: { advertiser?: string } | null }[];
   wallet: { complimentary: boolean; generation: number; research: number };
   kit: Kit;
@@ -35,7 +41,16 @@ function readable(value: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export default function WorkspaceOverview({ workspace, canEdit, campaigns, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
+async function WorkspaceHistory({ result }: { result: Props["jobs"] }) {
+  const jobs = await result;
+  return <details className={styles.history}><summary>Generation and research history <ChevronDown aria-hidden="true" size={16} /></summary>
+    {jobs === null ? <p>Activity history is temporarily unavailable.</p> :
+      jobs.length ? <ul>{jobs.map(job => <li key={job.id}><strong>{readable(job.operation)}</strong><span>{readable(job.state)}</span><time dateTime={job.created_at}>{job.created_at.slice(0, 10)}</time></li>)}</ul>
+      : <p>Your first generation or AdRadar search will appear here.</p>}
+  </details>;
+}
+
+export default function WorkspaceOverview({ workspace, canEdit, campaigns, activeCampaignId, record, canExport, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
   const href = (path: string) => workspaceHref(path, workspace);
   const profile = [kit.name, kit.businessType, kit.website, kit.voice, kit.audience, kit.logo_id, kit.platforms.length];
   const filled = profile.filter(Boolean).length;
@@ -49,13 +64,18 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, asset
   ];
 
   return <div className={styles.overview}>
-    <div className={styles.desk}>
-      <section className={styles.campaigns} aria-label="Recent campaigns">
+    <CampaignWorkflow workspace={workspace} campaign={campaigns.find(item => item.id === activeCampaignId)}
+      record={record} canEdit={canEdit} canExport={canExport} setup={setup} />
+    {setup && <div id="first-product" className={styles.setup} tabIndex={-1}>{setup}
+      {products > 0 && <Link href={href("campaigns")}>Choose an existing product instead <ArrowRight size={14} aria-hidden="true" /></Link>}
+    </div>}
+    <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} />
+      <section className={styles.campaigns} id="campaign-desk" tabIndex={-1} aria-label="Recent campaigns">
         <SectionHead title="Recent campaigns" action="View all" href={href("campaigns")} />
         {campaigns.length ? <ul className={styles.campaignList}>
           {campaigns.slice(0, 3).map(campaign => (
             <li key={campaign.id}>
-              <Link className={styles.campaign} aria-label={campaign.name} href={workspaceHref("campaigns", workspace, { campaign: campaign.id })}>
+              <Link className={styles.campaign} aria-label={campaign.name} href={workspaceHref("dashboard", workspace, { campaign: campaign.id })}>
                 <span className={styles.thumb}>
                   {campaign.product?.asset_id
                     ? <Image unoptimized src={assetUrl(workspace, campaign.product.asset_id)} alt="" width={48} height={54} />
@@ -76,17 +96,6 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, asset
           </div>
         </div>}
       </section>
-      <Link href="/brands/demo?example=street" className={styles.sample} aria-label="Explore the off-duty sample campaign">
-        <span className={styles.samplePhoto}><Image src="/editorial/off-duty.webp" alt="" fill sizes="(max-width: 720px) 60vw, (max-width: 1100px) 28vw, 320px" /></span>
-        <div className={styles.sampleCopy}>
-          <span>Sample campaign</span>
-          <strong>The off-duty <i>edit.</i></strong>
-          <small>Open in the editor <ArrowUpRight size={14} aria-hidden="true" /></small>
-        </div>
-      </Link>
-    </div>
-
-    {setup && <div id="first-product" className={styles.setup} tabIndex={-1}>{setup}</div>}
 
     <section className={styles.research} aria-labelledby="research-tools">
       <h2 id="research-tools">Research &amp; planning</h2>
@@ -131,9 +140,6 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, asset
     <section className={styles.usage} aria-label="Workspace totals">
       {balances.map(item => <Link key={item.label} href={item.href}><strong>{item.value}</strong><span>{item.label}</span></Link>)}
     </section>
-    <details className={styles.history}><summary>Generation and research history <ChevronDown aria-hidden="true" size={16} /></summary>
-      {jobs.length ? <ul>{jobs.map(job => <li key={job.id}><strong>{readable(job.operation)}</strong><span>{readable(job.state)}</span><time dateTime={job.created_at}>{job.created_at.slice(0, 10)}</time></li>)}</ul>
-        : <p>Your first generation or AdRadar search will appear here.</p>}
-    </details>
+    <Suspense fallback={<p role="status">Loading workspace activity…</p>}><WorkspaceHistory result={jobs} /></Suspense>
   </div>;
 }

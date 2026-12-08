@@ -40,7 +40,7 @@ export function SolutionsMenu({ path, brandEntry, onFollow }: Props) {
       <summary>Solutions <ChevronDown size={15} aria-hidden="true" /></summary>
       <ul className={styles.solutionLinks}>
         {solutions.map(({ href, label }) => (
-          <li key={href}><Link href={href} {...brandEntry(href)} aria-current={path === href ? "page" : undefined}
+          <li key={href}><Link href={href} {...brandEntry(href)} aria-current={path === href.split("?")[0] ? "page" : undefined}
             onClick={() => {
               if (disclosure.current) disclosure.current.open = false;
               onFollow?.();

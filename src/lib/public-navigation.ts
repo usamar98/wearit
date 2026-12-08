@@ -1,6 +1,5 @@
 export const solutions = [
-  { href: "/brands/dashboard", label: "For Brands" },
-  { href: "/brands/demo", label: "Sample campaign" },
+  { href: "/brands/dashboard?new=1", label: "Create campaign" },
   { href: "/adradar", label: "AdRadar" },
   { href: "/personal", label: "Personal Studio" },
 ] as const;

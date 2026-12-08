@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
-import { unzipSync, strFromU8 } from "fflate";
+import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { brandPublicPages } from "../../src/lib/brands/marketing";
 
@@ -70,85 +68,13 @@ test("every public brand resource renders its own title and public page metadata
   ).toBeVisible();
 });
 
-async function downloadFile(page: Page, label: string) {
-  const event = page.waitForEvent("download");
-  await page.getByRole("button", { name: label, exact: true }).click();
-  const file = await event;
-  expect(await file.failure()).toBeNull();
-  return readFile((await file.path())!);
-}
-test("the sample campaign can be edited, approved and exported as actual image and carousel files", async ({
-  page,
-}) => {
-  const paid: string[] = [];
-  page.on("request", (req) => {
-    if (
-      /\/api\/brands\/(?:radar|generate|billing)|scrapecreators\.com|fal\.run/.test(
-        req.url(),
-      )
-    )
-      paid.push(req.url());
-  });
-  await page.goto("/brands/demo");
-  const headline = page.getByLabel("Headline", { exact: true });
-  await expect(headline).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Download PNG" }),
-  ).toBeDisabled();
-  await headline.fill("The midnight edit");
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(headline).not.toHaveValue("The midnight edit");
-  await page.getByRole("button", { name: "Redo" }).click();
-  await expect(headline).toHaveValue("The midnight edit");
-  await page
-    .getByRole("combobox", { name: "Template", exact: true })
-    .selectOption("2");
-  await page.getByLabel("Placement").selectOption("Square feed");
-  await page.getByRole("button", { name: "Safe zones" }).click();
-  await expect(
-    page.getByRole("button", { name: "Safe zones" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Draft saved" }),
-  ).toBeVisible();
-  await page.reload();
-  await expect(headline).toHaveValue("The midnight edit");
-  await page
-    .getByText("Carousel cards and campaign videos", { exact: true })
-    .click();
-  await page.getByRole("button", { name: "Add two cards" }).click();
-  await expect(page.getByRole("button", { name: "Card 3" })).toBeVisible();
-  await page.getByRole("button", { name: "Approve design" }).click();
-  await expect(
-    page.getByRole("button", { name: "Approved", exact: true }),
-  ).toBeVisible();
-  for (const [label, format] of [
-    ["PNG", "png"],
-    ["JPEG", "jpeg"],
-  ]) {
-    const meta = await sharp(
-      await downloadFile(page, "Download " + label),
-    ).metadata();
-    expect([meta.format, meta.width, meta.height]).toEqual([
-      format,
-      1080,
-      1080,
-    ]);
+test("retired sample links take visitors to a fresh campaign", async ({ request }) => {
+  for (const path of ["/brands/demo", "/brands/demo?example=winter"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(308);
+    const destination = new URL(response.headers().location, response.url());
+    expect(destination.pathname + destination.search).toBe("/brands/dashboard?new=1");
   }
-  const files = unzipSync(await downloadFile(page, "Download campaign ZIP"));
-  expect(Object.keys(files).filter((n) => n.endsWith(".png"))).toHaveLength(3);
-  expect(strFromU8(files["advertising-copy.txt"])).toContain(
-    "The midnight edit",
-  );
-  expect(JSON.parse(strFromU8(files["campaign-brief.json"])).objective).toBe(
-    "New collection launch",
-  );
-  await headline.fill("Revised creative");
-  await expect(
-    page.getByRole("button", { name: "Download PNG" }),
-  ).toBeDisabled();
-  expect(paid).toEqual([]);
 });
 
 test("signed-out business routes keep private data and paid actions inaccessible", async ({

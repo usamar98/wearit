@@ -23,9 +23,6 @@ export default function Pricing() {
           >
             Create a free brand workspace
           </Link>
-          <Link className="brand-plain" href="/brands/demo">
-            Try a sample export
-          </Link>
         </div>
       </header>
       <BusinessPricing />

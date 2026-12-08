@@ -4,7 +4,6 @@ import { brandPublicPages } from "@/lib/brands/marketing";
 const names = {
   "/adradar": "AdRadar",
   "/brands": businessBrand,
-  "/brands/demo": `${brand} sample campaign editor`,
   "/brands/pricing": `${brand} business pricing`,
 } as const;
 
@@ -35,7 +34,7 @@ export function BrandPageSchema({
             operatingSystem: "Web browser",
           }
         : {}),
-      ...(page === "/brands/demo" || page === "/adradar" ? { isAccessibleForFree: true } : {}),
+      ...(page === "/adradar" ? { isAccessibleForFree: true } : {}),
     },
   ];
   if (origin && page.startsWith("/brands/"))

@@ -109,7 +109,7 @@ export function HomeFooter({ mark }: { mark: ReactNode }) {
       <div className={styles.footerTop}>
         {mark}
         <nav aria-label="Footer navigation">
-          <Link href="/brands">For Brands</Link>
+          <Link href="/brands/dashboard?new=1" prefetch={false}>Create campaign</Link>
           <Link href="/personal">Personal Studio</Link>
           <Link href="/brands/pricing">Pricing</Link>
           <Link href="/about">About</Link>

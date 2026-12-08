@@ -122,7 +122,7 @@ export function BrandResourcePage({
         />
       </header>
       {r.tool && <BrandResourceTool tool={r.tool} />}
-      {sample && <section className={styles.sample} aria-label="Sample campaign transformation">
+      {sample && <section className={styles.sample} aria-label="Product photo transformation">
         <h2>From source to campaign</h2>
         <div>
           <figure><Image src={sample.before} alt={sample.from} width={500} height={610} sizes="(max-width: 700px) 45vw, 350px" /><figcaption>{sample.from}</figcaption></figure>
@@ -144,7 +144,7 @@ export function BrandResourcePage({
         <aside>
           <h2>Working example</h2>
           <p>{r.example}</p>
-          <Link href="/brands/demo">View the campaign demo →</Link>
+          <Link href="/brands/dashboard?new=1">Create campaign →</Link>
         </aside>
       </div>
       <nav className={styles.related} aria-label="Related brand resources">

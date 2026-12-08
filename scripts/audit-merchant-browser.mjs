@@ -13,7 +13,7 @@ const mode = process.argv[2];
 if (!["before", "after", "production", "preview"].includes(mode))
   throw new Error("Specify before, after, production or preview.");
 const local = ["before", "after"].includes(mode);
-const sampleOnly = local && process.argv[4] === "--sample-only";
+if (process.argv.length > 4) throw new Error("Expected a mode and an optional origin.");
 const origin = new URL(
   process.argv[3] ||
     (local ? "http://127.0.0.1:3183" : "https://www.wearbrief.com"),
@@ -35,7 +35,6 @@ const routes = [
   "/",
   "/brands",
   "/brands/pricing",
-  "/brands/demo",
   "/signup?next=/brands/dashboard",
   "/login?next=/brands/dashboard",
   "/account",
@@ -70,7 +69,7 @@ const routes = [
 const merchant = routes.filter(
   (p) =>
     p.startsWith("/brands/") &&
-    !["/brands/demo", "/brands/pricing"].includes(p),
+    p !== "/brands/pricing",
 );
 const supplementaryRoutes = [
   "/demo",
@@ -305,7 +304,6 @@ async function publicSweep() {
               "/",
               "/brands",
               "/brands/pricing",
-              "/brands/demo",
               "/signup?next=/brands/dashboard",
               "/login?next=/brands/dashboard",
             ]
@@ -317,7 +315,7 @@ async function publicSweep() {
           path === "/brands" ||
           (path === "/" && [1440, 390].includes(size[0])) ||
           (path === "/brands/pricing" && [1440, 390].includes(size[0])),
-        benchmark: ["/", "/brands", "/brands/pricing", "/brands/demo"].includes(
+        benchmark: ["/", "/brands", "/brands/pricing"].includes(
           path,
         ),
       });
@@ -374,86 +372,6 @@ async function privateSweep() {
   }
   summary.fixtureErrors = fixture.errors.map(sanitize);
 }
-async function sampleActivation() {
-  const runs = [];
-  for (const size of [sizes[0], sizes[3]]) {
-    const ctx = await makeContext(size);
-    const pg = await ctx.newPage();
-    await pg.addInitScript(() => {
-      window.auditInteractions = [];
-      if (!PerformanceObserver.supportedEntryTypes.includes("event")) return;
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if (entry.interactionId)
-            window.auditInteractions.push({
-              id: entry.interactionId,
-              durationMs: entry.duration,
-            });
-        }
-      }).observe({ type: "event", buffered: true, durationThreshold: 16 });
-    });
-    const paid = [];
-    pg.on("request", (r) => {
-      if (
-        /\/api\/brands\/(?:generate|billing|radar)|fal\.run|scrapecreators\.com/.test(
-          r.url(),
-        )
-      )
-        paid.push(new URL(r.url()).pathname);
-    });
-    const started = performance.now();
-    try {
-      await pg.goto(origin + "/brands/demo");
-      await pg
-        .getByLabel("Headline", { exact: true })
-        .fill("The midnight edit");
-      await pg
-        .getByRole("button", { name: "Approve design", exact: true })
-        .click();
-      const pending = pg.waitForEvent("download");
-      await pg
-        .getByRole("button", { name: "Download PNG", exact: true })
-        .click();
-      const download = await pending;
-      const file = await download.path();
-      const elapsedMs = Math.round(performance.now() - started);
-      const meta = await sharp(file).metadata();
-      // Event timing is delivered asynchronously by Chrome's performance queue.
-      await pg.waitForTimeout(200);
-      const interactions = await pg.evaluate(() => {
-        const entries = window.auditInteractions;
-        return {
-          eventTimingSupported:
-            PerformanceObserver.supportedEntryTypes.includes("event"),
-          countedInteractions: performance.interactionCount ?? null,
-          observedAtLeast16Ms: new Set(entries.map((entry) => entry.id)).size,
-          longestObservedMs: entries.length
-            ? Math.max(...entries.map((entry) => entry.durationMs))
-            : null,
-        };
-      });
-      if (size === sizes[0] && !sampleOnly)
-        await sharp(file)
-          .resize({ width: 450 })
-          .webp({ quality: 86 })
-          .toFile(join(dir, "sample-export-preview.webp"));
-      runs.push({
-        viewport: size.join("x"),
-        elapsedMs,
-        format: meta.format,
-        width: meta.width,
-        height: meta.height,
-        paidRequests: paid.length,
-        interactions,
-      });
-    } catch (e) {
-      runs.push({ viewport: size.join("x"), error: sanitize(e.message) });
-    } finally {
-      await ctx.close();
-    }
-  }
-  summary.sampleActivation = runs;
-}
 try {
   let protectedPreview = false;
   if (mode === "preview") {
@@ -473,16 +391,13 @@ try {
     summary.protectedPreview = protectedPreview;
     await probe.close();
   }
-  if (sampleOnly) {
-    await sampleActivation();
-  } else if (!protectedPreview) {
+  if (!protectedPreview) {
     const work = [publicSweep()];
     if (local) work.push(privateSweep());
     await Promise.all(work);
-    if (local) await sampleActivation();
   }
   const ctx = await makeContext(sizes[0]);
-  const documents = protectedPreview || sampleOnly ? [] : ["/robots.txt", "/sitemap.xml"];
+  const documents = protectedPreview ? [] : ["/robots.txt", "/sitemap.xml"];
   for (const path of documents) {
     const r = await ctx.request.get(origin + path);
     const body = await r.text();
@@ -502,22 +417,17 @@ try {
   await fixture?.close();
   await browser.close();
   await writeFile(
-    join(dir, sampleOnly ? "sample-interactions.json" : "browser.json"),
+    join(dir, "browser.json"),
     JSON.stringify(summary, null, 2) + "\n",
   );
   const navigationErrors = summary.routes.filter((row) => row.error).length;
-  const sampleErrors = (summary.sampleActivation || []).filter((run) =>
-    run.error || run.format !== "png" || run.width !== 1080 ||
-    run.height !== 1350 || run.paidRequests !== 0
-  ).length;
-  if (navigationErrors || sampleErrors) process.exitCode = 1;
+  if (navigationErrors) process.exitCode = 1;
   console.log(
     JSON.stringify({
       mode,
       routes: summary.routes.length,
       screens: summary.screens.length,
       navigationErrors,
-      sampleErrors,
     }),
   );
 }

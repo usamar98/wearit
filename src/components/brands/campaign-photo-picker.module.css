@@ -1,0 +1,6 @@
+.picker { display: grid; gap: .65rem; align-content: start; justify-items: start; min-width: 0; }
+.preview { display: flex; gap: .65rem; align-items: center; width: 100%; min-width: 0; }
+.preview img { object-fit: cover; border-radius: .3rem; background: #f4f3f0; flex: none; }
+.preview label { display: grid; gap: .25rem; font-size: .8rem; font-weight: 600; min-width: 0; }
+.preview select { width: 100%; min-width: 0; max-width: 20rem; background: white; color: #171717; border: 1px solid #c7c5c2; padding: .4rem; border-radius: .25rem; font: inherit; }
+.picker p { margin: 0; }

@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useWorkspaceRouter } from "./WorkspaceTransition";
+import { useHydrated } from "./useHydrated";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   assetUrl,
@@ -20,6 +21,7 @@ import styles from "./BrandQuickStart.module.css";
 
 type Props = {
   workspace: string;
+  guided?: boolean;
   kit: Kit;
   assets: Asset[];
   initialOutput?: FirstOutput;
@@ -29,6 +31,7 @@ type Props = {
 };
 export default function BrandQuickStart({
   workspace,
+  guided = false,
   kit,
   assets,
   initialOutput,
@@ -37,11 +40,12 @@ export default function BrandQuickStart({
   extended,
 }: Props) {
   const router = useWorkspaceRouter();
+  const hydrated = useHydrated();
   const originals = assets.filter(
     (asset) => asset.kind === "product" && asset.approved,
   );
   const [output, setOutput] = useState<FirstOutput>(
-    initialOutput || kit.firstOutput || "Static ad",
+    guided ? "Static ad" : initialOutput || kit.firstOutput || "Static ad",
   );
   const [selected, setSelected] = useState(""),
     [file, setFile] = useState<File | null>(null),
@@ -119,7 +123,7 @@ export default function BrandQuickStart({
         output === "Carousel" && !extended
           ? "studio/image-ads"
           : outputStudio(output);
-      open(workspaceHref(studio, workspace, { campaign: saved.id }));
+      open(workspaceHref(guided ? "dashboard" : studio, workspace, { campaign: saved.id }));
     } catch (err) {
       setStatus(
         err instanceof Error
@@ -134,17 +138,12 @@ export default function BrandQuickStart({
   return (
     <section className={styles.panel}>
       <div className={styles.intro}>
-        <h2>Start with one product photo</h2>
-        <p>
-          Save your first product and open its campaign in one step. Your brand
-          kit can come later.
-        </p>
-        <a href="/brands/demo" target="_blank" rel="noopener noreferrer">
-          Preview a sample campaign ↗
-        </a>
+        <h2>{guided ? "Upload your product" : "Start with one product photo"}</h2>
+        <p>{guided ? "Add the garment you want to advertise. Next, choose the photo to use across this campaign." :
+          "Save your first product and open its campaign in one step. Your brand kit can come later."}</p>
       </div>
       <form onSubmit={submit} className={styles.form}>
-        <fieldset disabled={busy} className={styles.controls}>
+        <fieldset disabled={!hydrated || busy} className={styles.controls}>
           <label>
             Product name
             <input
@@ -234,7 +233,7 @@ export default function BrandQuickStart({
               </figcaption>
             </figure>
           )}
-          <label>
+          {!guided && <label>
             First output
             <select
               value={output}
@@ -246,14 +245,14 @@ export default function BrandQuickStart({
                 </option>
               ))}
             </select>
-          </label>
-          <p className={styles.price}>
+          </label>}
+          {!guided && <p className={styles.price}>
             {output === "Video"
               ? "Drafting costs 0 credits. Video generation requires an eligible package and a separate quote before you confirm."
               : output === "Carousel"
                 ? "Drafting costs 0 credits. Paid business plans include multi-card carousels and the campaign ZIP."
                 : "Drafting costs 0 credits. The studio shows the cost before you confirm any AI generation."}
-          </p>
+          </p>}
           <label className={styles.check}>
             <input type="checkbox" required />I verified the product name and
             have commercial rights to this photograph, including permission from
@@ -264,7 +263,7 @@ export default function BrandQuickStart({
             type="submit"
             disabled={Boolean(file && file.size > 3 * 1024 * 1024)}
           >
-            {busy ? "Creating campaign draft…" : "Create campaign draft"}
+            {busy ? "Creating campaign draft…" : guided ? "Save product and continue" : "Create campaign draft"}
           </button>
         </fieldset>
         <p aria-live="polite" role="status" className={styles.status}>

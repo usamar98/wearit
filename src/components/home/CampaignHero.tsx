@@ -46,9 +46,9 @@ const examples: Example[] = [
       caption: "Winter campaign ad",
       artwork: true,
     },
-    description: "A street-style photograph becomes a portrait ad. Open the sample to change the headline, adjust the crop and export your own version.",
-    href: "/brands/demo?example=winter",
-    action: "Edit the winter campaign",
+    description: "A street-style photograph becomes a portrait ad. Start with your garment and set the headline and crop in your campaign.",
+    href: "/brands/dashboard?new=1",
+    action: "Create campaign",
   },
   {
     title: "The cardigan fitting",
@@ -80,9 +80,9 @@ const examples: Example[] = [
       caption: "Menswear campaign ad",
       artwork: true,
     },
-    description: "The layered street look becomes a collection ad. Open the sample to change the crop, headline and campaign layout.",
-    href: "/brands/demo?example=street",
-    action: "Edit the menswear campaign",
+    description: "The layered street look becomes a collection ad. Use your own approved product photo to build a layout for your collection.",
+    href: "/brands/dashboard?new=1",
+    action: "Create campaign",
   },
   {
     title: "The evening edit",
@@ -93,9 +93,9 @@ const examples: Example[] = [
       caption: "Evening campaign ad",
       artwork: true,
     },
-    description: "A velvet dress sets the palette for this eveningwear ad. Try the layout in the editor with a different crop or your own collection headline.",
-    href: "/brands/demo?example=evening",
-    action: "Edit the evening campaign",
+    description: "A velvet dress sets the palette for this eveningwear ad. In your campaign, pair your approved photo with a headline and brand colors.",
+    href: "/brands/dashboard?new=1",
+    action: "Create campaign",
   },
   {
     title: "The evening film",
@@ -258,7 +258,7 @@ export default function CampaignHero() {
           <h1 id="studio-home-title"><span>A fashion campaign</span> <em>from one photo.</em></h1>
           <p className={styles.deck}>Research what shoppers search for and how brands advertise. Turn one garment photo into on-model photography, editable ads and short films.</p>
           <div className={styles.actions}>
-            <Link className={styles.primary} href="/brands/campaigns" prefetch={false}>Create Your Campaign <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.primary} href="/brands/dashboard?new=1" prefetch={false}>Create campaign <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className={styles.secondary} href="/adradar" prefetch={false}>Explore AdRadar <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>

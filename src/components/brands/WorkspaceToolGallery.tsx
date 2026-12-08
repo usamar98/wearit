@@ -64,13 +64,14 @@ const shortcuts = [
   { title: "Edit photos and videos", path: "studio/media-tools", icon: Scan },
 ];
 
-export default function WorkspaceToolGallery({ workspace }: { workspace: string }) {
+export default function WorkspaceToolGallery({ workspace, campaign }: { workspace: string; campaign?: string }) {
+  const href = (path: string) => workspaceHref(path, workspace, campaign && path !== "studio/brand-models" ? { campaign } : {});
   return (
     <section className={styles.gallery} aria-labelledby="creative-studio-heading">
       <h2 id="creative-studio-heading" className={styles.heading}>Creative studio</h2>
       <div className={styles.cards}>
         {tools.map(({ title, action, path, description, preview: Preview }) => (
-          <WorkspaceNavLink key={path} className={styles.card} href={workspaceHref(path, workspace)}
+          <WorkspaceNavLink key={path} className={styles.card} href={href(path)}
             aria-label={action} aria-describedby={`tool-help-${path.split("/")[1]}`}>
             <Preview />
             <div className={styles.info}>
@@ -82,7 +83,7 @@ export default function WorkspaceToolGallery({ workspace }: { workspace: string 
       </div>
       <nav className={styles.shortcuts} aria-label="More creative tools">
         {shortcuts.map(({ title, path, icon: Icon }) => (
-          <WorkspaceNavLink key={path} href={workspaceHref(path, workspace)}>
+          <WorkspaceNavLink key={path} href={href(path)}>
             <Icon size={16} aria-hidden="true" />{title}
           </WorkspaceNavLink>
         ))}

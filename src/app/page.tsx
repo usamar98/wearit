@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  ArrowUpRight,
   Plus,
   Camera,
   Coins,
@@ -168,18 +167,10 @@ export default async function Home() {
           <div>
             <Link
               className={styles.primary}
-              href="/brands/campaigns"
+              href="/brands/dashboard?new=1"
               prefetch={false}
             >
-              Create Your Campaign <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-            <Link
-              className={styles.secondary}
-              href="/brands/demo"
-              prefetch={false}
-            >
-              Try the sample editor{" "}
-              <ArrowUpRight size={15} aria-hidden="true" />
+              Create campaign <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </div>

@@ -26,7 +26,6 @@
 .headerActions { display: flex; align-items: center; gap: 12px; }
 .recentShortcut { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; font-size: 13px; font-weight: 600; }
 .recentShortcut:hover span { text-decoration: underline; text-underline-offset: .22em; }
-.deskAnchor { display: flow-root; scroll-margin-top: 8px; }
 .content .activityLoading { padding-block: 30px; font-size: 13px; color: var(--ws-muted); }
 .welcomeHome { display: inline-block; margin: 0 0 24px; font: italic 32px/1 var(--serif); letter-spacing: -.05em; }
 .content[hidden] { display: none; }

@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
 const solutions = [
-  ["For Brands", "/brands/dashboard"],
-  ["Sample campaign", "/brands/demo"],
+  ["Create campaign", "/brands/dashboard?new=1"],
   ["AdRadar", "/adradar"],
   ["Personal Studio", "/personal"],
 ] as const;
 
-test("Solutions groups four destinations and Pricing can open independently", async ({ page, isMobile }) => {
+test("Solutions groups three destinations and Pricing can open independently", async ({ page, isMobile }) => {
   await page.goto("/");
   const banner = page.getByRole("banner");
   const wordmark = banner.getByRole("link", { name: "WearBrief home", exact: true });
@@ -22,7 +21,7 @@ test("Solutions groups four destinations and Pricing can open independently", as
   for (const [label, path] of solutions.slice(1)) {
     if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
     await expect(nav.getByRole("link", { name: "Pricing", exact: true })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "For Brands", exact: true })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Create campaign", exact: true })).toHaveCount(0);
     await toggle.press("Enter");
     await expect(group.getByRole("link")).toHaveText(solutions.map(([name]) => name));
     for (const [solution, href] of solutions) {
@@ -36,7 +35,7 @@ test("Solutions groups four destinations and Pricing can open independently", as
   }
 
   if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
-  await expect(nav.getByRole("link", { name: "For Brands", exact: true })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Create campaign", exact: true })).toHaveCount(0);
   await nav.getByRole("link", { name: "Pricing", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === "/brands/pricing");
   await expect(page.getByRole("article", { name: "Lifetime access" })).toBeVisible();
@@ -51,7 +50,7 @@ test("the Solutions disclosure can be dismissed with Escape or a pointer outside
   if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
   const nav = banner.getByRole("navigation", { name: isMobile ? "More navigation" : "Main navigation" });
   const toggle = nav.locator("summary").filter({ hasText: "Solutions" });
-  const link = nav.getByRole("link", { name: "Sample campaign", exact: true });
+  const link = nav.getByRole("link", { name: "AdRadar", exact: true });
   await toggle.press("Enter");
   await link.focus();
   await link.press("Escape");

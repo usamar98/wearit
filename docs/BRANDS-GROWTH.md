@@ -1,6 +1,6 @@
 # WearBrief for Brands acquisition
 
-The public entry points are `/brands`, `/brands/pricing` and `/brands/demo`. The resource directory in `src/lib/brands/marketing.ts` defines ten campaign workflows, seven industry guides and five interactive tools. Guides have stable canonical paths, social images, server-rendered copy, related links and breadcrumb structured data. The XML sitemap uses the existing production-origin check. Only the listed public brand routes enter the sitemap or the public measurement endpoint.
+The public entry points include `/brands`, `/brands/pricing` and `/adradar`. Create campaign opens the authenticated workflow at `/brands/dashboard`. The resource directory in `src/lib/brands/marketing.ts` defines ten campaign workflows, seven industry guides and five interactive tools. Guides have stable canonical paths, social images, server-rendered copy, related links and breadcrumb structured data. The XML sitemap uses the existing production-origin check. Only the listed public brand routes enter the sitemap or the public measurement endpoint.
 
 ## Free tools
 
@@ -14,7 +14,7 @@ Inputs stay in the browser. The optional analytics event carries the action and 
 
 ## Organic and creator distribution
 
-Link to a specific workflow, industry article or demonstration that answers the reader's question. For example, a boutique photography newsletter can link to `/brands/tools/photography-cost-calculator?utm_source=boutique_newsletter&utm_medium=email&utm_campaign=winter_catalog`. A creator can share `/brands/demo?ref=studio_partner`. UTM and referral slugs accept letters, digits, underscores and hyphens. Use public campaign identifiers. A referral code provides measurement and has no associated payout or discount. Checkout accepts eligible promotion codes from the Stripe account for the active payment mode.
+Link to a specific workflow, industry article or demonstration that answers the reader's question. For example, a boutique photography newsletter can link to `/brands/tools/photography-cost-calculator?utm_source=boutique_newsletter&utm_medium=email&utm_campaign=winter_catalog`. A creator can share `/brands?ref=studio_partner`. UTM and referral slugs accept letters, digits, underscores and hyphens. Use public campaign identifiers. A referral code provides measurement and has no associated payout or discount. Checkout accepts eligible promotion codes from the Stripe account for the active payment mode.
 
 The workflows address hypotheses such as AI fashion photography, fashion ad generator, clothing advertisement maker and fashion competitor analysis. Search volume and competitive difficulty require validation from actual search data. Import verified Search Console data using the existing `growth:import-search` command and compare landing-page impressions with opted-in sessions and conversions in `/admin/growth`. CTR, acquisition and sales claims should be based on observed data.
 

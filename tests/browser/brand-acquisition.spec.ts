@@ -1,6 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { unzipSync, strFromU8 } from "fflate";
-import { readFile } from "node:fs/promises";
 
 test("business pricing counts down beside each price and switches offers at the deadline", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 320, height: 740 });
@@ -63,7 +61,7 @@ test("business pricing counts down beside each price and switches offers at the 
   await expect(subscription.getByRole("link", { name: "Choose yearly" })).toHaveAttribute("href", /plan=yearly/);
 });
 
-test("merchant can explore the sample from home, compare pricing, register and retain campaign intent", async ({
+test("merchant can open pricing from home, register and retain campaign intent", async ({
   page,
 }, info) => {
   await page.goto("/");
@@ -72,11 +70,6 @@ test("merchant can explore the sample from home, compare pricing, register and r
   const nav = page.getByRole("banner").getByRole("navigation", {
     name: info.project.name === "mobile" ? "More navigation" : "Main navigation",
   });
-  await nav.locator("summary").filter({ hasText: "Solutions" }).click();
-  await nav.getByRole("link", { name: "Sample campaign", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "The sample campaign studio." })).toBeVisible();
-  if (info.project.name === "mobile")
-    await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
   await nav.getByRole("link", { name: "Pricing", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Lifetime access", exact: true }),
@@ -94,28 +87,4 @@ test("merchant can explore the sample from home, compare pricing, register and r
   await expect(
     page.getByRole("heading", { name: "Sign in to your brand workspace" }),
   ).toBeVisible();
-});
-test("a shared sample opens its own preset and exports the photograph and separate captions", async ({
-  page,
-}) => {
-  await page.goto("/brands/demo?example=winter");
-  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue(
-    "The winter edition",
-  );
-  await page.getByText("Typography, crop and layers", { exact: true }).click();
-  await page.getByLabel("Headline width", { exact: true }).press("Home");
-  await page
-    .getByLabel("Headline horizontal position", { exact: true })
-    .press("ArrowRight");
-  await page.getByRole("button", { name: "Approve design" }).click();
-  const pending = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download campaign ZIP" }).click();
-  const file = await pending;
-  const path = await file.path();
-  expect(path).toBeTruthy();
-  const files = unzipSync(await readFile(path!));
-  expect(files["photographs/demo-winter.webp"].byteLength).toBeGreaterThan(
-    1000,
-  );
-  expect(strFromU8(files["captions.txt"])).toContain("The winter edition");
 });

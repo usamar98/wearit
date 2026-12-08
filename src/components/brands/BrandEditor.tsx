@@ -3,13 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "./WorkspaceNavLink";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import {
-  assetUrl,
-  demoPhotos,
   formats,
   fonts,
   templates,
   type Asset,
-  type Brief,
   type Design,
 } from "@/lib/brands/content";
 import {
@@ -24,13 +21,11 @@ import type { CopyOption } from "@/lib/brands/copy";
 import { LayoutComparison } from "./LayoutComparison";
 import styles from "./creative-editor.module.css";
 type Props = {
-  workspace?: string;
-  campaign?: string;
-  name: string;
+  workspace: string;
+  campaign: string;
   variant?: number;
   variantLabel?: string;
   initial: Design;
-  brief: Brief;
   assets?: Asset[];
   revision?: number;
   approvedRevision?: number;
@@ -39,27 +34,23 @@ type Props = {
   canExport?: boolean;
   aiCopy?: boolean;
   complimentary?: boolean;
-  sampleKey?: string;
   kind?: "image" | "carousel";
   packageAvailable?: boolean;
 };
 export default function BrandEditor({
   complimentary = false,
-  workspace = "",
+  workspace,
   campaign,
-  name,
   variant=1,
   variantLabel,
   initial,
-  brief,
   assets = [],
   revision = 0,
   approvedRevision = revision,
   approved = false,
   extended = false,
-  canExport = !workspace,
+  canExport = false,
   aiCopy = false,
-  sampleKey = "wearit-brand-demo-v1",
   kind,
   packageAvailable = true,
 }: Props) {
@@ -86,7 +77,7 @@ export default function BrandEditor({
   const active = Math.min(index, design.cards.length - 1),
     card = design.cards[active],
     [w, h] = formats[design.format],
-    extra = extended || !workspace;
+    extra = extended;
   useEffect(() => () => { displayed.current?.destroy(); displayed.current = null; }, []);
   useEffect(() => {
     const root = host.current;
@@ -162,36 +153,28 @@ export default function BrandEditor({
     }
   }
   async function save(approve: boolean) {
-    if (workspace) {
-      const res = await fetch("/api/brands/workspace", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "design",
-          workspace,
-          id: campaign,
-          design,
-          revision: rev,
-          approved: approve,
-          ...(variant>1 ? {variant,label} : {}),
-        }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Unable to save.");
-      setRev(body.revision);
-      setExportRevision(body.revision);
-      // Reloads should reopen the saved revision, even if the merchant changed a card's photo.
-      const url = new URL(window.location.href);
-      if (url.searchParams.has("source")) {
-        url.searchParams.delete("source");
-        window.history.replaceState(null, "", url);
-      }
-    } else {
-      try {
-        sessionStorage.setItem(sampleKey, JSON.stringify(design));
-      } catch {
-        /* Preview remains usable when storage is disabled. */
-      }
+    const res = await fetch("/api/brands/workspace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "design",
+        workspace,
+        id: campaign,
+        design,
+        revision: rev,
+        approved: approve,
+        ...(variant>1 ? {variant,label} : {}),
+      }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Unable to save.");
+    setRev(body.revision);
+    setExportRevision(body.revision);
+    // Reloads should reopen the saved revision, even if the merchant changed a card's photo.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("source")) {
+      url.searchParams.delete("source");
+      window.history.replaceState(null, "", url);
     }
     setReady(approve);
     setNote(approve ? "Design approved for export." : "Draft saved.");
@@ -243,7 +226,6 @@ export default function BrandEditor({
     );
   }
   async function authorizeExport(format: "png" | "jpeg" | "zip") {
-    if (!workspace) return;
     const res = await fetch("/api/brands/workspace", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -264,96 +246,14 @@ export default function BrandEditor({
   }
   async function archive() {
     await authorizeExport("zip");
-    if (workspace && campaign) {
-      const { downloadCampaignPackage } = await import("@/lib/brands/download-campaign-package");
-      await downloadCampaignPackage(workspace, campaign);
-      trackGrowth("brand_campaign_exported", campaign + "-" + exportRevision + "-zip");
-      setNote("Campaign ZIP downloaded.");
-      return;
-    }
-    const { zipSync, strToU8 } = await import("fflate");
-    const folder = brief.platform.toLowerCase() + "/",
-      files: Record<string, Uint8Array> = {};
-    for (let n = 0; n < design.cards.length; n++)
-      files[folder + "card-" + (n + 1) + ".png"] = new Uint8Array(
-        await (await cardFile(design, n, workspace, "png")).arrayBuffer(),
-      );
-    for (const id of design.videoIds) {
-      const r = await fetch(assetUrl(workspace, id) + "&download=1");
-      if (!r.ok) throw new Error("A selected video is unavailable.");
-      files[folder + id + ".mp4"] = new Uint8Array(await r.arrayBuffer());
-    }
-    const sourceIds = new Set(
-      design.cards
-        .map((card) => card.photo)
-        .filter((id): id is string => Boolean(id)),
-    );
-    for (const id of sourceIds) {
-      const url = assetUrl(workspace, id);
-      const response = await fetch(workspace ? url + "&download=1" : url);
-      const mime = response.headers.get("content-type")?.split(";")[0];
-      const ext =
-        mime === "image/webp"
-          ? "webp"
-          : mime === "image/png"
-            ? "png"
-            : mime === "image/jpeg"
-              ? "jpg"
-              : null;
-      if (!response.ok || !ext)
-        throw new Error(
-          "A campaign photograph could not be downloaded. Review your selected sources.",
-        );
-      files["photographs/" + id + "." + ext] = new Uint8Array(
-        await response.arrayBuffer(),
-      );
-    }
-    files["captions.txt"] = strToU8(
-      design.cards
-        .map((card, i) =>
-          ["Card " + (i + 1), card.title, card.caption, card.offer, card.cta]
-            .filter(Boolean)
-            .join("\n"),
-        )
-        .join("\n\n"),
-    );
-    files["campaign-brief.json"] = strToU8(
-      JSON.stringify({ name, ...brief }, null, 2),
-    );
-    files["advertising-copy.txt"] = strToU8(
-      [
-        name,
-        design.copy,
-        ...design.cards.map((c) =>
-          [c.title, c.caption, c.offer, c.cta].filter(Boolean).join("\n"),
-        ),
-        "Creative hooks",
-        design.hooks,
-        "Video script",
-        design.script,
-        "Testing variations",
-        design.variations,
-        ...brief.experiments,
-      ].join("\n\n"),
-    );
-    download(
-      new Blob([new Uint8Array(zipSync(files, { level: 0 })).buffer], {
-        type: "application/zip",
-      }),
-      "wearbrief-campaign.zip",
-    );
-    if (campaign)
-      trackGrowth("brand_campaign_exported", campaign + "-" + rev + "-zip");
+    const { downloadCampaignPackage } = await import("@/lib/brands/download-campaign-package");
+    await downloadCampaignPackage(workspace, campaign);
+    trackGrowth("brand_campaign_exported", campaign + "-" + exportRevision + "-zip");
     setNote("Campaign ZIP downloaded.");
   }
-  const photos = workspace
-    ? assets.filter(
-        (a) => a.approved && ["product", "image", "design"].includes(a.kind),
-      )
-    : Object.keys(demoPhotos).map((id, i) => ({
-        id,
-        name: ["Street style", "Winter edit", "Party edit"][i],
-      }));
+  const photos = assets.filter(
+    (asset) => asset.approved && ["product", "image", "design"].includes(asset.kind),
+  );
   return (
     <section className="brand-editor">
       {variant>1 && <label>Variation name<input value={label} maxLength={80} onChange={e=>{setLabel(e.target.value);setReady(false);}} /></label>}

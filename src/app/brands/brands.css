@@ -590,6 +590,7 @@
   align-items: start;
 }
 .be-preview {
+  min-width: 0;
   padding: clamp(0.7rem, 2vw, 2rem);
   background: var(--mono-100);
   text-align: center;
@@ -677,9 +678,11 @@
   .brands-hero,
   .brand-gallery,
   .brand-steps,
-  .brand-prices,
-  .be-grid {
+  .brand-prices {
     grid-template-columns: 1fr;
+  }
+  .be-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .brand-hero-text {
     padding: 2.5rem 5%;

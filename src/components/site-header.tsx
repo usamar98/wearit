@@ -114,7 +114,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
   const links = publicHeader || business ? [pricingLink] : nav;
   const [expanded, setExpanded] = useState(false);
   function brandEntry(href: string): Pick<LinkProps, "prefetch" | "onNavigate"> {
-    if (href !== "/brands/dashboard") return { prefetch: false };
+    if (href.split("?")[0] !== "/brands/dashboard") return { prefetch: false };
     return {
       prefetch: false,
       onNavigate(event) {
@@ -133,7 +133,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      {business ? <div className="announcement"><Link href="/brands/demo">Explore the sample fashion campaign</Link><span className="announcement-divider" /><Link href="/brands/pricing">Business packages</Link></div> : <div className="announcement">
+      {business ? <div className="announcement"><Link href="/brands/fashion-campaign-generator">How to create a fashion campaign</Link><span className="announcement-divider" /><Link href="/brands/pricing">Business packages</Link></div> : <div className="announcement">
         {"announcementIcon" in campaign && campaign.announcementIcon === "snowflake" && (
           <Snowflake size={13} aria-hidden="true" />
         )}

@@ -27,7 +27,7 @@ import {
   type ModelProfile,
 } from "@/lib/brands/fal-contract";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
-import { workspaceHref } from "@/lib/brands/merchant-journey";
+import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import {
   ProductBatch,
@@ -342,6 +342,13 @@ export default function GenerationStudio({
         body: JSON.stringify(command),
       });
       updateJob({ ...review, ...changed });
+      if (!video && changed.approved && campaignId && outputCampaign === campaignId) {
+        try {
+          await saveWorkspace({ action: "selectCampaignPhoto", workspace: workspaceId, campaign: campaignId, asset: output });
+        } catch {
+          setError("Your photo was approved. Select it in the campaign workflow to use it as the campaign photo.");
+        }
+      }
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review could not be saved.");
@@ -707,7 +714,7 @@ export default function GenerationStudio({
                 >
                   {review?.review?.status === "open"
                     ? "Resolve issue and approve"
-                    : "Approve for publication"}
+                    : !video && campaignId ? "Approve and use as campaign photo" : "Approve for publication"}
                 </button>
               </>
             )}

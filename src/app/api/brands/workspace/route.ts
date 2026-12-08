@@ -18,6 +18,7 @@ import {
   defaultBrief,
   defaultKit,
   designSchema,
+  isCampaignPhoto,
   kitSchema,
   productSchema,
   type Kit,
@@ -37,6 +38,7 @@ const command = z.discriminatedUnion("action", [
     variant: z.number().int().min(1).max(12).optional(),
   }),
   z.object({ action: z.literal("campaignFromPhoto"), workspace: z.uuid(), asset: z.uuid() }),
+  z.object({ action: z.literal("selectCampaignPhoto"), workspace: z.uuid(), campaign: z.uuid(), asset: z.uuid() }),
   z.object({
     action: z.literal("create"),
     name: z.string().trim().min(1).max(100),
@@ -163,6 +165,30 @@ export async function POST(req: Request) {
     const { db, user, workspace, role } = await requireBrandWriter(input.workspace);
     const workspaceId = input.workspace;
     await limitBrandWrite(db, input.workspace, user.id);
+    if (input.action === "selectCampaignPhoto") {
+      const [campaignRow, assetRow] = await Promise.all([
+        db.from("brand_campaigns").select("brief,updated_at,product:brand_products(id,asset_id)")
+          .eq("workspace_id", workspaceId).eq("id", input.campaign).maybeSingle(),
+        db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
+          .eq("workspace_id", workspaceId).eq("id", input.asset).maybeSingle(),
+      ]);
+      if (campaignRow.error || assetRow.error) throw campaignRow.error || assetRow.error;
+      const campaign = campaignRow.data as unknown as {
+        brief: Record<string, unknown>; updated_at: string; product: {id: string; asset_id: string | null};
+      } | null;
+      if (!campaign?.product) throw new PlatformError(404, "Campaign unavailable.");
+      if (!assetRow.data || !isCampaignPhoto(assetRow.data, campaign.product, input.campaign))
+        throw new PlatformError(409, "Choose an approved photo of this campaign’s product.");
+      if (campaign.brief.sourceAssetId !== input.asset) {
+        const saved = await db.from("brand_campaigns").update({
+          brief: { ...campaign.brief, sourceAssetId: input.asset }, updated_at: new Date().toISOString(),
+        }).eq("workspace_id", workspaceId).eq("id", input.campaign)
+          .eq("updated_at", campaign.updated_at).select("id").maybeSingle();
+        if (saved.error) throw saved.error;
+        if (!saved.data) throw new PlatformError(409, "The campaign changed. Refresh it and choose the photo again.");
+      }
+      return Response.json({ id: input.campaign, source: input.asset });
+    }
     if (input.action === "campaignFromPhoto") {
       const original = await db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
         .eq("workspace_id", workspaceId).eq("id", input.asset).maybeSingle();

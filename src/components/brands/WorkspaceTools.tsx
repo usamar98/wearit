@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "./WorkspaceNavLink";
 import { useRouter } from "next/navigation";
 import { useWorkspaceRouter } from "./WorkspaceTransition";
+import { useHydrated } from "./useHydrated";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import { useRef, useState, type FormEvent } from "react";
 import {
@@ -45,6 +46,7 @@ type Props = {
   assetFilters?: { name: string; kind: string; approval: string };
   assetCount?: number;
   plannerHandoff?: Record<string,string>;
+  campaignProduct?: { campaign: string; product: Product };
 };
 export default function WorkspaceTools({
   workspace,
@@ -60,13 +62,15 @@ export default function WorkspaceTools({
   assetFilters = { name: "", kind: "", approval: "" },
   assetCount = assets.length,
   plannerHandoff,
+  campaignProduct,
 }: Props) {
   const [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
-    [product, setProduct] = useState<Product | null>(null),
+    [product, setProduct] = useState<Product | null>(campaignProduct?.product ?? null),
     [step, setStep] = useState(1);
   const router = useRouter();
   const navigation = useWorkspaceRouter();
+  const hydrated = useHydrated();
   const workspaceKey = useRef("");
   const productUpload = useRef<{file:File;id:string}|null>(null);
   async function submit(
@@ -149,7 +153,7 @@ export default function WorkspaceTools({
           Create a private product and campaign draft for free. Photography and
           video generation require credits and a separate confirmation.
         </p>
-        <button disabled={busy} className="brand-primary">
+        <button disabled={!hydrated || busy} className="brand-primary">
           {busy ? "Creating workspace…" : "Create workspace"}
         </button>
         {status}
@@ -470,6 +474,9 @@ export default function WorkspaceTools({
                 }
               }
               const productId=product?.id || crypto.randomUUID();
+              if (campaignProduct?.product.id === productId && !data.asset_id) {
+                throw new Error("Choose or upload an original photograph for this campaign.");
+              }
               await save({
                 action: "product",
                 workspace,
@@ -479,11 +486,13 @@ export default function WorkspaceTools({
               setProduct(null);
               setNote("Product saved.");
               productUpload.current=null;
+              if(campaignProduct?.product.id === productId)return workspaceHref("dashboard",workspace,{campaign:campaignProduct.campaign});
               if(plannerHandoff)return workspaceHref("campaigns/planner",workspace,{...plannerHandoff,product:productId});
             })
           }
         >
           <h2>{product ? "Edit product" : "Add a product"}</h2>
+          {campaignProduct && campaignProduct.product.id === product?.id && <p>Add the original photograph and save to return to your campaign.</p>}
           {plannerHandoff && <p>Save this product to return to the campaign planner with your selected research.</p>}
           <div className="brand-form-grid">
             {(
@@ -538,13 +547,13 @@ export default function WorkspaceTools({
                   ))}
               </select>
             </label>
-            {plannerHandoff && <><label>Upload an original photograph<input name="productPhoto" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+            {(plannerHandoff || campaignProduct) && <><label>Upload an original photograph<input name="productPhoto" type="file" accept="image/jpeg,image/png,image/webp"/></label>
               <label><input type="checkbox" name="permission" value="yes"/>I have commercial rights to use the uploaded photograph.</label></>}
           </div>
           <Link href={workspaceHref("assets", workspace)}>
             Upload a product photograph
           </Link>
-          <button disabled={busy} className="brand-primary">
+          <button disabled={!hydrated || busy} className="brand-primary">
             Save product
           </button>
         </form>

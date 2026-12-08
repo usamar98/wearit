@@ -42,12 +42,12 @@ async function checkStackedExamples(page: Page) {
     )).toBe(true);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const sample = sequence.getByRole("link", { name: "Open sample campaign", exact: true });
-  await expect(sample).toHaveAttribute("href", "/brands/demo");
-  await sample.scrollIntoViewIfNeeded();
-  await expect(sample).toBeInViewport();
-  await sample.click();
-  await expect(page).toHaveURL(url => url.pathname === "/brands/demo");
+  const create = sequence.getByRole("link", { name: "Create campaign", exact: true });
+  await expect(create).toHaveAttribute("href", "/brands/dashboard?new=1");
+  await create.scrollIntoViewIfNeeded();
+  await expect(create).toBeInViewport();
+  await create.click();
+  await expect(page).toHaveURL(url => (url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1") || (url.pathname === "/login" && url.searchParams.get("next") === "/brands/dashboard?new=1"));
 }
 
 test("native scrolling advances and reverses the pinned studio examples", async ({ page }, info) => {
@@ -99,10 +99,10 @@ test("native scrolling advances and reverses the pinned studio examples", async 
   await scrub(sequence, 0.99);
   await expect(sequence).toHaveAttribute("data-active-step", "outro");
   await expect.poll(async () => Math.abs(await titleGap() - closedGap)).toBeLessThan(8);
-  const sample = sequence.getByRole("link", { name: "Open sample campaign", exact: true });
-  await expect(sample).toBeInViewport();
-  await sample.click();
-  await expect(page).toHaveURL(url => url.pathname === "/brands/demo");
+  const create = sequence.getByRole("link", { name: "Create campaign", exact: true });
+  await expect(create).toBeInViewport();
+  await create.click();
+  await expect(page).toHaveURL(url => (url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1") || (url.pathname === "/login" && url.searchParams.get("next") === "/brands/dashboard?new=1"));
 });
 
 test("reduced motion lays out all four examples in normal reading order", async ({ page }) => {

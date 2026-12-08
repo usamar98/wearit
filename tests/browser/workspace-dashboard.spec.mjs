@@ -32,7 +32,8 @@ async function createStudio(page, fixture) {
   return (await created.json()).id;
 }
 
-test("the dashboard launches visual tools, starts plans and reopens a saved campaign", async ({ page, isMobile }, info) => {
+test("the dashboard guides creation and reopens the same campaign across its studio tools", async ({ page, isMobile }, info) => {
+  test.setTimeout(120000);
   const fixture = await startMerchantFixture();
   const paidRequests = [];
   page.on("request", request => {
@@ -52,8 +53,11 @@ test("the dashboard launches visual tools, starts plans and reopens a saved camp
       await expect(link.locator("img").first()).toBeVisible();
       await expect.poll(() => link.locator("img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
     }
-    const newCampaign = page.getByRole("link", { name: "Create a campaign", exact: true });
-    await expect(newCampaign).toHaveAttribute("href", "/brands/campaigns/planner?workspace=" + workspace);
+    const flow = page.getByRole("region", { name: "Campaign workflow" });
+    await expect(flow.getByRole("listitem")).toHaveCount(4);
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Upload a product");
+    const newCampaign = page.locator("main").getByRole("link", { name: "Create campaign", exact: true });
+    await expect(newCampaign).toHaveAttribute("href", "/brands/dashboard?workspace=" + workspace + "&new=1");
     await expect(page.getByRole("heading", { name: "Recent campaigns", exact: true })).toBeVisible();
     await captureLayout(page, info, "empty-dashboard");
     const originalViewport = page.viewportSize();
@@ -63,8 +67,8 @@ test("the dashboard launches visual tools, starts plans and reopens a saved camp
         { message: "The dashboard must fit at " + width + " CSS pixels" }).toBeLessThanOrEqual(1);
     }
     await newCampaign.click();
-    await expect(page).toHaveURL(href("campaigns/planner"));
-    await expect(page.getByRole("heading", { name: "Campaign Planner", exact: true, level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(href("dashboard") + "&new=1");
+    await expect(page.getByRole("heading", { name: "Upload your product", exact: true })).toBeVisible();
     await page.goBack();
     await expect(gallery).toBeVisible();
     if (isMobile) await firstTool.tap();
@@ -107,9 +111,26 @@ test("the dashboard launches visual tools, starts plans and reopens a saved camp
     await captureLayout(page, info, "campaign-desk");
     if (isMobile) await resume.tap();
     else await resume.press("Enter");
-    await expect(page).toHaveURL(url =>
-      url.pathname === "/brands/campaigns" && url.searchParams.get("workspace") === workspace && url.searchParams.get("campaign") === draft.rows[0].id);
+    const campaign = draft.rows[0].id;
+    await expect(page).toHaveURL(href("dashboard") + "&campaign=" + campaign);
+    await expect(flow).toContainText(draftName);
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Approve one photo");
+    await flow.getByRole("button", { name: "Approve this photo" }).click();
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Create your ads");
+    for (const [label, path] of [["Image ad", "image-ads"], ["Carousel", "carousel-ads"], ["Video", "video-ads"]]) {
+      await expect(flow.getByRole("link", { name: label, exact: true })).toHaveAttribute("href",
+        "/brands/studio/" + path + "?" + new URLSearchParams({ workspace, campaign, source: asset }));
+    }
+    await flow.getByRole("link", { name: "Open campaign", exact: true }).click();
     await expect(page.getByRole("region", { name: "Campaign Builder" }).getByRole("heading", { name: draftName })).toBeVisible();
+    await page.goto(href("dashboard") + "&new=1");
+    await page.getByRole("textbox", { name: "Product name", exact: true }).fill("New capsule jacket");
+    await page.getByLabel(/^Product photograph/).setInputFiles("public/home-studio/ivory-blazer-upload.webp");
+    await page.getByRole("checkbox", { name: /I verified the product name/ }).check();
+    await page.getByRole("button", { name: "Save product and continue" }).click();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && url.searchParams.has("campaign") && url.searchParams.get("campaign") !== campaign);
+    await expect(flow).toContainText("New capsule jacket campaign");
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Approve one photo");
     expect((await fixture.db.query("select count(*)::int as count from brand_jobs")).rows[0].count).toBe(0);
     expect(paidRequests).toEqual([]);
     expect(fixture.errors).toEqual([]);
@@ -147,6 +168,34 @@ test("tool search finds actions inside a folded workspace sidebar", async ({ pag
     await group.click();
     await expect(nav.getByRole("link", { name: "Photography", exact: true })).toBeVisible();
     expect((await fixture.db.query("select count(*)::int as count from brand_jobs")).rows[0].count).toBe(0);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("a campaign for an imported product can attach its first photograph and resume", async ({ page }) => {
+  const fixture = await startMerchantFixture();
+  try {
+    const workspace = await createStudio(page, fixture);
+    const { rows: [product] } = await fixture.db.query(
+      "insert into brand_products(workspace_id,name) values ($1,$2) returning id", [workspace, "Imported trench coat"]);
+    const { rows: [campaign] } = await fixture.db.query(
+      "insert into brand_campaigns(workspace_id, product_id, name, brief) values ($1,$2,$3,$4) returning id",
+      [workspace, product.id, "Trench launch", JSON.stringify(defaultBrief)]);
+    const dashboard = fixture.origin + "/brands/dashboard?" + new URLSearchParams({ workspace, campaign: campaign.id });
+    await page.goto(dashboard);
+    const flow = page.getByRole("region", { name: "Campaign workflow" });
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Upload a product");
+    await flow.getByRole("link", { name: "Add product photo" }).click();
+    await expect(page.getByRole("textbox", { name: "Product name", exact: true })).toHaveValue("Imported trench coat");
+    await page.getByLabel("Upload an original photograph").setInputFiles("public/home-studio/ivory-blazer-upload.webp");
+    await page.getByLabel("I have commercial rights to use the uploaded photograph.").check();
+    await page.getByRole("button", { name: "Save product", exact: true }).click();
+    await expect(page).toHaveURL(dashboard);
+    await expect(flow.locator('[aria-current="step"]')).toContainText("Approve one photo");
+    await expect(flow.getByRole("button", { name: "Approve this photo" })).toBeEnabled();
+    expect((await fixture.db.query("select count(*)::int as n from brand_products")).rows[0].n).toBe(1);
     expect(fixture.errors).toEqual([]);
   } finally {
     await fixture.close();

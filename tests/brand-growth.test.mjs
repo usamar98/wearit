@@ -12,7 +12,8 @@ import {
 } from "../src/lib/brands/marketing.ts";
 
 test("the public brand index contains only authored pages, working image files and valid related links", () => {
-  assert.equal(brandPublicPaths.length, 27);
+  assert.equal(brandPublicPaths.length, 26);
+  assert.ok(!brandPublicPaths.includes("/brands/demo"));
   assert.ok(brandPublicPaths.includes("/brands/tools/product-photo-cleanup"));
   assert.ok(brandPublicPaths.includes("/adradar"));
   assert.equal(new Set(brandPublicPaths).size, brandPublicPaths.length);
@@ -71,7 +72,7 @@ test("business attribution needs a consented session, deduplicates asynchronous 
     assert.equal(await finish(), false);
     assert.equal(
       await query(
-        "select wearit_growth_event($1,$2,'landing_visit',$3,'/brands/demo','Brands · Studio','campaign')",
+        "select wearit_growth_event($1,$2,'landing_visit',$3,'/brands','Brands · Studio','campaign')",
         [visitor, session, "a".repeat(64)],
       ),
       true,

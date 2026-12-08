@@ -72,6 +72,9 @@ test("a new merchant registers and opens an editable campaign from one garment p
       page.getByText("2 of 7 details saved · Boutique."),
     ).toBeVisible();
     await page.getByRole("link", { name: "Moss cardigan campaign" }).click();
+    await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?workspace=" + workspace + "&campaign=" + campaign);
+    await page.getByRole("region", { name: "Campaign workflow" })
+      .getByRole("link", { name: "Open campaign" }).click();
     await expect(page).toHaveURL(fixture.origin + "/brands/campaigns?workspace=" + workspace + "&campaign=" + campaign);
     const overview = page.getByRole("region", { name: "Campaign Builder" });
     await expect(overview.getByRole("heading", { name: "Moss cardigan campaign" })).toBeVisible();

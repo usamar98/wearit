@@ -127,7 +127,7 @@ function Transformations() {
             Compare the original photograph with a styled look or a finished ad.
             Choose a garment to see both frames.
           </p>
-          <StoryLink href="/brands/demo">Try the sample editor</StoryLink>
+          <StoryLink href="/brands/dashboard?new=1">Create campaign</StoryLink>
         </div>
         <fieldset className={styles.comparison}>
           <legend className={styles.visuallyHidden}>
@@ -350,17 +350,11 @@ export default function StudioStories() {
                 The campaign <i>edits.</i>
               </h2>
             </div>
-            <p className={styles.description}>
-              Open a sample campaign and make the artwork your own in the
-              editor.
-            </p>
           </div>
           <div className={styles.edits}>
             {samples.map((sample) => (
-              <Link
-                href={`/brands/demo?example=${sample.example}`}
+              <article
                 key={sample.example}
-                prefetch={false}
                 className={styles.edit}
               >
                 <div className={styles.editImage}>
@@ -378,9 +372,8 @@ export default function StudioStories() {
                 <p>{sample.format}</p>
                 <div>
                   <h3>{sample.title}</h3>
-                  <ArrowUpRight size={17} aria-hidden="true" />
                 </div>
-              </Link>
+              </article>
             ))}
           </div>
         </div>

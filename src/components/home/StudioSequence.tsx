@@ -172,7 +172,7 @@ export default function StudioSequence() {
           ))}
         </div>
         <div className={styles.actions} data-studio-actions="">
-          <Link className={styles.primary} prefetch={false} href="/brands/demo">Open sample campaign <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          <Link className={styles.primary} prefetch={false} href="/brands/dashboard?new=1">Create campaign <ArrowUpRight size={16} aria-hidden="true" /></Link>
           <Link className={styles.secondary} prefetch={false} href="/brands/studio/photography">Open Fashion Studio</Link>
         </div>
       </div>

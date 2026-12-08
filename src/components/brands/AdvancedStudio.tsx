@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useHydrated } from "./useHydrated";
 import Image from "next/image";
 import Link from "./WorkspaceNavLink";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
@@ -45,11 +46,9 @@ function usableVideo(asset: Asset, min: number) {
     (typeof seconds !== "number" || (seconds > 0 && seconds >= min && seconds <= 10));
 }
 
-const subscribeToHydration = () => () => {};
-
 function AdvancedStudioForm({ workspaceId, products, assets, tool, initialProductId, initialSourceId, campaignId, pricing, canEdit }: Props & { tool: AdvancedTool }) {
   // A product selection made before React attaches onChange would be lost.
-  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const hydrated = useHydrated();
   const key = tool.key;
   const campaign = key === "brand-model" ? undefined : campaignId;
   const studio = useAdvancedStudioJobs(workspaceId, key, campaign, pricing);

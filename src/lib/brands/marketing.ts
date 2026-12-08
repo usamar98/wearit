@@ -426,13 +426,6 @@ const core = [
       "Check current business offers, subscription pricing and which photography, video and campaign export tools are included for clothing brands.",
     image: "/editorial/off-duty.webp",
   },
-  {
-    path: "/brands/demo",
-    title: "Fashion campaign demonstration gallery",
-    description:
-      `Explore labeled demonstration assets and product-led campaign examples before starting a ${brand} brand workspace.`,
-    image: "/editorial/holiday-party.webp",
-  },
 ];
 export const brandPublicPages = [...core, ...brandResourcePages];
 export const brandPublicPaths = brandPublicPages.map((p) => p.path);

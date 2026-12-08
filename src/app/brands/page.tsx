@@ -16,8 +16,8 @@ const faqs = [
     "Yes. Use an approved photo in an image ad, a carousel or a five-second product video. An on-model photo can also become a ten-second talking ad with your script. Review the results and download approved assets together from Campaign Builder.",
   ],
   [
-    "Can I try the studio before opening a workspace?",
-    "Yes. Open the sample campaign, choose a template, edit the copy and export an image or carousel. The interactive demo uses preloaded WearBrief imagery.",
+    "How do I start a campaign?",
+    "Open Create campaign, upload your product and approve a photo. Use the same photo for an ad, carousel or video, then download your approved work from the campaign.",
   ],
   [
     "Where do the competitor advertisements come from?",
@@ -54,16 +54,13 @@ export default function Brands() {
             then download the approved campaign in one ZIP.
           </p>
           <div className="brand-toolbar">
-            <Link className="brand-primary" href="/brands/campaigns">
-              Create Your First Campaign <ArrowUpRight size={17} />
+            <Link className="brand-primary" href="/brands/dashboard?new=1">
+              Create campaign <ArrowUpRight size={17} />
             </Link>
             <Link className="brand-plain" href="/adradar">
               Explore Fashion Ads <ChevronRight size={16} />
             </Link>
           </div>
-          <Link className="brand-demo-link" href="/brands/demo">
-            Try the editor with a sample garment · No signup
-          </Link>
         </div>
         <div className="brand-hero-art">
           <Image
@@ -90,8 +87,8 @@ export default function Brands() {
             <p className="brand-kicker">The creative studio</p>
             <h2>See what you can make.</h2>
           </div>
-          <Link className="brand-plain" href="/brands/demo">
-            Open sample editor <ArrowUpRight size={16} />
+          <Link className="brand-plain" href="/brands/dashboard?new=1">
+            Create campaign <ArrowUpRight size={16} />
           </Link>
         </div>
         <div className="brand-gallery">

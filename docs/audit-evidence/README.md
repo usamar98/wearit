@@ -75,7 +75,6 @@ Use a built local Next.js app with paid providers disabled. The audit creates it
 ```powershell
 node scripts/audit-merchant-browser.mjs after http://127.0.0.1:3183
 node scripts/audit-public-inventory.mjs after http://127.0.0.1:3183
-node scripts/audit-merchant-browser.mjs after http://127.0.0.1:3183 --sample-only
 node scripts/audit-market-entry.mjs
 npx.cmd --yes --package=lighthouse@12.8.2 -- lighthouse http://127.0.0.1:3183/brands --quiet --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=test-results/merchant-lh-after-mobile.json "--chrome-flags=--headless --disable-gpu --disable-extensions"
 npx.cmd --yes --package=lighthouse@12.8.2 -- lighthouse http://127.0.0.1:3183/brands --quiet --preset=desktop --only-categories=performance,accessibility,seo,best-practices --output=json --output-path=test-results/merchant-lh-after-desktop.json "--chrome-flags=--headless --disable-gpu --disable-extensions"

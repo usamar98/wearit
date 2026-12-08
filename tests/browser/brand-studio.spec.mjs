@@ -366,6 +366,21 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
       await expect(page.getByRole("button", { name: "Approved", exact: true })).toBeVisible();
     }
     await approveDesign();
+    const original = (await fixture.db.query("select asset_id from brand_products where workspace_id=$1", [workspace])).rows[0].asset_id;
+    const selectPhoto = asset => page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "selectCampaignPhoto", workspace, campaign, asset },
+    });
+    const selection = await selectPhoto(original);
+    expect(selection.status(), await selection.text()).toBe(200);
+    expect((await selectPhoto(randomUUID())).status()).toBe(409);
+    const studio = path => fixture.origin + "/brands/studio/" + path + "?" + new URLSearchParams({ workspace, campaign });
+    await page.goto(studio("image-ads"));
+    await expect(page.getByRole("combobox", { name: "Photograph", exact: true })).toHaveValue(photo);
+    await page.goto(studio("carousel-ads"));
+    await expect(page.getByRole("combobox", { name: "Photograph", exact: true })).toHaveValue(original);
+    expect((await selectPhoto(photo)).ok()).toBe(true);
+    await page.goto(studio("video-ads"));
+    await expect(page.getByLabel("Approved starting image")).toHaveValue(photo);
     await page.goto(overview);
     const approvedPhoto = page.getByRole("listitem").filter({
       has: page.getByRole("img", { name: "Velvet evening dress photograph", exact: true }),
@@ -373,6 +388,8 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     await approvedPhoto.getByRole("link", { name: "Build carousel", exact: true }).click();
     await expect(page).toHaveURL(/\/brands\/studio\/carousel-ads\?/);
     expect(new URL(page.url()).searchParams.get("source")).toBe(photo);
+    const viewportWidth = page.viewportSize().width;
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewportWidth);
     await approveDesign();
     await page.goto(overview);
     await approvedPhoto.getByRole("link", { name: "Animate for 5 seconds", exact: true }).click();
@@ -387,9 +404,12 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     await expect(page.getByRole("link", { name: "Download MP4" })).toBeVisible();
     const film = await fixture.db.query("select payload->>'sourceId' as source, payload->>'campaignId' as campaign, payload->>'motionPrompt' as direction from brand_jobs where operation='product-video'");
     expect(film.rows).toEqual([{ source: photo, campaign, direction: "Let the velvet hem settle in place." }]);
-    await page.goto(overview);
+    await page.getByRole("link", { name: "Back to campaign workflow" }).click();
+    await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?" + new URLSearchParams({ workspace, campaign }));
+    const workflow = page.getByRole("region", { name: "Campaign workflow" });
+    await expect(workflow.locator('[aria-current="step"]')).toContainText("Download the campaign");
     const downloading = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download campaign ZIP" }).click();
+    await workflow.getByRole("button", { name: "Download campaign ZIP" }).click();
     const download = await downloading;
     const files = unzipSync(await readFile(await download.path()));
     const manifest = JSON.parse(strFromU8(files["asset-files.json"]));

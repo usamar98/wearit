@@ -101,8 +101,8 @@ export async function LoginForm({
           {!configured && (
             <p className={styles.notice} role="status">
               Account access is awaiting setup.{" "}
-              <Link href={business ? "/brands/demo" : "/discover"}>
-                {business ? "Open the sample campaign editor" : "Explore WearBrief as a guest"}
+              <Link href={business ? "/brands/fashion-campaign-generator" : "/discover"}>
+                {business ? "Read the fashion campaign guide" : "Explore WearBrief as a guest"}
               </Link>
             </p>
           )}

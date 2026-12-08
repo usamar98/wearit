@@ -2,7 +2,7 @@
 
 ## 1. What merchants can do
 
-Visit `/brands/demo` for a public, browser-only editor with real downloads. A signed-in merchant can create a private workspace, upload a commercial-use product or model photograph, upload a logo, import products by CSV, maintain a brand kit and draft a campaign. The research board converts a saved ad into an original brief for the merchant’s own garment. Paid operations show their credit cost and require confirmation.
+Choose **Create campaign** to open `/brands/dashboard`. Upload a product, approve a source photo, and reuse it for an image ad, carousel or video in the same campaign. The campaign package collects its approved work in one ZIP. A signed-in merchant can create a private workspace, upload a commercial-use product or model photograph, upload a logo, import products by CSV, maintain a brand kit and draft a campaign. The research board converts a saved ad into an original brief for the merchant’s own garment. Paid operations show their credit cost and require confirmation.
 
 The studio offers product photography, virtual try-on, five-second image-to-video, reusable model references and small Max photography batches. Merchants can choose a lighting and framing preset, select a generation model at its quoted price, then compare a result with the source before approving it. The editor selects a starting layout from 18 templates using the product and brief. Its comparison tool shows three layouts using the merchant’s photo and palette. All five export dimensions support typography, crop, logo placement, undo and draft revisions.
 
@@ -14,7 +14,7 @@ AdRadar supports saved references, research boards, comparisons, optional Gemini
 
 | Location | Responsibility |
 | --- | --- |
-| `src/app/brands`, `src/components/brands` | Landing, pricing, interactive demo, public resources, merchant dashboard and studio |
+| `src/app/brands`, `src/components/brands` | Landing, pricing, public resources, merchant dashboard and studio |
 | `src/app/api/brands/{workspace,assets,copy}` | Membership, private media, products, kit, briefs, revision checks, campaign approval and export |
 | `src/app/api/brands/{generate,radar,billing}` | Metered provider jobs, reconciliation, saved research and Stripe test checkout |
 | `src/lib/brands` | Validated merchant data, rendering, copy, provider adapters, pricing and ledger |

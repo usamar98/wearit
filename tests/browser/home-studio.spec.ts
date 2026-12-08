@@ -24,11 +24,11 @@ test("the hero platform strip displays its eleven brand marks in color", async (
 
 const heroName = "A fashion campaign from one photo.";
 const samples = [
-  ["Winter campaign ad", "/brands/demo?example=winter"],
-  ["Evening campaign ad", "/brands/demo?example=evening"],
+  ["Winter campaign ad", "/brands/dashboard?new=1"],
+  ["Evening campaign ad", "/brands/dashboard?new=1"],
   ["Cardigan try-on", "/try-on"],
   ["Five-second fashion film", "/brands/fashion-video-generator"],
-  ["Menswear campaign ad", "/brands/demo?example=street"],
+  ["Menswear campaign ad", "/brands/dashboard?new=1"],
 ] as const;
 
 test("the commercial hero opens both merchant workflows without requesting paid services on load", async ({ page }) => {
@@ -44,7 +44,7 @@ test("the commercial hero opens both merchant workflows without requesting paid 
     }
   });
   for (const [label, path] of [
-    ["Create Your Campaign", "/brands/campaigns"],
+    ["Create campaign", "/brands/dashboard?new=1"],
     ["Explore AdRadar", "/adradar"],
   ]) {
     await page.goto("/");
@@ -59,7 +59,7 @@ test("the commercial hero opens both merchant workflows without requesting paid 
     expect(paidRequests).toEqual([]);
     await action.click();
     await expect(page).toHaveURL((url) =>
-      url.pathname === path || (url.pathname === "/login" && url.searchParams.get("next") === path),
+      url.pathname + url.search === path || (url.pathname === "/login" && url.searchParams.get("next") === path),
     );
   }
 });
@@ -141,8 +141,8 @@ test("the keyboard opens a studio result, navigates its dialog and returns to th
   await expect(dialog).toBeVisible();
   const close = dialog.getByRole("button", { name: "Close sample" });
   await expect(close).toBeFocused();
-  const edit = dialog.getByRole("link", { name: "Edit the winter campaign" });
-  await expect(edit).toHaveAttribute("href", "/brands/demo?example=winter");
+  const edit = dialog.getByRole("link", { name: "Create campaign", exact: true });
+  await expect(edit).toHaveAttribute("href", "/brands/dashboard?new=1");
   await page.keyboard.press("Tab");
   await expect(edit).toBeFocused();
   await page.keyboard.press("Escape");
@@ -150,8 +150,7 @@ test("the keyboard opens a studio result, navigates its dialog and returns to th
   await expect(frame).toBeFocused();
   await frame.press("Enter");
   await edit.click();
-  await expect(page).toHaveURL(/\/brands\/demo\?example=winter$/);
-  await expect(page.getByLabel("Headline", { exact: true })).toHaveValue("The winter edition");
+  await expect(page).toHaveURL(url => (url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1") || (url.pathname === "/login" && url.searchParams.get("next") === "/brands/dashboard?new=1"));
 });
 
 test("with reduced motion the five-second clip loads only on playback in the dialog", async ({ page }) => {
@@ -211,14 +210,14 @@ test("reduced-motion walls stay still and the source opens its matching preview"
   await source.click();
   const dialog = page.getByRole("dialog", { name: "The winter edition" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("link", { name: "Edit the winter campaign" })).toHaveAttribute("href", "/brands/demo?example=winter");
+  await expect(dialog.getByRole("link", { name: "Create campaign", exact: true })).toHaveAttribute("href", "/brands/dashboard?new=1");
   await page.keyboard.press("Escape");
   await expect(source).toBeFocused();
 });
 
 test.describe("server-rendered studio", () => {
   test.use({ javaScriptEnabled: false, reducedMotion: "reduce" });
-  test("native comparison controls change the visible garment pair and gallery links open the named sample", async ({ page }) => {
+  test("native comparison controls change the visible garment pair and gallery links open the campaign workflow", async ({ page }) => {
     await page.goto("/");
     const gallery = page.getByRole("region", { name: "Before & after." });
     const knit = gallery.getByRole("radio", { name: "Knitwear" });
@@ -239,7 +238,7 @@ test.describe("server-rendered studio", () => {
       await expect(frames.getByRole("link", { name: sampleName, exact: true }).first()).toHaveAttribute("href", href);
     const winter = frames.getByRole("link", { name: "Winter campaign ad", exact: true }).first();
     await winter.click();
-    await expect(page).toHaveURL(/\/brands\/demo\?example=winter$/);
+    await expect(page).toHaveURL(url => (url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1") || (url.pathname === "/login" && url.searchParams.get("next") === "/brands/dashboard?new=1"));
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 });

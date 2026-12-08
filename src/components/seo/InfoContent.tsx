@@ -42,8 +42,7 @@ export function InfoContent({ path }: { path: string }) {
           fashion ads and short campaign videos. Inside the{" "}
           <Link href="/brands/fashion-campaign-generator">Campaign Builder</Link>,
           a brand can approve a photo once and use that same image across its
-          campaign. The <Link href="/brands/demo">sample editor</Link> lets visitors
-          try layouts with an example garment.
+          campaign, then download the approved work together.
         </p>
         <h2>How does Personal WearBrief help shoppers?</h2>
         <p>
