@@ -14,6 +14,7 @@ type Props = {
   canEdit: boolean;
   campaigns: DashboardCampaign[];
   activeCampaignId?: string;
+  workflowFirst: boolean;
   record: CampaignPackage | null;
   canExport: boolean;
   assets: Asset[];
@@ -50,7 +51,7 @@ async function WorkspaceHistory({ result }: { result: Props["jobs"] }) {
   </details>;
 }
 
-export default function WorkspaceOverview({ workspace, canEdit, campaigns, activeCampaignId, record, canExport, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
+export default function WorkspaceOverview({ workspace, canEdit, campaigns, activeCampaignId, workflowFirst, record, canExport, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
   const href = (path: string) => workspaceHref(path, workspace);
   const profile = [kit.name, kit.businessType, kit.website, kit.voice, kit.audience, kit.logo_id, kit.platforms.length];
   const filled = profile.filter(Boolean).length;
@@ -63,13 +64,7 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, activ
     ]),
   ];
 
-  return <div className={styles.overview}>
-    <CampaignWorkflow workspace={workspace} campaign={campaigns.find(item => item.id === activeCampaignId)}
-      record={record} canEdit={canEdit} canExport={canExport} setup={setup} />
-    {setup && <div id="first-product" className={styles.setup} tabIndex={-1}>{setup}
-      {products > 0 && <Link href={href("campaigns")}>Choose an existing product instead <ArrowRight size={14} aria-hidden="true" /></Link>}
-    </div>}
-    <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} />
+  const recentCampaigns = (
       <section className={styles.campaigns} id="campaign-desk" tabIndex={-1} aria-label="Recent campaigns">
         <SectionHead title="Recent campaigns" action="View all" href={href("campaigns")} />
         {campaigns.length ? <ul className={styles.campaignList}>
@@ -96,7 +91,17 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, activ
           </div>
         </div>}
       </section>
+  );
 
+  return <div className={styles.overview}>
+    {!workflowFirst && recentCampaigns}
+    <CampaignWorkflow workspace={workspace} campaign={campaigns.find(item => item.id === activeCampaignId)}
+      record={record} canEdit={canEdit} canExport={canExport} setup={setup} />
+    {setup && <div id="first-product" className={styles.setup} tabIndex={-1}>{setup}
+      {products > 0 && <Link href={href("campaigns")}>Choose an existing product instead <ArrowRight size={14} aria-hidden="true" /></Link>}
+    </div>}
+    {workflowFirst && recentCampaigns}
+    <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} />
     <section className={styles.research} aria-labelledby="research-tools">
       <h2 id="research-tools">Research &amp; planning</h2>
       <div className={styles.toolRow}>{planningTools.map(({ path, name, detail, icon: Icon }) => (

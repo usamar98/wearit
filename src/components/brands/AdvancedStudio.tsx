@@ -7,7 +7,7 @@ import Link from "./WorkspaceNavLink";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
 import { workspaceHref } from "@/lib/brands/merchant-journey";
 import { ratios, reframeRatios } from "@/lib/brands/fal-contract";
-import { advancedTool, advancedTools, type AdvancedTool } from "@/lib/brands/advanced-tools";
+import { advancedTool, advancedTools, supportsVideoTool, type AdvancedTool } from "@/lib/brands/advanced-tools";
 import { getProfile } from "./GenerationStudioExtras";
 import { useAdvancedStudioJobs, type StudioPricing } from "./useAdvancedStudioJobs";
 import { AdScript, ModelTraits, MotionReferenceUpload, OutfitProducts, type StudioProduct } from "./AdvancedStudioFields";
@@ -40,12 +40,6 @@ const guide = {
 };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 5 });
 
-function usableVideo(asset: Asset, min: number) {
-  const seconds = asset.metadata?.durationSeconds;
-  return asset.approved && asset.kind === "video" && asset.mime === "video/mp4" &&
-    (typeof seconds !== "number" || (seconds > 0 && seconds >= min && seconds <= 10));
-}
-
 function AdvancedStudioForm({ workspaceId, products, assets, tool, initialProductId, initialSourceId, campaignId, pricing, canEdit }: Props & { tool: AdvancedTool }) {
   // A product selection made before React attaches onChange would be lost.
   const hydrated = useHydrated();
@@ -65,14 +59,14 @@ function AdvancedStudioForm({ workspaceId, products, assets, tool, initialProduc
   const [script, setScript] = useState("");
   const product = availableProducts.find(item => item.id === productId);
   const stills = product ? allAssets.filter(asset => isCampaignPhoto(asset, product, campaign)) : [];
-  const clips = allAssets.filter(asset => usableVideo(asset, 0) && asset.metadata?.productId === productId &&
+  const clips = allAssets.filter(asset => supportsVideoTool(asset) && asset.metadata?.productId === productId &&
     (!campaign || !asset.metadata.campaignId || asset.metadata.campaignId === campaign));
   const choices = key === "video-upscale" ? clips : stills;
   const preferredPhoto = (key === "talking-ad" || key === "motion-transfer") &&
     choices.find(item => item.kind === "image");
   const selectedSource = source ? choices.find(item => item.id === source) : preferredPhoto || choices[0];
   const needsSource = key !== "outfit" && key !== "brand-model";
-  const motionChoices = allAssets.filter(asset => usableVideo(asset, 3));
+  const motionChoices = allAssets.filter(asset => supportsVideoTool(asset, 3));
   const models = allAssets.filter(asset => asset.approved && (asset.kind === "model" ||
     (asset.kind === "image" && asset.metadata?.syntheticModel === true && getProfile(asset))));
   const quote = studio.history.quotes.find(q => q.key === key);

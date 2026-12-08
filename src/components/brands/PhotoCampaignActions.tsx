@@ -4,14 +4,16 @@ import Link from "./WorkspaceNavLink";
 import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useState } from "react";
 import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
+import { advancedTools } from "@/lib/brands/advanced-tools";
 
 const outputs = [
   ["studio/image-ads", "Create image ad"],
   ["studio/carousel-ads", "Build carousel"],
   ["studio/video-ads", "Create a fashion video ad"],
   ["studio/talking-ads", "Create a talking ad"],
-  ["studio/media-tools", "Reframe photo"],
 ] as const;
+
+const photoTools = advancedTools.filter(tool => tool.path === "studio/media-tools" && tool.key !== "video-upscale");
 
 export function PhotoCampaignActions({ workspace, photo, campaign }: {
   workspace: string; photo: string; campaign?: string;
@@ -20,14 +22,18 @@ export function PhotoCampaignActions({ workspace, photo, campaign }: {
   const [opening, setOpening] = useState("");
   const [error, setError] = useState("");
 
-  async function open(studio: string) {
+  function href(studio: string, campaignId: string, tool?: string) {
+    return workspaceHref(studio, workspace, { campaign: campaignId, source: photo, ...(tool && { tool }) });
+  }
+
+  async function open(studio: string, tool?: string) {
     if (opening) return;
     const navigate = router.afterSave();
-    setOpening(studio);
+    setOpening(tool ?? studio);
     setError("");
     try {
       const draft = await saveWorkspace({ action: "campaignFromPhoto", workspace, asset: photo });
-      navigate(workspaceHref(studio, workspace, { campaign: draft.id, source: photo }));
+      navigate(href(studio, draft.id, tool));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The campaign could not be opened.");
     } finally {
@@ -35,18 +41,25 @@ export function PhotoCampaignActions({ workspace, photo, campaign }: {
     }
   }
 
+  function action(studio: string, label: string, tool?: string) {
+    const key = tool ?? studio;
+    if (campaign) return <Link key={key} prefetch={false} className="brand-plain" href={href(studio, campaign, tool)}>{label}</Link>;
+    return <button key={key} type="button" disabled={Boolean(opening)} onClick={() => open(studio, tool)}>
+      {opening === key ? "Preparing campaign…" : label}
+    </button>;
+  }
+
   return (
     <div>
       <div className="brand-toolbar" aria-label="Use approved photo">
-        {outputs.map(([studio, label]) => campaign ? (
-          <Link key={studio} prefetch={false} className="brand-plain"
-            href={workspaceHref(studio, workspace, { campaign, source: photo })}>{label}</Link>
-        ) : (
-          <button key={studio} type="button" disabled={Boolean(opening)} onClick={() => open(studio)}>
-            {opening === studio ? "Preparing campaign…" : label}
-          </button>
-        ))}
+        {outputs.map(([studio, label]) => action(studio, label))}
       </div>
+      <details>
+        <summary>Photo tools</summary>
+        <div className="brand-toolbar">
+          {photoTools.map(({ path, label, key }) => action(path, label, key))}
+        </div>
+      </details>
       {error && <p role="alert">{error}</p>}
     </div>
   );

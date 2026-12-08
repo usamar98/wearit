@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useHydrated } from "./useHydrated";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
+import { supportsVideoTool } from "@/lib/brands/advanced-tools";
+import { workspaceSectionHref } from "@/lib/brands/workspace-sections";
 import { useRef, useState, type FormEvent } from "react";
 import {
   businessTypes,
@@ -35,6 +37,7 @@ import {
 type Props = {
   workspace: string;
   view: string;
+  canEdit: boolean;
   kit: Kit;
   products: Product[];
   assets: Asset[];
@@ -51,6 +54,7 @@ type Props = {
 export default function WorkspaceTools({
   workspace,
   view,
+  canEdit,
   kit,
   products,
   assets,
@@ -385,12 +389,18 @@ export default function WorkspaceTools({
                     Download
                   </a>
                 )}
-                {a.approved && (a.kind === "product" || (a.kind === "image" && typeof a.metadata?.productId === "string")) && (
+                {canEdit && a.approved && (a.kind === "product" || (a.kind === "image" && typeof a.metadata?.productId === "string")) && (
                   <PhotoCampaignActions workspace={workspace} photo={a.id}
                     campaign={typeof a.metadata?.campaignId === "string" ? a.metadata.campaignId : undefined} />
                 )}
                 {a.approved && (a.kind === "model" || (a.metadata?.syntheticModel === true && Boolean(a.metadata?.modelProfile))) &&
                   <Link href={workspaceHref("studio/photography", workspace, { model: a.id })}>Use in photography</Link>}
+                {canEdit && supportsVideoTool(a) && typeof a.metadata?.productId === "string" && (
+                  <Link href={workspaceSectionHref("studio/media-tools", workspace, {
+                    campaign: typeof a.metadata.campaignId === "string" ? a.metadata.campaignId : undefined,
+                    source: a.id, sourceKind: "video", product: a.metadata.productId,
+                  }, "video-upscale")}>Upscale video</Link>
+                )}
                 {!a.approved && (
                   <button
                     disabled={busy}
@@ -626,7 +636,7 @@ export default function WorkspaceTools({
     direction,
     experiments,
   };
-  if (!products.length)
+  if (!products.length && canEdit)
     return (
       <BrandQuickStart
         workspace={workspace}
@@ -639,7 +649,7 @@ export default function WorkspaceTools({
     );
   return (
     <>
-      <form
+      {canEdit && <form
         className="brand-form"
         onSubmit={(e) => {
           if (step < 3) {
@@ -810,10 +820,11 @@ export default function WorkspaceTools({
           </button>
         </div>
         {status}
-      </form>
-      {campaigns.length > 0 && (
+      </form>}
+      {(campaigns.length > 0 || !canEdit) && (
         <div className="brand-form">
           <h2>Saved campaigns</h2>
+          {!campaigns.length && <p>Your team’s campaigns will appear here.</p>}
           {campaigns.map((c) => (
             <p key={c.id}>
               <Link

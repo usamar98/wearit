@@ -1,3 +1,5 @@
+import type { Asset } from "./content";
+
 export const advancedTools = [
   { key: "talking-ad", path: "studio/talking-ads", label: "Talking ad", action: "Generate talking ad" },
   { key: "brand-model", path: "studio/brand-models", label: "Brand model", action: "Generate brand model" },
@@ -10,6 +12,12 @@ export const advancedTools = [
 ] as const;
 
 export type AdvancedTool = (typeof advancedTools)[number];
+
+export function supportsVideoTool(asset: Asset, minSeconds = 0) {
+  const seconds = asset.metadata?.durationSeconds;
+  return asset.approved && asset.kind === "video" && asset.mime === "video/mp4" &&
+    (typeof seconds !== "number" || (seconds > 0 && seconds >= minSeconds && seconds <= 10));
+}
 
 export function advancedTool(value?: string): AdvancedTool {
   const key = value === "upscale" ? "video-upscale" : value;

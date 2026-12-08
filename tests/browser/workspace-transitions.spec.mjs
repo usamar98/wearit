@@ -87,26 +87,26 @@ test("the editor's campaign button shows the destination while its route is in f
 
 test("sidebar navigation highlights the destination and the latest click wins on a slow route", async ({ page, isMobile }) => {
   const fixture = await startMerchantFixture();
-  const first = await holdRoute(page, "/brands/settings");
+  const first = await holdRoute(page, "/brands/studio/photography");
   const second = await holdRoute(page, "/brands/products");
   try {
     const { workspace } = await openImageEditor(page, fixture);
     let nav = await openTools(page, isMobile);
-    const settings = nav.getByRole("link", { name: "Settings", exact: true });
-    if (isMobile) await settings.tap();
-    else await settings.click();
-    await expect(page.getByRole("status", { name: "Opening Settings", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings", exact: true })).toBeVisible();
+    const photography = nav.getByRole("link", { name: "Photography", exact: true });
+    if (isMobile) await photography.tap();
+    else await photography.click();
+    await expect(page.getByRole("status", { name: "Opening Photography", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Photography", exact: true })).toBeVisible();
     nav = await openTools(page, isMobile);
-    await expect(nav.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(photography).toHaveAttribute("aria-current", "page");
     await expect.poll(first.reads).toBeGreaterThan(0);
 
-    const products = nav.getByRole("link", { name: "Products", exact: true });
+    const products = nav.getByRole("link", { name: "Library", exact: true });
     if (isMobile) await products.tap();
     else await products.click();
     await expect(page.getByRole("status", { name: "Opening Products", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "Products", exact: true })).toBeVisible();
-    await expect(page.getByRole("status", { name: "Opening Settings", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("status", { name: "Opening Photography", exact: true })).toHaveCount(0);
     await expect.poll(second.reads).toBeGreaterThan(0);
 
     second.release();
@@ -115,7 +115,7 @@ test("sidebar navigation highlights the destination and the latest click wins on
     await expect(page).toHaveURL(fixture.origin + "/brands/products?workspace=" + workspace);
     await expect(page.getByRole("status", { name: /^Opening / })).toHaveCount(0);
     nav = await openTools(page, isMobile);
-    await expect(nav.getByRole("link", { name: "Products", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
     expect(fixture.errors).toEqual([]);
   } finally {
     first.release();
@@ -135,8 +135,7 @@ test("the campaign overview button can switch back to the campaign list on the s
     await expect(page).toHaveURL(url => url.pathname === "/brands/campaigns" && url.searchParams.get("campaign") === campaign);
     await expect(page.getByRole("heading", { name: "Ribbed wool campaign" })).toBeVisible();
     listGate = await holdRoute(page, "/brands/campaigns");
-    const nav = await openTools(page, isMobile);
-    const list = nav.getByRole("link", { name: "Campaign Builder", exact: true });
+    const list = page.getByRole("link", { name: "All campaigns", exact: true });
     if (isMobile) await list.tap();
     else await list.click();
     await expect(page.getByRole("status", { name: "Opening Campaign Builder" })).toBeVisible();

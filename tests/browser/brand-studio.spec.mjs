@@ -301,7 +301,7 @@ test("a photo handoff that finishes late respects a newer sidebar selection", as
     await page.getByRole("button", { name: "Create image ad", exact: true }).click();
     await expect(page.getByRole("button", { name: "Preparing campaign…" })).toBeDisabled();
     if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
-    await page.getByRole("navigation", { name: "Business workspace" }).getByRole("link", { name: "Settings", exact: true }).click();
+    await page.getByRole("complementary", { name: "Studio tools" }).getByRole("link", { name: "Workspace settings", exact: true }).click();
     const pending = page.getByRole("status", { name: "Opening Settings" });
     await expect(pending).toBeVisible();
     finishSave.resolve();
@@ -315,6 +315,27 @@ test("a photo handoff that finishes late respects a newer sidebar selection", as
   } finally {
     finishSave.resolve();
     finishSettings.resolve();
+    await fixture.close();
+  }
+});
+
+test("the asset library opens a photo tool with the approved garment already selected", async ({ page }) => {
+  const fixture = await startMerchantFixture();
+  try {
+    const workspace = await merchant(page, fixture);
+    const { rows: [product] } = await fixture.db.query("select id,asset_id from brand_products where workspace_id=$1", [workspace]);
+    await page.goto(fixture.origin + "/brands/assets?workspace=" + workspace);
+    await page.getByText("Photo tools", { exact: true }).click();
+    await page.getByRole("button", { name: "Remove background", exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/studio/media-tools"
+      && url.searchParams.get("tool") === "background-remove" && url.searchParams.get("source") === product.asset_id
+      && url.searchParams.get("workspace") === workspace && Boolean(url.searchParams.get("campaign")));
+    await expect(page.getByLabel("Approved starting photo")).toHaveValue(product.asset_id);
+    const campaign = new URL(page.url()).searchParams.get("campaign");
+    expect((await fixture.db.query("select product_id from brand_campaigns where id=$1", [campaign])).rows[0].product_id).toBe(product.id);
+    expect((await fixture.db.query("select count(*)::int n from brand_jobs")).rows[0].n).toBe(0);
+    expect(fixture.errors).toEqual([]);
+  } finally {
     await fixture.close();
   }
 });

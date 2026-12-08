@@ -35,8 +35,9 @@ import { profileSchema } from "@/lib/brands/fal-contract";
 import AdRadar from "./AdRadar";
 import DemandRadar from "./DemandRadar";
 import CampaignPlanner from "./CampaignPlanner";
-import { History, Plus } from "lucide-react";
+import { History } from "lucide-react";
 import { workspacePage } from "@/lib/brands/workspace-pages";
+import { workspaceSectionFor, workspaceSectionHref, type WorkspaceNavContext } from "@/lib/brands/workspace-sections";
 import WorkspaceNavigation from "./WorkspaceNavigation";
 import { WorkspacePanel } from "./WorkspaceTransition";
 import WorkspaceOverview from "./WorkspaceOverview";
@@ -156,6 +157,7 @@ export default async function BrandWorkspace({
           <WorkspaceTools
             workspace=""
             view="create"
+            canEdit
             kit={defaultKit}
             products={[]}
             assets={[]}
@@ -173,6 +175,17 @@ export default async function BrandWorkspace({
   const membership = memberships.find((m) => m.workspace_id === id);
   if (!membership) notFound();
   const pageInfo = workspacePage(view);
+  const section = workspaceSectionFor(view);
+  const title = pageInfo?.title || "Advertisement details";
+  const accountPage = view === "billing" || view === "settings";
+  const breadcrumb = accountPage ? "Workspace settings" : section?.label === title ? "Brand Studio" : section?.label;
+  const validId = (key: string) => z.uuid().safeParse(get(key)).data;
+  const context: WorkspaceNavContext = {
+    campaign: validId("campaign"),
+    product: validId("product"),
+    source: validId("source"),
+    sourceKind: view === "studio/media-tools" && ["upscale", "video-upscale"].includes(get("tool")) ? "video" : "photo",
+  };
   const content = workspaceContent({ db, view, membership, memberships, user, get, assetFilters, libraryParams });
   // Only the ordinary overview can stream. Verify query-specific resources before sending headers.
   const stream = view === "dashboard" && !get("campaign") && !get("source");
@@ -180,22 +193,31 @@ export default async function BrandWorkspace({
     <section className={styles.shell}>
       <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
       <div className={styles.frame}>
-        <WorkspaceNavigation workspace={id} name={membership.brand_workspaces.name} view={view} key={id + "/" + view} />
+        <WorkspaceNavigation workspace={id} name={membership.brand_workspaces.name} view={view}
+          canCreate={membership.role !== "viewer"} context={context} key={id + "/" + view} />
         <WorkspacePanel className={"brand-work " + styles.content}>
           <header className={styles.pageHeader} id="workspace-content" tabIndex={-1}>
             <div>
-              <p className={styles.breadcrumb}>{membership.brand_workspaces.name}<span aria-hidden="true">/</span>{view === "dashboard" ? "Brand Studio" : pageInfo?.section || "Discover"}</p>
-              <h1>{pageInfo?.title || "Advertisement details"}</h1>
+              <p className={styles.breadcrumb}>{membership.brand_workspaces.name}<span aria-hidden="true">/</span>{breadcrumb}</p>
+              <h1>{title}</h1>
             </div>
-            {view === "dashboard" && <div className={styles.headerActions}>
+            {view === "dashboard" &&
               <a className={styles.recentShortcut} href="#campaign-desk" aria-label="Jump to recent campaigns" title="Recent campaigns">
                 <History size={16} aria-hidden="true" /><span>Recent campaigns</span>
               </a>
-              {membership.role !== "viewer" && <Link className="brand-primary" href={"/brands/dashboard?" + new URLSearchParams({ workspace: id, new: "1" })}>
-                <Plus size={16} aria-hidden="true" />Create campaign
-              </Link>}
-            </div>}
+            }
           </header>
+          {section && <nav className={styles.sectionNav} aria-label={section.label + " tools"}>
+            {section.pages.map(([path, label]) => {
+              const active = path === view || (path === "intelligence/ads" && view.startsWith("intelligence/ads/"));
+              return <Link key={path} href={workspaceSectionHref(path, id, context)}
+                aria-current={active ? "page" : undefined}>{label}</Link>;
+            })}
+          </nav>}
+          {accountPage && <nav className={styles.sectionNav} aria-label="Workspace account">
+            <Link href={workspaceSectionHref("settings", id)} aria-current={view === "settings" ? "page" : undefined}>Settings</Link>
+            <Link href={workspaceSectionHref("billing", id)} aria-current={view === "billing" ? "page" : undefined}>Billing</Link>
+          </nav>}
           {view === "dashboard" ? <div>
             {stream ? <Suspense fallback={<p className={styles.activityLoading} role="status">Loading workspace activity…</p>}>{content}</Suspense> : await content}
           </div> : await content}
@@ -242,7 +264,8 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
   if (activeTool && requestedTool && activeTool.key !== requestedTool) notFound();
   if (modelId && (view !== "studio/photography" || !z.uuid().safeParse(modelId).success)) notFound();
   const overview = view === "campaigns" && !!selectedId;
-  if (sourceId && (!selectedId || !inStudio || !z.uuid().safeParse(sourceId).success)) notFound();
+  const standaloneVideoUpscale = activeTool?.key === "video-upscale" && Boolean(requestedProduct);
+  if (sourceId && ((!selectedId && !standaloneVideoUpscale) || !inStudio || !z.uuid().safeParse(sourceId).success)) notFound();
   if (selectedId && !z.uuid().safeParse(selectedId).success) notFound();
   const dashboard = view === "dashboard";
   const startingCampaign = dashboard && get("new") === "1" && !selectedId && role !== "viewer";
@@ -273,7 +296,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     const earlier = await db.from("brand_campaigns").select(fields).eq("workspace_id", id).eq("id", selectedId).maybeSingle();
     if (earlier.error) throw new Error("The campaign could not be loaded.");
     if (!earlier.data) notFound();
-    return { ...rows, data: [earlier.data, ...(rows.data || [])] };
+    return { ...rows, data: [...(rows.data || []), earlier.data] };
   }
   const campaignRows = readCampaigns();
 
@@ -469,6 +492,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     ) : (
       <WorkspaceTools
         key={editingCampaignProduct ? selectedId : view}
+        canEdit={role !== "viewer"}
         campaignProduct={editingCampaignProduct && product ? { campaign: selectedId, product } : undefined}
         workspace={id}
         view={view}
@@ -517,6 +541,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     <>
           {view === "dashboard" && wallet && (
             <WorkspaceOverview workspace={id} canEdit={canEdit} campaigns={campaigns} activeCampaignId={startingCampaign ? undefined : campaign?.id}
+              workflowFirst={startingCampaign || Boolean(selectedId) || campaigns.length === 0}
               record={campaignPackage} canExport={extended && canEdit} assets={assets} jobs={readHistory()}
               references={s.data || []} wallet={wallet} kit={kit} products={p.count ?? 0} saved={s.count ?? 0} setup={setup} />
           )}
@@ -544,7 +569,6 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
               platform={get("platform") === "tiktok" ? "tiktok" : "meta"}
             />
           )}
-          {campaignListView && canEdit && <div className="brand-toolbar"><Link className="brand-primary" href={href("campaigns/planner")}>Create full campaign</Link></div>}
           {[
             "products",
             "assets",
@@ -552,10 +576,11 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
             "campaigns",
             "settings",
           ].includes(view) && !overview && tools}
-          {overview && campaign && product && (
+          {overview && campaign && product && <>
+            <div className="brand-toolbar"><Link href={href("campaigns")}>All campaigns</Link></div>
             <CampaignOverview workspace={id} campaign={campaign} product={product} record={campaignPackage}
               canEdit={canEdit} canExport={extended && canEdit} />
-          )}
+          </>}
           {listCount != null && (listCount > pageSize || page > 1) && (
             <nav aria-label="Library pages" className="brand-toolbar">
               {page > 1 && (
