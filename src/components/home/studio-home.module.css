@@ -313,7 +313,7 @@
   .menu {
     display: block;
   }
-  .menu summary {
+  .menu > summary {
     list-style: none;
     width: 44px;
     height: 44px;
@@ -325,7 +325,7 @@
     color: var(--mono-0);
     padding: 8px 18px;
   }
-  .menu nav a {
+  .menu nav > a {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -333,7 +333,7 @@
     min-height: 45px;
     font-size: 15px;
   }
-  .menu nav a:last-child { border-bottom: 0; }
+  .menu nav > a:last-child { border-bottom: 0; }
 }
 @media (max-width: 760px) {
   .personal :global(.editorial-hero) {

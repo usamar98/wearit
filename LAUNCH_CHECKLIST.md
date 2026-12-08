@@ -1,5 +1,26 @@
 # WearBrief production launch checklist
 
+## Upgrading an existing installation to V3
+
+If the project already has the campaign packages migration (`20261207230330`), apply any missing files below once, in this order. If the database is new or older, apply all pending files from the [migrations directory](supabase/migrations/) in filename order.
+
+1. [Daily visitor report](supabase/migrations/20261208075259_daily_visitor_report.sql)
+2. [Fashion Demand Radar](supabase/migrations/20261208140100_brand_demand_radar.sql)
+3. [Campaign Planner](supabase/migrations/20261208193000_campaign_planner.sql)
+4. [Campaign design variations](supabase/migrations/20261208201500_campaign_design_variants.sql)
+5. [Transparent PNG campaign assets](supabase/migrations/20261208220000_brand_cutout_png.sql)
+
+V3 introduces four server-side settings. These defaults keep new paid operations paused while the dashboard, standard planner and browser tools are available.
+
+```dotenv
+ENABLE_BRAND_DEMAND=false
+DATAFORSEO_DEMAND_BUDGET_USD=0
+DATAFORSEO_DEMAND_PRICING_VERIFIED_AT=
+ENABLE_BRAND_IMAGE_UTILITIES=false
+```
+
+Set the values for **Production** in the Vercel project's environment variables and redeploy. The blank pricing date can stay unset. To enable live Demand Radar, use the existing DataForSEO credentials, set an approved cumulative USD cap, record the actual pricing review time in UTC, and turn on the feature with provider spending unpaused. The pricing review is valid for 30 days. Private AI cutouts and upscaling reuse the existing fal key, generation switch, verified balance and budgets. [Environment template](.env.example) · [Vercel environment settings](https://vercel.com/docs/environment-variables/managing-environment-variables)
+
 ## V3 research and Campaign Planner
 
 - [ ] Apply the V3 migrations listed in the [implementation report](IMPLEMENTATION_REPORT.md) to staging in filename order. Check owner, editor, viewer and cross-workspace access. Historical campaigns must still open without a plan.

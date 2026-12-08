@@ -63,24 +63,21 @@ test("business pricing counts down beside each price and switches offers at the 
   await expect(subscription.getByRole("link", { name: "Choose yearly" })).toHaveAttribute("href", /plan=yearly/);
 });
 
-test("merchant can discover Brands from home, compare pricing, register and retain campaign intent", async ({
+test("merchant can explore the sample from home, compare pricing, register and retain campaign intent", async ({
   page,
 }, info) => {
   await page.goto("/");
   if (info.project.name === "mobile")
     await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
-  await page
-    .getByRole("banner")
-    .getByRole("link", { name: "For Brands", exact: true })
-    .click();
-  await expect(
-    page.getByRole("heading", {
-      name: "Your product. Your brand. An entire campaign.",
-    }),
-  ).toBeVisible();
-  await page
-    .getByRole("link", { name: "Pricing details", exact: true })
-    .click();
+  const nav = page.getByRole("banner").getByRole("navigation", {
+    name: info.project.name === "mobile" ? "More navigation" : "Main navigation",
+  });
+  await nav.locator("summary").filter({ hasText: "Solutions" }).click();
+  await nav.getByRole("link", { name: "Sample campaign", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "The sample campaign studio." })).toBeVisible();
+  if (info.project.name === "mobile")
+    await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
+  await nav.getByRole("link", { name: "Pricing", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Lifetime access", exact: true }),
   ).toBeVisible();

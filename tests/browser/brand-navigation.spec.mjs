@@ -8,38 +8,30 @@ function gate() {
 }
 
 test("For Brands responds immediately and streams the verified workspace before activity arrives", async ({ page, isMobile }) => {
-  const guestRoute = gate();
   const workspaceRoute = gate();
   const activity = gate();
   const fixture = await startMerchantFixture({
     onDataRead: table => table === "brand_jobs" ? activity.wait : undefined,
   });
   const banner = page.getByRole("banner");
-  async function selectBrands(destination) {
+  async function selectBrands() {
     if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
-    const link = banner.getByRole("navigation", { name: isMobile ? "More navigation" : "Main navigation" })
-      .getByRole("link", { name: "For Brands", exact: true });
-    await expect(link).toHaveAttribute("href", destination);
+    const nav = banner.getByRole("navigation", { name: isMobile ? "More navigation" : "Main navigation" });
+    const toggle = nav.locator("summary").filter({ hasText: "Solutions" });
+    if (isMobile) await toggle.tap();
+    else await toggle.press("Enter");
+    const link = nav.getByRole("link", { name: "For Brands", exact: true });
+    await expect(link).toHaveAttribute("href", "/brands/dashboard");
     if (isMobile) await link.tap();
     else await link.press("Enter");
   }
   try {
-    await page.route(url => ["/brands", "/brands/dashboard"].includes(url.pathname), async route => {
+    await page.route(url => url.pathname === "/brands/dashboard", async route => {
       if (route.request().headers().rsc === "1") {
-        await (new URL(route.request().url()).pathname === "/brands" ? guestRoute.wait : workspaceRoute.wait);
+        await workspaceRoute.wait;
       }
       await route.continue();
     });
-    const status = page.waitForResponse(response => response.url() === fixture.origin + "/api/auth/status");
-    await page.goto(fixture.origin);
-    await status;
-    await selectBrands("/brands");
-    await expect(page.getByText("Opening WearBrief for Brands…", { exact: true })).toBeVisible();
-    guestRoute.release();
-    await expect(page.getByRole("heading", { name: /Your product\. Your brand\./ })).toBeVisible();
-    await page.goBack();
-    await expect(page).toHaveURL(fixture.origin + "/");
-
     const session = await page.request.post(fixture.origin + "/auth/login", {
       form: { email: fixture.email, password: fixture.password, next: "/" }, maxRedirects: 0,
     });
@@ -49,7 +41,7 @@ test("For Brands responds immediately and streams the verified workspace before 
     });
     expect(created.ok()).toBe(true);
     await page.goto(fixture.origin + "/account");
-    await selectBrands("/brands/dashboard");
+    await selectBrands();
     await expect(page.getByText("Opening brand workspace…", { exact: true })).toBeVisible();
     workspaceRoute.release();
     await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
@@ -64,7 +56,6 @@ test("For Brands responds immediately and streams the verified workspace before 
     await expect(page).toHaveURL(fixture.origin + "/account");
     expect(fixture.errors).toEqual([]);
   } finally {
-    guestRoute.release();
     workspaceRoute.release();
     activity.release();
     await fixture.close();
@@ -78,14 +69,14 @@ test("For Brands follows the visitor’s current session across login and revoca
   const signup = banner.getByRole("link", { name: "Sign up", exact: true });
   const marketingHeading = page.getByRole("heading", { name: /Your product\. Your brand\./ });
 
-  async function followBrands(destination) {
+  async function followBrands() {
     const mobile = info.project.name === "mobile";
     if (mobile) await banner.getByLabel("Open menu", { exact: true }).click();
     const nav = banner.getByRole("navigation", { name: mobile ? "More navigation" : "Main navigation" });
+    await nav.locator("summary").filter({ hasText: "Solutions" }).click();
     const link = nav.getByRole("link", { name: "For Brands", exact: true });
-    await expect(link).toHaveAttribute("href", destination);
+    await expect(link).toHaveAttribute("href", "/brands/dashboard");
     await link.click();
-    await expect(page).toHaveURL(fixture.origin + destination);
   }
 
   async function expectStatus(signedIn) {
@@ -97,26 +88,28 @@ test("For Brands follows the visitor’s current session across login and revoca
   }
 
   try {
-    await test.step("a guest opens the public brand page", async () => {
+    await test.step("a guest is asked to sign in to the requested workspace", async () => {
       await page.goto(fixture.origin);
       await expectStatus(false);
       await expect(login).toBeVisible();
       await expect(signup).toBeVisible();
-      await followBrands("/brands");
-      await expect(marketingHeading).toBeVisible();
+      await followBrands();
+      await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === "/brands/dashboard");
+      await expect(page.locator('input[name="next"]')).toHaveValue("/brands/dashboard");
     });
 
     await test.step("a signed-in visitor goes straight to their workspace", async () => {
-      await page.goto(fixture.origin + "/login?next=%2F");
       await page.getByLabel("Email address").fill(fixture.email);
       await page.getByLabel("Password", { exact: true }).fill(fixture.password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(page).toHaveURL(fixture.origin + "/");
+      await expect(page).toHaveURL(fixture.origin + "/brands/dashboard");
       await expectStatus(true);
+      await page.goto(fixture.origin);
       await expect(banner.locator('a[href="/account"]')).toBeVisible();
       await expect(login).toHaveCount(0);
       await expect(signup).toHaveCount(0);
-      await followBrands("/brands/dashboard");
+      await followBrands();
+      await expect(page).toHaveURL(fixture.origin + "/brands/dashboard");
       await page.getByLabel("Brand or studio name").fill("Navigation Studio");
       await page.getByRole("button", { name: "Create workspace", exact: true }).click();
       const overview = page.getByRole("heading", { name: "Overview", exact: true });

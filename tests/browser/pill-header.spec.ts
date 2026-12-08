@@ -49,12 +49,14 @@ test("the navigation pill stays usable while scrolling public and inner pages", 
       const bounds = await menu.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
-      await menu.getByRole("link", { name: "For Brands", exact: true }).click();
-    } else {
-      await header.getByRole("navigation", { name: "Main navigation" })
-        .getByRole("link", { name: "For Brands", exact: true }).click();
     }
-    await expect(page).toHaveURL(url => url.pathname === "/brands");
+    const nav = header.getByRole("navigation", { name: mobile ? "More navigation" : "Main navigation" });
+    await nav.locator("summary").filter({ hasText: "Solutions" }).click();
+    await expect(nav.getByRole("link", { name: "For Brands", exact: true })).toHaveAttribute("href", "/brands/dashboard");
+    const sample = nav.getByRole("link", { name: "Sample campaign", exact: true });
+    await expect(sample).toBeInViewport();
+    await sample.click();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/demo");
   }
 });
 

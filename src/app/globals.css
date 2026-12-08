@@ -277,9 +277,7 @@ small {
 .desktop-nav a {
   padding-block: 0.6rem;
 }
-.mobile-for-brands { display:none; }
 .desktop-nav a:hover,
-.mobile-for-brands:hover,
 .desktop-nav a[aria-current] {
   color: var(--accent);
   text-decoration: underline;
@@ -927,7 +925,6 @@ body:has(.studio-footer) { padding-bottom: 0; }
     min-width: 44px;
     min-height: 44px;
   }
-  .header-actions .mobile-for-brands { display: inline-flex; align-items:center; min-height:44px; font-size:.82rem; font-weight:700; white-space: nowrap; }
   .mobile-menu {
     display: grid;
     background: var(--paper);

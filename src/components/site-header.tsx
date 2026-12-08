@@ -18,7 +18,8 @@ import { useEffect, useState, useTransition } from "react";
 import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
-import { publicNavigation } from "@/lib/public-navigation";
+import { pricingLink, solutions } from "@/lib/public-navigation";
+import { SolutionsMenu } from "./home/SolutionsMenu";
 import { workspaceDestination } from "@/lib/brands/workspace-pages";
 import { brand } from "@/lib/site";
 import navStyles from "./home/public-navigation.module.css";
@@ -28,8 +29,7 @@ const nav = [
   { href: "/try-on", label: "Virtual Try-On" },
   { href: "/builder", label: "Find an Outfit" },
   { href: "/stylist", label: "AI Stylist" },
-  { href: "/brands", label: "For Brands" },
-  { href: "/brands/pricing", label: "Pricing" },
+  pricingLink,
 ];
 const mobile = [
   { href: "/discover", label: "Discover", icon: Compass },
@@ -110,15 +110,13 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
   const signedIn = useSignedIn(path);
   const brandsHref = signedIn ? "/brands/dashboard" : "/brands";
   const business = path === "/brands" || path.startsWith("/brands/");
-  const publicHeader = path === "/" || path === "/login" || path === "/signup" || publicNavigation.some(link => link.href === path);
-  const links = (publicHeader || business ? publicNavigation : nav).map(link =>
-    link.href === "/brands" ? { ...link, href: brandsHref } : link
-  );
+  const publicHeader = ["/", "/login", "/signup", "/brands", pricingLink.href].includes(path) || solutions.some(link => link.href === path);
+  const links = publicHeader || business ? [pricingLink] : nav;
   const [expanded, setExpanded] = useState(false);
   function brandEntry(href: string): Pick<LinkProps, "prefetch" | "onNavigate"> {
-    if (href !== "/brands" && href !== "/brands/dashboard") return { prefetch: false };
+    if (href !== "/brands/dashboard") return { prefetch: false };
     return {
-      prefetch: href === "/brands" && signedIn === false,
+      prefetch: false,
       onNavigate(event) {
         event.preventDefault();
         startOpening(() => router.push(href));
@@ -126,7 +124,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
     };
   }
   const progress = opening && <div role="status" className={navStyles.opening}>
-    {signedIn ? "Opening brand workspace…" : "Opening WearBrief for Brands…"}
+    Opening brand workspace…
   </div>;
   if (publicHeader)
     return <><HomeHeader key={path} mark={<Wordmark />} path={path} links={links} signedIn={signedIn === true} brandEntry={brandEntry} />{progress}</>;
@@ -151,6 +149,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
         <div className="pill-row">
           <Wordmark />
           <nav className="desktop-nav" aria-label="Main navigation">
+            <SolutionsMenu path={path} brandEntry={brandEntry} />
             {links.map((n) => (
               <Link
                 {...brandEntry(n.href)}
@@ -163,7 +162,6 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
             ))}
           </nav>
           <div className="header-actions">
-            {!business && !expanded && <Link className="mobile-for-brands" href={brandsHref} {...brandEntry(brandsHref)}>For Brands</Link>}
             <Link
               prefetch={false}
               href={business ? "/brands/intelligence/saved" : "/saved"}
@@ -194,6 +192,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
             className="pill-menu mobile-menu"
             aria-label="More navigation"
           >
+            <SolutionsMenu path={path} brandEntry={brandEntry} onFollow={() => setExpanded(false)} />
             {[
               ...links,
               ...(business ? [{href:"/brands/dashboard",label:"Workspace"}] : [

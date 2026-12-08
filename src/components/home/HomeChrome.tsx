@@ -9,6 +9,7 @@ import { brand } from "@/lib/site";
 import { safeNext } from "@/lib/platform/auth-navigation";
 import styles from "./studio-home.module.css";
 import navStyles from "./public-navigation.module.css";
+import { SolutionsMenu } from "./SolutionsMenu";
 
 function AccountLinks({ path, next }: { path: string; next?: string }) {
   const query = next ? "?next=" + encodeURIComponent(next) : "";
@@ -50,6 +51,7 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
         <div className={`pill-row ${styles.mastInner}`}>
           {mark}
           <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
+            <SolutionsMenu path={path} brandEntry={brandEntry} />
             {links.map((link) => (
               <Link key={link.href} href={link.href} {...brandEntry(link.href)} aria-current={path === link.href ? "page" : undefined}>
                 {link.label}
@@ -79,6 +81,7 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
                 {open ? <X size={22} /> : <Menu size={22} />}
               </summary>
               <nav aria-label="More navigation" className="pill-menu">
+                <SolutionsMenu path={path} brandEntry={brandEntry} onFollow={close} />
                 {links.map((link) => (
                   <Link
                     href={link.href}
