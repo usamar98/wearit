@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link, { type LinkProps } from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Bookmark,
   Camera,
@@ -14,12 +14,13 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
 import { publicNavigation } from "@/lib/public-navigation";
 import { brand } from "@/lib/site";
+import navStyles from "./home/public-navigation.module.css";
 
 const nav = [
   { href: "/discover", label: "Discover" },
@@ -27,7 +28,7 @@ const nav = [
   { href: "/builder", label: "Find an Outfit" },
   { href: "/stylist", label: "AI Stylist" },
   { href: "/brands", label: "For Brands" },
-  { href: "/pricing", label: "Pricing" },
+  { href: "/brands/pricing", label: "Pricing" },
 ];
 const mobile = [
   { href: "/discover", label: "Discover", icon: Compass },
@@ -43,7 +44,7 @@ const businessMobile = [
 ];
 
 function useSignedIn(path: string) {
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => {
     let pending: AbortController | undefined;
     async function refresh() {
@@ -57,9 +58,9 @@ function useSignedIn(path: string) {
           signal: request.signal,
         });
         const status = response.ok ? await response.json() : null;
-        if (!request.signal.aborted) setSignedIn(status?.signedIn === true);
+        if (!request.signal.aborted) setSignedIn(typeof status?.signedIn === "boolean" ? status.signedIn : null);
       } catch {
-        if (!request.signal.aborted) setSignedIn(false);
+        if (!request.signal.aborted) setSignedIn(null);
       }
     }
     function onShow(event: PageTransitionEvent) {
@@ -101,6 +102,8 @@ export function SiteHeader({
   demo: boolean;
 }) {
   const path = usePathname();
+  const router = useRouter();
+  const [opening, startOpening] = useTransition();
   const signedIn = useSignedIn(path);
   const brandsHref = signedIn ? "/brands/dashboard" : "/brands";
   const business = path === "/brands" || path.startsWith("/brands/");
@@ -109,8 +112,21 @@ export function SiteHeader({
     link.href === "/brands" ? { ...link, href: brandsHref } : link
   );
   const [expanded, setExpanded] = useState(false);
+  function brandEntry(href: string): Pick<LinkProps, "prefetch" | "onNavigate"> {
+    if (href !== "/brands" && href !== "/brands/dashboard") return { prefetch: false };
+    return {
+      prefetch: href === "/brands" && signedIn === false,
+      onNavigate(event) {
+        event.preventDefault();
+        startOpening(() => router.push(href));
+      },
+    };
+  }
+  const progress = opening && <div role="status" className={navStyles.opening}>
+    {signedIn ? "Opening brand workspace…" : "Opening WearBrief for Brands…"}
+  </div>;
   if (publicHeader)
-    return <HomeHeader key={path} mark={<Wordmark />} path={path} links={links} signedIn={signedIn} />;
+    return <><HomeHeader key={path} mark={<Wordmark />} path={path} links={links} signedIn={signedIn === true} brandEntry={brandEntry} />{progress}</>;
   return (
     <>
       <a className="skip-link" href="#main">
@@ -134,7 +150,7 @@ export function SiteHeader({
           <nav className="desktop-nav" aria-label="Main navigation">
             {links.map((n) => (
               <Link
-                prefetch={false}
+                {...brandEntry(n.href)}
                 key={n.href}
                 href={n.href}
                 aria-current={path === n.href ? "page" : undefined}
@@ -144,7 +160,7 @@ export function SiteHeader({
             ))}
           </nav>
           <div className="header-actions">
-            {!business && !expanded && <Link className="mobile-for-brands" href={brandsHref} prefetch={false}>For Brands</Link>}
+            {!business && !expanded && <Link className="mobile-for-brands" href={brandsHref} {...brandEntry(brandsHref)}>For Brands</Link>}
             <Link
               prefetch={false}
               href={business ? "/brands/intelligence/saved" : "/saved"}
@@ -154,7 +170,7 @@ export function SiteHeader({
             >
               <Bookmark size={19} />
             </Link>
-            <Link prefetch={false} href={business ? "/brands/dashboard" : "/account"} className="account-link" aria-label={business ? "Workspace" : "Account"}>
+            <Link {...brandEntry(business ? "/brands/dashboard" : "/account")} href={business ? "/brands/dashboard" : "/account"} className="account-link" aria-label={business ? "Workspace" : "Account"}>
               <UserRound size={16} />
               <span>{business ? "Workspace" : "Account"}</span>
             </Link>
@@ -184,7 +200,7 @@ export function SiteHeader({
               ]),
             ].map((n) => (
               <Link
-                prefetch={false}
+                {...brandEntry(n.href)}
                 href={n.href}
                 key={n.label}
                 onClick={() => setExpanded(false)}
@@ -198,7 +214,7 @@ export function SiteHeader({
       <nav className="bottom-nav" aria-label="Mobile navigation">
         {(business ? businessMobile : mobile).map(({ href, label, icon: Icon }) => (
           <Link
-            prefetch={false}
+            {...brandEntry(href === "/brands" ? brandsHref : href)}
             href={href === "/brands" ? brandsHref : href}
             aria-current={path === href ? "page" : undefined}
             key={href}
@@ -208,6 +224,7 @@ export function SiteHeader({
           </Link>
         ))}
       </nav>
+      {progress}
     </>
   );
 }
@@ -271,7 +288,7 @@ export function SiteFooter() {
             <Link prefetch={false} href="/contact">
               Contact
             </Link>
-            <Link prefetch={false} href="/pricing">
+            <Link prefetch={false} href="/brands/pricing">
               Pricing
             </Link>
             <Link prefetch={false} href="/account">

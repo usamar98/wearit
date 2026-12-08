@@ -1,6 +1,7 @@
 import { BrandPageSchema } from "@/components/brands/BrandPageSchema";
 import Link from "next/link";
 import Image from "next/image";
+import { Suspense } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import { BusinessPricing } from "@/components/brands/BusinessPricing";
 import { brandMetadata, brandResourcePages } from "@/lib/brands/marketing";
@@ -233,7 +234,9 @@ export default function Brands() {
           </div>
           <Link href="/brands/pricing">Pricing details</Link>
         </div>
-        <BusinessPricing />
+        <Suspense fallback={<p>Loading current studio offers…</p>}>
+          <BusinessPricing />
+        </Suspense>
       </section>
       <section className="brand-wrap brand-section">
         <h2>Campaign guides and free tools.</h2>

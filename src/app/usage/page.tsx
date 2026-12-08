@@ -83,8 +83,8 @@ export default async function Usage() {
         ) : (
           <p>Your first search or fitting will appear here.</p>
         )}
-        <Link href="/pricing" className="button secondary">
-          View plans
+        <Link href="/billing" className="button secondary">
+          Manage personal billing
         </Link>
       </section>
     </AccountShell>

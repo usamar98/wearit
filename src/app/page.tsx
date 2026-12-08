@@ -19,7 +19,6 @@ import { EditorialHero } from "@/components/editorial-hero";
 import { ExampleSlider } from "@/components/example-slider";
 import { UpcomingOccasions } from "@/components/home/UpcomingOccasions";
 import { OutfitQuestions } from "@/components/home/OutfitQuestions";
-import { plans } from "@/lib/platform/plans";
 import { getCampaign } from "@/lib/platform/campaign";
 import { campaigns } from "@/lib/campaigns";
 import { brand } from "@/lib/site";
@@ -33,7 +32,6 @@ export const revalidate = 60;
 export default async function Home() {
   const campaign = campaigns[await getCampaign()];
   const { calendar, looks } = homepageOccasions();
-  const basic = plans.find((p) => p.id === "basic")!;
   return (
     <div className={styles.home}>
       <Structured path="/" />
@@ -59,7 +57,7 @@ export default async function Home() {
           </details>
           <details className={styles.resources}>
             <summary>
-              Fitting room, shopping guides &amp; personal plans{" "}
+              Fitting room &amp; shopping guides{" "}
               <Plus size={18} aria-hidden="true" />
             </summary>
             <div className={styles.resourcesContent}>
@@ -137,64 +135,16 @@ export default async function Home() {
               <section className="membership-banner">
                 <div>
                   <p className="eyebrow">Membership</p>
-                  <h2>Your own fitting room.</h2>
+                  <h2>Your fitting credits.</h2>
                   <p>
-                    Start with three free searches. Basic includes {basic.tryon}{" "}
-                    try-ons and {basic.search} searches per month.
+                    Each virtual try-on uses one fitting credit. Your account
+                    shows your balance and recent activity.
                   </p>
                 </div>
-                <Link className="button light-button" href="/pricing">
-                  Compare plans
+                <Link className="button light-button" href="/usage">
+                  View my credits
                 </Link>
               </section>
-              <div className="membership-compare">
-                <table>
-                  <caption>Compare the starting options</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Included</th>
-                      {plans.slice(0, 3).map((p) => (
-                        <th key={p.id} scope="col">
-                          {p.name}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <th scope="row">Price</th>
-                      {plans.slice(0, 3).map((p) => (
-                        <td key={p.id}>
-                          ${p.price}
-                          {p.term === "month"
-                            ? " / month"
-                            : p.term === "one-time"
-                              ? " once"
-                              : ""}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th scope="row">Shopping searches</th>
-                      {plans.slice(0, 3).map((p) => (
-                        <td key={p.id}>
-                          {p.search}
-                          {p.term === "month" ? " / month" : ""}
-                        </td>
-                      ))}
-                    </tr>
-                    <tr>
-                      <th scope="row">Virtual try-ons</th>
-                      {plans.slice(0, 3).map((p) => (
-                        <td key={p.id}>
-                          {p.tryon}
-                          {p.term === "month" ? " / month" : ""}
-                        </td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
             </div>
           </details>
           <details className={styles.resources}>

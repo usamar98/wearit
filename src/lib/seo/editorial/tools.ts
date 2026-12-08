@@ -33,7 +33,7 @@ export const tools = [
       },
       {
         q: "When does it use a credit?",
-        a: "Preparing the photos is free. Submitting a private generation requires an account, permission to process both photos and one available try-on credit. Basic starts at $9 per month.",
+        a: "Preparing the photos is free. Generating a private fitting requires an account, permission to process both photos and one try-on credit. Your account shows your remaining credits.",
       },
     ],
     related: [
@@ -169,7 +169,7 @@ export const tools = [
     faqs: [
       {
         q: "Does WearBrief sell the garments?",
-        a: "Clothing purchases take place with the linked retailers. WearBrief sells its own memberships, Style Pass and configured credits.",
+        a: "Clothing purchases take place with the linked retailers. You can manage WearBrief memberships and fitting credits in your personal billing account.",
       },
       {
         q: "Does comparing prices use credits?",

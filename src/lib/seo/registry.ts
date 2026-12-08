@@ -69,17 +69,10 @@ export const keyPages = {
     description,
     image: "winter-edit",
   },
-  "/pricing": {
-    title: "WearBrief pricing for virtual try-on and shopping",
-    description:
-      "Compare the free shopping allowance, $9 monthly Basic membership, one-time Style Pass and annual plan. See how search and fitting credits renew.",
-    image: "fitting-after",
-  },
 } as const;
 export const dates = {
   "/personal": "2026-12-07",
   "/": "2026-12-08",
-  "/pricing": "2026-12-06",
   "/about": "2026-12-08",
   "/methodology": "2026-12-06",
   "/contact": "2026-12-06",

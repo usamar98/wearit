@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
 import { z } from "zod";
 import { adminDb, PlatformError, requireUser } from "@/lib/platform/server";
@@ -49,6 +50,11 @@ export function privateBrandRoute(path: string) {
   );
 }
 type Query = Record<string, string | string[] | undefined>;
+type Membership = {
+  workspace_id: string;
+  role: string;
+  brand_workspaces: { name: string };
+};
 export default async function BrandWorkspace({
   path,
   query,
@@ -109,11 +115,7 @@ export default async function BrandWorkspace({
       .order("workspace_id");
   if (members.error)
     throw new Error("Workspace membership is temporarily unavailable.");
-  const memberships = (members.data || []) as unknown as {
-    workspace_id: string;
-    role: string;
-    brand_workspaces: { name: string };
-  }[];
+  const memberships = (members.data || []) as unknown as Membership[];
   const requested = get("workspace"),
     id = requested || memberships[0]?.workspace_id;
   if (requested && !memberships.some((m) => m.workspace_id === requested))
@@ -135,11 +137,77 @@ export default async function BrandWorkspace({
     );
   const membership = memberships.find((m) => m.workspace_id === id);
   if (!membership) notFound();
-  const workspace = membership.brand_workspaces,
-    role = membership.role;
-  const checkout = brandCheckoutAvailability(user.id);
   const href = (p: string, more: Record<string, string> = {}) =>
     "/brands/" + p + "?" + new URLSearchParams({ workspace: id, ...more });
+  const title = menu.find(([p]) => p === view)?.[1] || "Advertisement details";
+  const streamOverview = view === "dashboard" && !get("campaign") && !get("source");
+  const content = renderWorkspaceContent({ db, user, membership, memberships, view, get, href });
+  return (
+    <section className="brand-wrap">
+      <div className="brand-ws">
+        <aside>
+          <Link href="/brands" className="brand-signature">
+            WearBrief <i>for Brands</i>
+          </Link>
+          <p>{membership.brand_workspaces.name}</p>
+          <nav aria-label="Business workspace">
+            {menu.map(([p, l]) => (
+              <Link
+                key={p}
+                href={href(p)}
+                aria-current={p === view ? "page" : undefined}
+              >
+                {l}
+              </Link>
+            ))}
+          </nav>
+          <Link className="brand-plain" href="/account">
+            Personal account
+          </Link>
+        </aside>
+        <div className="brand-work">
+          <header>
+            <p className="brand-kicker">{membership.brand_workspaces.name}</p>
+            <h1>{title}</h1>
+          </header>
+          {view === "dashboard" && (
+            <div className="brand-toolbar">
+              <Link className="brand-primary" href={href("campaigns")}>
+                Create a campaign
+              </Link>
+              <Link href={href("studio/image-ads")}>Create an image ad</Link>
+              <Link href={href("studio/photography")}>
+                Create product photography
+              </Link>
+              <Link href={href("intelligence/ads")}>
+                Research competitor ads
+              </Link>
+            </div>
+          )}
+          {streamOverview ? (
+            <Suspense fallback={<p role="status">Loading workspace activity…</p>}>
+              {content}
+            </Suspense>
+          ) : await content}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+async function renderWorkspaceContent({
+  db, user, membership, memberships, view, get, href,
+}: {
+  db: ReturnType<typeof adminDb>;
+  user: Awaited<ReturnType<typeof requireUser>>;
+  membership: Membership;
+  memberships: Membership[];
+  view: string;
+  get: (key: string) => string;
+  href: (path: string, more?: Record<string, string>) => string;
+}) {
+  const { workspace_id: id, role, brand_workspaces: workspace } = membership;
+  const checkout = brandCheckoutAvailability(user.id);
   const pageSize = 36;
   const page = Math.min(
     10000,
@@ -274,7 +342,6 @@ export default async function BrandWorkspace({
     kind === "carousel" ? carouselDesign(baseDesign, product) : baseDesign,
     sourceId,
   ) : null;
-  const title = menu.find(([p]) => p === view)?.[1] || "Advertisement details";
   const tools =
     view === "campaigns" && reference && !extended ? (
       <div className="brand-form">
@@ -341,310 +408,270 @@ export default async function BrandWorkspace({
       />
     ) : null;
   return (
-    <section className="brand-wrap">
-      <div className="brand-ws">
-        <aside>
-          <Link href="/brands" className="brand-signature">
-            WearBrief <i>for Brands</i>
-          </Link>
-          <p>{workspace.name}</p>
-          <nav aria-label="Business workspace">
-            {menu.map(([p, l]) => (
-              <Link
-                key={p}
-                href={href(p)}
-                aria-current={p === view ? "page" : undefined}
-              >
-                {l}
-              </Link>
-            ))}
-          </nav>
-          <Link className="brand-plain" href="/account">
-            Personal account
-          </Link>
-        </aside>
-        <div className="brand-work">
-          <header>
-            <p className="brand-kicker">{workspace.name}</p>
-            <h1>{title}</h1>
-          </header>
-          {view === "dashboard" ? (
-            <>
-              {setup}
-              <div className="brand-toolbar">
-                <Link className="brand-primary" href={href("campaigns")}>
-                  Create a campaign
-                </Link>
-                <Link href={href("studio/image-ads")}>Create an image ad</Link>
-                <Link href={href("studio/photography")}>
-                  Create product photography
-                </Link>
-                <Link href={href("intelligence/ads")}>
-                  Research competitor ads
-                </Link>
+    <>
+      {view === "dashboard" ? (
+        <>
+          {setup}
+          <div className="brand-stats">
+            {[
+              ...(wallet.complimentary ? [["Complimentary", "Admin testing"]] : [
+                [wallet.generation, "Generation credits"],
+                [wallet.research, "Research credits"],
+              ]),
+              [p.count, "Products"],
+              [s.count, "Saved ads"],
+            ].map(([n, l]) => (
+              <div key={l}>
+                <strong>{n}</strong>
+                <span>{l}</span>
               </div>
-              <div className="brand-stats">
-                {[
-                  ...(wallet.complimentary ? [["Complimentary", "Admin testing"]] : [
-                    [wallet.generation, "Generation credits"],
-                    [wallet.research, "Research credits"],
-                  ]),
-                  [p.count, "Products"],
-                  [s.count, "Saved ads"],
-                ].map(([n, l]) => (
-                  <div key={l}>
-                    <strong>{n}</strong>
-                    <span>{l}</span>
-                  </div>
+            ))}
+          </div>
+          <section className="brand-form">
+            <h2>Brand profile</h2>
+            <p>
+              {profileCount} of {profileFields.length} details saved
+              {kit.businessType ? " · " + kit.businessType : ""}.
+            </p>
+            <Link href={href("brand-kit")}>Edit brand details</Link> ·{" "}
+            <Link href="/brands/demo">Try the example campaign</Link>
+          </section>
+          <section className="brand-form">
+            <h2>Recent campaigns</h2>
+            {campaigns.length ? (
+              campaignList
+            ) : (
+              <p>
+                Save a product and create a brief to start your first
+                campaign.
+              </p>
+            )}
+            <h2>Recent assets</h2>
+            {assets.length ? (
+              <div className="brand-tiles">
+                {assets.slice(0, 4).map((asset) => (
+                  <Link key={asset.id} href={href("assets")}>
+                    {asset.name} · {asset.kind}
+                  </Link>
                 ))}
               </div>
-              <section className="brand-form">
-                <h2>Brand profile</h2>
-                <p>
-                  {profileCount} of {profileFields.length} details saved
-                  {kit.businessType ? " · " + kit.businessType : ""}.
-                </p>
-                <Link href={href("brand-kit")}>Edit brand details</Link> ·{" "}
-                <Link href="/brands/demo">Try the example campaign</Link>
-              </section>
-              <section className="brand-form">
-                <h2>Recent campaigns</h2>
-                {campaigns.length ? (
-                  campaignList
-                ) : (
-                  <p>
-                    Save a product and create a brief to start your first
-                    campaign.
-                  </p>
-                )}
-                <h2>Recent assets</h2>
-                {assets.length ? (
-                  <div className="brand-tiles">
-                    {assets.slice(0, 4).map((asset) => (
-                      <Link key={asset.id} href={href("assets")}>
-                        {asset.name} · {asset.kind}
-                      </Link>
-                    ))}
-                  </div>
-                ) : (
-                  <p>
-                    <Link href={href("assets")}>
-                      Upload a garment photograph or logo.
-                    </Link>
-                  </p>
-                )}
-                <h2>Saved advertisements</h2>
-                {s.data?.length ? (
-                  s.data.map((ad) => (
-                    <p key={ad.id}>
-                      <Link href={href("intelligence/saved")}>
-                        {String(ad.ad?.advertiser || "Saved reference")}
-                      </Link>
-                    </p>
-                  ))
-                ) : (
-                  <p>
-                    Save a reference in AdRadar to revisit its creative
-                    direction.
-                  </p>
-                )}
-                <h2>Generation and research history</h2>
-                {j.data?.length ? (
-                  <ul className="brand-lines">
-                    {j.data.map((job) => (
-                      <li key={job.id}>
-                        <span>{job.operation}</span>
-                        <span>{job.state}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>Your first research or generation job will appear here.</p>
-                )}
-              </section>
-            </>
-          ) : null}
-          {view.startsWith("intelligence") && (
-            <AdRadar
-              complimentary={wallet.complimentary}
-              initialQuery={get("q").slice(0, 100)}
-              initialCountry={get("country")}
-              workspaceId={id}
-              view={
-                view.includes("competitors")
-                  ? "competitors"
-                  : view.includes("saved")
-                    ? "saved"
-                    : "ads"
-              }
-              adId={view.split("/")[2] || get("ad") || get("adId") || undefined}
-              platform={get("platform") === "tiktok" ? "tiktok" : "meta"}
-            />
-          )}
-          {[
-            "products",
-            "assets",
-            "brand-kit",
-            "campaigns",
-            "settings",
-          ].includes(view) && !overview && tools}
-          {overview && campaign && product && (
-            <CampaignOverview workspace={id} campaign={campaign} product={product}
-              canEdit={canEdit} canExport={extended && canEdit} />
-          )}
-          {listCount != null && (listCount > pageSize || page > 1) && (
-            <nav aria-label="Library pages" className="brand-toolbar">
-              {page > 1 && (
-                <Link href={href(view, { page: String(page - 1) })}>
-                  Previous page
-                </Link>
-              )}
-              <span>
-                Page {page} of {Math.max(1, Math.ceil(listCount / pageSize))}
-              </span>
-              {page * pageSize < listCount && (
-                <Link href={href(view, { page: String(page + 1) })}>
-                  Next page
-                </Link>
-              )}
-            </nav>
-          )}
-          {view === "settings" && (
-            <div className="brand-form">
-              <h2>Your workspaces</h2>
-              {memberships.map((m) => (
-                <p key={m.workspace_id}>
-                  <Link href={"/brands/dashboard?workspace=" + m.workspace_id}>
-                    {m.brand_workspaces.name}
-                  </Link>
-                </p>
-              ))}
-              <p>Membership role · {role}</p>
-            </div>
-          )}
-          {view.startsWith("studio/") && setup}
-          {!setup &&
-            (view === "studio/photography" || view === "studio/video-ads") && (
-              <GenerationStudio
-                key={[id, view, selectedId, sourceId].join("/")}
-                workspaceId={id}
-                products={products}
-                assets={assets}
-                mode={view.endsWith("video-ads") ? "video" : "photography"}
-                allowBatch={wallet.plan === "max"}
-                campaignId={get("campaign") ? campaign?.id : undefined}
-                initialStyle={
-                  (get("campaign") ? campaign?.brief.style : "") ||
-                  kit.photography
-                }
-                initialProductId={
-                  get("campaign") ? campaign?.product_id : undefined
-                }
-                initialSourceId={sourceId || undefined}
-              />
-            )}
-          {!setup &&
-            (view === "studio/image-ads" || view === "studio/carousel-ads") &&
-            (view === "studio/carousel-ads" && !extended ? (
-              <div className="brand-form">
-                <p>
-                  Both business plans include three to ten editable carousel cards
-                  and campaign ZIP exports.
-                </p>
-                <Link href={href("billing")}>View business plans</Link>
-              </div>
-            ) : conflict && campaign ? (
-              <div className="brand-form">
-                <h2>{campaign.name}</h2>
-                <p>{formatConflictMessage(conflict)}</p>
-                <p>You can keep both formats in this campaign after the Campaign Builder database update.</p>
-                <Link href={href(conflict === "image" ? "studio/image-ads" : "studio/carousel-ads", { campaign: campaign.id })}>
-                  Open saved {conflict === "image" ? "image ad" : "carousel"}
-                </Link>{" · "}
-                <Link href={href("campaigns")}>Create another campaign</Link>
-              </div>
-            ) : campaign && product ? (
-              <>
-                <div className="brand-toolbar">
-                  <Link href={href("campaigns", { campaign: campaign.id })}>Campaign overview and downloads</Link>
-                  <Link
-                    href={href("studio/photography", { campaign: campaign.id })}
-                  >
-                    Generate campaign photography
-                  </Link>
-                </div>
-                <h2>{campaign.name}</h2>
-                {slot && !slot.separateFormats && (
-                  <p>Until the Campaign Builder database update, this campaign can save one ad format. Create another campaign to save a second format.</p>
-                )}
-                <BrandEditor
-                  kind={kind}
-                  complimentary={wallet.complimentary}
-                  key={[campaign.id, view, sourceId].join("/")}
-                  workspace={id}
-                  campaign={campaign.id}
-                  name={campaign.name}
-                  initial={openingDesign!}
-                  brief={campaign.brief}
-                  assets={assets}
-                  revision={campaign.revision}
-                  approvedRevision={slot?.version?.revision ?? campaign.revision}
-                  approved={Boolean((slot?.version?.approved ?? campaign.approved) && openingDesign === existingDesign)}
-                  packageAvailable={slot?.separateFormats}
-                  canExport={Boolean(wallet.plan)}
-                  extended={extended}
-                  aiCopy={
-                    Boolean(wallet.plan) &&
-                    process.env.ENABLE_BRAND_COPY === "true"
-                  }
-                />
-              </>
             ) : (
-              <div className="brand-form">
-                <p>
-                  Create a campaign brief to open the editor with your product
-                  and brand styling.
+              <p>
+                <Link href={href("assets")}>
+                  Upload a garment photograph or logo.
+                </Link>
+              </p>
+            )}
+            <h2>Saved advertisements</h2>
+            {s.data?.length ? (
+              s.data.map((ad) => (
+                <p key={ad.id}>
+                  <Link href={href("intelligence/saved")}>
+                    {String(ad.ad?.advertiser || "Saved reference")}
+                  </Link>
                 </p>
-                <Link href={href("campaigns")}>Create campaign brief</Link>
-              </div>
-            ))}
-          {view === "billing" && (
-            <>
-              {wallet.complimentary ? <p>Admin testing includes Brand Max features at no charge. Provider limits apply.</p> : <p>
-                {wallet.offer ? businessOffer(wallet.offer).name : wallet.plan ? "Brand " + wallet.plan : "Free workspace"} ·{" "}
-                {wallet.generation} generation credits · {wallet.research}{" "}
-                research credits
-                {wallet.expiresAt
-                  ? " · Access through " + wallet.expiresAt.slice(0, 10)
-                  : ""}
-              </p>}
-              {!wallet.complimentary && (role !== "owner" ? <p>Only the workspace owner can purchase a plan.</p>
-                : !checkout.allowed ? <p>Checkout is currently unavailable for this workspace.</p>
-                : !checkout.live ? <p>Test checkout is enabled for this workspace.</p> : null)}
-              {!wallet.complimentary && <BusinessPricing checkout={{ workspaceId: id, owner: role === "owner", activeOffer: wallet.offer, ...checkout }} />}
-              <h2>Purchase history</h2>
-              {wallet.purchases.length ? (
-                wallet.purchases.map((p) => (
-                  <form
-                    key={p.id}
-                    method="post"
-                    action="/api/brands/billing/portal"
-                  >
-                    <input type="hidden" name="workspaceId" value={id} />
-                    <input type="hidden" name="purchaseId" value={p.id} />
-                    <p>
-                      {p.offer ? businessOffer(p.offer).name : "Brand " + p.plan} · {p.state} · {p.purchased_at.slice(0, 10)}{" "}
-                      <button>Billing portal</button>
-                    </p>
-                  </form>
-                ))
-              ) : (
-                <p>No purchases recorded.</p>
-              )}
-            </>
+              ))
+            ) : (
+              <p>
+                Save a reference in AdRadar to revisit its creative
+                direction.
+              </p>
+            )}
+            <h2>Generation and research history</h2>
+            {j.data?.length ? (
+              <ul className="brand-lines">
+                {j.data.map((job) => (
+                  <li key={job.id}>
+                    <span>{job.operation}</span>
+                    <span>{job.state}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>Your first research or generation job will appear here.</p>
+            )}
+          </section>
+        </>
+      ) : null}
+      {view.startsWith("intelligence") && (
+        <AdRadar
+          complimentary={wallet.complimentary}
+          initialQuery={get("q").slice(0, 100)}
+          initialCountry={get("country")}
+          workspaceId={id}
+          view={
+            view.includes("competitors")
+              ? "competitors"
+              : view.includes("saved")
+                ? "saved"
+                : "ads"
+          }
+          adId={view.split("/")[2] || get("ad") || get("adId") || undefined}
+          platform={get("platform") === "tiktok" ? "tiktok" : "meta"}
+        />
+      )}
+      {[
+        "products",
+        "assets",
+        "brand-kit",
+        "campaigns",
+        "settings",
+      ].includes(view) && !overview && tools}
+      {overview && campaign && product && (
+        <CampaignOverview workspace={id} campaign={campaign} product={product}
+          canEdit={canEdit} canExport={extended && canEdit} />
+      )}
+      {listCount != null && (listCount > pageSize || page > 1) && (
+        <nav aria-label="Library pages" className="brand-toolbar">
+          {page > 1 && (
+            <Link href={href(view, { page: String(page - 1) })}>
+              Previous page
+            </Link>
           )}
+          <span>
+            Page {page} of {Math.max(1, Math.ceil(listCount / pageSize))}
+          </span>
+          {page * pageSize < listCount && (
+            <Link href={href(view, { page: String(page + 1) })}>
+              Next page
+            </Link>
+          )}
+        </nav>
+      )}
+      {view === "settings" && (
+        <div className="brand-form">
+          <h2>Your workspaces</h2>
+          {memberships.map((m) => (
+            <p key={m.workspace_id}>
+              <Link href={"/brands/dashboard?workspace=" + m.workspace_id}>
+                {m.brand_workspaces.name}
+              </Link>
+            </p>
+          ))}
+          <p>Membership role · {role}</p>
         </div>
-      </div>
-    </section>
+      )}
+      {view.startsWith("studio/") && setup}
+      {!setup &&
+        (view === "studio/photography" || view === "studio/video-ads") && (
+          <GenerationStudio
+            key={[id, view, selectedId, sourceId].join("/")}
+            workspaceId={id}
+            products={products}
+            assets={assets}
+            mode={view.endsWith("video-ads") ? "video" : "photography"}
+            allowBatch={wallet.plan === "max"}
+            campaignId={get("campaign") ? campaign?.id : undefined}
+            initialStyle={
+              (get("campaign") ? campaign?.brief.style : "") ||
+              kit.photography
+            }
+            initialProductId={
+              get("campaign") ? campaign?.product_id : undefined
+            }
+            initialSourceId={sourceId || undefined}
+          />
+        )}
+      {!setup &&
+        (view === "studio/image-ads" || view === "studio/carousel-ads") &&
+        (view === "studio/carousel-ads" && !extended ? (
+          <div className="brand-form">
+            <p>
+              Both business plans include three to ten editable carousel cards
+              and campaign ZIP exports.
+            </p>
+            <Link href={href("billing")}>View business plans</Link>
+          </div>
+        ) : conflict && campaign ? (
+          <div className="brand-form">
+            <h2>{campaign.name}</h2>
+            <p>{formatConflictMessage(conflict)}</p>
+            <p>You can keep both formats in this campaign after the Campaign Builder database update.</p>
+            <Link href={href(conflict === "image" ? "studio/image-ads" : "studio/carousel-ads", { campaign: campaign.id })}>
+              Open saved {conflict === "image" ? "image ad" : "carousel"}
+            </Link>{" · "}
+            <Link href={href("campaigns")}>Create another campaign</Link>
+          </div>
+        ) : campaign && product ? (
+          <>
+            <div className="brand-toolbar">
+              <Link href={href("campaigns", { campaign: campaign.id })}>Campaign overview and downloads</Link>
+              <Link
+                href={href("studio/photography", { campaign: campaign.id })}
+              >
+                Generate campaign photography
+              </Link>
+            </div>
+            <h2>{campaign.name}</h2>
+            {slot && !slot.separateFormats && (
+              <p>Until the Campaign Builder database update, this campaign can save one ad format. Create another campaign to save a second format.</p>
+            )}
+            <BrandEditor
+              kind={kind}
+              complimentary={wallet.complimentary}
+              key={[campaign.id, view, sourceId].join("/")}
+              workspace={id}
+              campaign={campaign.id}
+              name={campaign.name}
+              initial={openingDesign!}
+              brief={campaign.brief}
+              assets={assets}
+              revision={campaign.revision}
+              approvedRevision={slot?.version?.revision ?? campaign.revision}
+              approved={Boolean((slot?.version?.approved ?? campaign.approved) && openingDesign === existingDesign)}
+              packageAvailable={slot?.separateFormats}
+              canExport={Boolean(wallet.plan)}
+              extended={extended}
+              aiCopy={
+                Boolean(wallet.plan) &&
+                process.env.ENABLE_BRAND_COPY === "true"
+              }
+            />
+          </>
+        ) : (
+          <div className="brand-form">
+            <p>
+              Create a campaign brief to open the editor with your product
+              and brand styling.
+            </p>
+            <Link href={href("campaigns")}>Create campaign brief</Link>
+          </div>
+        ))}
+      {view === "billing" && (
+        <>
+          {wallet.complimentary ? <p>Admin testing includes Brand Max features at no charge. Provider limits apply.</p> : <p>
+            {wallet.offer ? businessOffer(wallet.offer).name : wallet.plan ? "Brand " + wallet.plan : "Free workspace"} ·{" "}
+            {wallet.generation} generation credits · {wallet.research}{" "}
+            research credits
+            {wallet.expiresAt
+              ? " · Access through " + wallet.expiresAt.slice(0, 10)
+              : ""}
+          </p>}
+          {!wallet.complimentary && (role !== "owner" ? <p>Only the workspace owner can purchase a plan.</p>
+            : !checkout.allowed ? <p>Checkout is currently unavailable for this workspace.</p>
+            : !checkout.live ? <p>Test checkout is enabled for this workspace.</p> : null)}
+          {!wallet.complimentary && <BusinessPricing checkout={{ workspaceId: id, owner: role === "owner", activeOffer: wallet.offer, ...checkout }} />}
+          <h2>Purchase history</h2>
+          {wallet.purchases.length ? (
+            wallet.purchases.map((p) => (
+              <form
+                key={p.id}
+                method="post"
+                action="/api/brands/billing/portal"
+              >
+                <input type="hidden" name="workspaceId" value={id} />
+                <input type="hidden" name="purchaseId" value={p.id} />
+                <p>
+                  {p.offer ? businessOffer(p.offer).name : "Brand " + p.plan} · {p.state} · {p.purchased_at.slice(0, 10)}{" "}
+                  <button>Billing portal</button>
+                </p>
+              </form>
+            ))
+          ) : (
+            <p>No purchases recorded.</p>
+          )}
+        </>
+      )}
+    </>
   );
 }

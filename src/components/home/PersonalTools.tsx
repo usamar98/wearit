@@ -15,7 +15,7 @@ const wardrobeLinks = [
   { href: "/stylist", label: "AI stylist" },
   { href: "/saved", label: "Saved looks" },
   { href: "/account", label: "My account" },
-  { href: "/pricing", label: "Personal pricing" },
+  { href: "/billing", label: "Personal billing" },
 ];
 
 export function PersonalTools() {

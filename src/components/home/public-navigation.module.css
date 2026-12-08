@@ -20,6 +20,21 @@
   padding-inline: 4px;
   font-size: 14px;
 }
+.opening {
+  position: fixed;
+  z-index: 100;
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid #555;
+  border-radius: 2rem;
+  padding: .65rem 1rem;
+  background: #171717;
+  color: #fff;
+  font-size: .875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
 @media (max-width: 380px) {
   .accountActions { gap: 4px; }
 }

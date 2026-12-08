@@ -45,7 +45,6 @@ const routes = [
   "/search",
   "/stylist",
   "/saved",
-  "/pricing",
   "/closet",
   "/billing",
   "/account/settings",

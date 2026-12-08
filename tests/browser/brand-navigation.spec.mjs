@@ -1,6 +1,73 @@
 import { expect, test } from "@playwright/test";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
 
+function gate() {
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  return { wait, release };
+}
+
+test("For Brands responds immediately and streams the verified workspace before activity arrives", async ({ page, isMobile }) => {
+  const guestRoute = gate();
+  const workspaceRoute = gate();
+  const activity = gate();
+  const fixture = await startMerchantFixture({
+    onDataRead: table => table === "brand_jobs" ? activity.wait : undefined,
+  });
+  const banner = page.getByRole("banner");
+  async function selectBrands(destination) {
+    if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
+    const link = banner.getByRole("navigation", { name: isMobile ? "More navigation" : "Main navigation" })
+      .getByRole("link", { name: "For Brands", exact: true });
+    await expect(link).toHaveAttribute("href", destination);
+    if (isMobile) await link.tap();
+    else await link.press("Enter");
+  }
+  try {
+    await page.route(url => ["/brands", "/brands/dashboard"].includes(url.pathname), async route => {
+      if (route.request().headers().rsc === "1") {
+        await (new URL(route.request().url()).pathname === "/brands" ? guestRoute.wait : workspaceRoute.wait);
+      }
+      await route.continue();
+    });
+    const status = page.waitForResponse(response => response.url() === fixture.origin + "/api/auth/status");
+    await page.goto(fixture.origin);
+    await status;
+    await selectBrands("/brands");
+    await expect(page.getByText("Opening WearBrief for Brands…", { exact: true })).toBeVisible();
+    guestRoute.release();
+    await expect(page.getByRole("heading", { name: /Your product\. Your brand\./ })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(fixture.origin + "/");
+
+    const session = await page.request.post(fixture.origin + "/auth/login", {
+      form: { email: fixture.email, password: fixture.password, next: "/" }, maxRedirects: 0,
+    });
+    expect(session.status()).toBe(303);
+    const created = await page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "create", name: "Header Studio" },
+    });
+    expect(created.ok()).toBe(true);
+    await page.goto(fixture.origin + "/account");
+    await selectBrands("/brands/dashboard");
+    await expect(page.getByText("Opening brand workspace…", { exact: true })).toBeVisible();
+    workspaceRoute.release();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create a campaign", exact: true })).toBeVisible();
+    await expect(page.getByText("Loading workspace activity…", { exact: true })).toBeVisible();
+    activity.release();
+    await expect(page.getByRole("heading", { name: "Recent campaigns", exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(fixture.origin + "/account");
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    guestRoute.release();
+    workspaceRoute.release();
+    activity.release();
+    await fixture.close();
+  }
+});
+
 test("For Brands follows the visitor’s current session across login and revocation", async ({ page }, info) => {
   const fixture = await startMerchantFixture();
   const banner = page.getByRole("banner");
@@ -51,6 +118,7 @@ test("For Brands follows the visitor’s current session across login and revoca
       await page.getByRole("button", { name: "Create workspace", exact: true }).click();
       const overview = page.getByRole("heading", { name: "Overview", exact: true });
       await expect(overview).toBeVisible();
+      await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && Boolean(url.searchParams.get("workspace")));
 
       // A bookmark or an unpersonalized link reaches the same workspace.
       const workspace = new URL(page.url()).searchParams.get("workspace");

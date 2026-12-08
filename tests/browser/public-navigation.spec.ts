@@ -4,11 +4,11 @@ const destinations = [
   ["For Brands", "/brands"],
   ["Sample campaign", "/brands/demo"],
   ["AdRadar", "/adradar"],
-  ["Business pricing", "/brands/pricing"],
-  ["Personal WearBrief", "/personal"],
+  ["Personal Studio", "/personal"],
+  ["Pricing", "/brands/pricing"],
 ] as const;
 
-test("the shared public header opens each named page and keeps personal pricing separate", async ({ page }, info) => {
+test("the shared public header opens each named page and finishes on current pricing", async ({ page }, info) => {
   await page.goto("/");
   const banner = page.getByRole("banner");
   const wordmark = banner.getByRole("link", { name: "WearBrief home", exact: true });
@@ -30,6 +30,8 @@ test("the shared public header opens each named page and keeps personal pricing 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
 
-  await page.getByRole("link", { name: "Personal pricing", exact: true }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/pricing");
+  await expect(page.getByRole("article", { name: "Lifetime access" })).toBeVisible();
+  const legacy = await page.request.get("/pricing", { maxRedirects: 0 });
+  expect(legacy.status()).toBe(308);
+  expect(new URL(legacy.headers().location, page.url()).pathname).toBe("/brands/pricing");
 });

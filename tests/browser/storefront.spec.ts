@@ -57,27 +57,23 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
     await page.getByRole("banner").getByLabel("Open menu", { exact: true }).click();
     await page
       .getByRole("navigation", { name: "More navigation" })
-      .getByRole("link", { name: "Business pricing", exact: true })
+      .getByRole("link", { name: "Pricing", exact: true })
       .click();
   } else {
     await page
       .getByRole("navigation", { name: "Main navigation" })
-      .getByRole("link", { name: "Business pricing", exact: true })
+      .getByRole("link", { name: "Pricing", exact: true })
       .click();
   }
   await expect(page).toHaveURL(/\/brands\/pricing$/);
   await expect(page.getByRole("heading", { name: "Lifetime access", exact: true })).toBeVisible();
   await page.goto("/");
   const personal = page.getByRole("region", { name: "Personal WearBrief" });
-  await personal.locator("summary").filter({ hasText: "Fitting room, shopping guides & personal plans" }).click();
-  await personal.getByRole("link", { name: "Compare plans", exact: true }).click();
-  await expect(page).toHaveURL(/\/pricing$/);
-  await expect(
-    page.getByRole("heading", { name: "Style Pass", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Choose Basic" }),
-  ).toHaveAttribute("href", "/billing?plan=basic");
+  await personal.locator("summary").filter({ hasText: "Fitting room & shopping guides" }).click();
+  await expect(personal.getByRole("link", { name: "View my credits", exact: true })).toHaveAttribute("href", "/usage");
+  await expect(personal.getByText("Style Pass", { exact: true })).toHaveCount(0);
+  await page.goto("/personal");
+  await expect(page.getByRole("link", { name: "Personal billing", exact: true })).toHaveAttribute("href", "/billing");
   for (const route of [
     "/",
     "/pricing",

@@ -126,7 +126,7 @@ export default async function Billing({
         {requested && !options.some((p) => p.id === requested) && (
           <p>This plan is currently unavailable for checkout.</p>
         )}
-        <Link href="/pricing">Compare all plans</Link>
+        {requested && <Link href="/billing">View all personal billing options</Link>}
       </section>
       <section className="member-panel">
         <h2>Payment history</h2>

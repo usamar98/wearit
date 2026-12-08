@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { type LinkProps } from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { Suspense, useRef, useState, type ReactNode } from "react";
@@ -27,11 +27,12 @@ function AuthPageLinks({ path }: { path: string }) {
   return <AccountLinks path={path} next={safeNext(params.get("next"))} />;
 }
 
-export function HomeHeader({ mark, path, links, signedIn }: {
+export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
   mark: ReactNode;
   path: string;
   links: readonly { href: string; label: string }[];
   signedIn: boolean;
+  brandEntry: (href: string) => Pick<LinkProps, "prefetch" | "onNavigate">;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
@@ -50,7 +51,7 @@ export function HomeHeader({ mark, path, links, signedIn }: {
           {mark}
           <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
             {links.map((link) => (
-              <Link key={link.href} href={link.href} prefetch={false} aria-current={path === link.href ? "page" : undefined}>
+              <Link key={link.href} href={link.href} {...brandEntry(link.href)} aria-current={path === link.href ? "page" : undefined}>
                 {link.label}
               </Link>
             ))}
@@ -82,7 +83,7 @@ export function HomeHeader({ mark, path, links, signedIn }: {
                   <Link
                     href={link.href}
                     key={link.href}
-                    prefetch={false}
+                    {...brandEntry(link.href)}
                     aria-current={path === link.href ? "page" : undefined}
                     onClick={close}
                   >
@@ -106,8 +107,8 @@ export function HomeFooter({ mark }: { mark: ReactNode }) {
         {mark}
         <nav aria-label="Footer navigation">
           <Link href="/brands">For Brands</Link>
-          <Link href="/brands/pricing">Business pricing</Link>
-          <Link href="/personal">Personal {brand}</Link>
+          <Link href="/personal">Personal Studio</Link>
+          <Link href="/brands/pricing">Pricing</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
         </nav>

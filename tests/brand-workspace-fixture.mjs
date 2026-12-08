@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,signup=false,schemaSql=schema}={}) {
+export async function startMerchantFixture({mockProviders=false,signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -238,6 +238,7 @@ export async function startMerchantFixture({mockProviders=false,signup=false,sch
       const where = filters.length ? " where " + filters.join(" and ") : "";
       let rows;
       if (method === "GET" || method === "HEAD") {
+        await onDataRead?.(table);
         let selection = p.get("select") || "*";
         if (selection.includes("brand_workspaces!inner")) {
           const field = selection.match(

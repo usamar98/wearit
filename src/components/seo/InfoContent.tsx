@@ -57,8 +57,7 @@ export function InfoContent({ path }: { path: string }) {
           <Link href="/outfit-budget-calculator">outfit budget calculator</Link>{" "}
           works locally. The fitting room lets you prepare a photo and garment
           before you decide to use a generation credit.{" "}
-          <Link href="/pricing">Membership options</Link> show the allowances
-          for each plan.
+          You can check your <Link href="/usage">personal credit balance</Link> in your account.
         </p>
         <h2>Our editorial work</h2>
         <p>

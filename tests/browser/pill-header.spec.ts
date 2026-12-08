@@ -16,7 +16,7 @@ async function pillBounds(header: Locator) {
 test("the navigation pill stays usable while scrolling public and inner pages", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   if (mobile) await page.setViewportSize({ width: 320, height: 720 });
-  for (const path of ["/", "/pricing"]) {
+  for (const path of ["/", "/methodology"]) {
     await page.goto(path);
     const header = page.getByRole("banner");
     const home = header.getByRole("link", { name: "WearBrief home", exact: true });

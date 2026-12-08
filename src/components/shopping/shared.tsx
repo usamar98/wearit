@@ -54,7 +54,7 @@ export function Feedback({ error, returnTo }: { error: Error | null; returnTo?: 
         </Link>
       )}
       {(status === 402 || status === 403) && (
-        <Link href="/pricing">View plans</Link>
+        <Link href="/billing">View personal billing</Link>
       )}
     </div>
   );

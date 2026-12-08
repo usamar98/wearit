@@ -339,6 +339,18 @@
   font: 500 0.9rem/1.25 var(--wearit-sans), sans-serif;
   white-space: nowrap;
 }
+.brand-lifetime-amounts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.14em;
+  white-space: nowrap;
+}
+.brand-lifetime-amounts s {
+  color: var(--mono-600);
+  font-size: 0.53em;
+  text-decoration: line-through;
+  text-decoration-thickness: 0.065em;
+}
 .brand-price-row .brand-annual-price {
   margin: 0.35rem 0 0;
   font-size: 0.9rem;

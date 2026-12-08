@@ -1,4 +1,26 @@
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
+
+test("the hero platform strip displays its eleven brand marks in color", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const strip = page.getByRole("region", { name: "Advertising platforms" });
+  const items = strip.getByRole("listitem");
+  await expect(items).toHaveText([
+    "Facebook", "Instagram", "TikTok", "YouTube", "Pinterest", "Google Search",
+    "Amazon", "Snapchat", "Reddit", "LinkedIn", "Microsoft Bing",
+  ]);
+  for (const item of await items.all()) {
+    const icon = await item.locator("svg").screenshot();
+    const pixels = await sharp(icon).removeAlpha().raw().toBuffer();
+    let colored = 0;
+    for (let i = 0; i < pixels.length; i += 3) {
+      const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 60) colored++;
+    }
+    expect(colored, await item.innerText()).toBeGreaterThan(6);
+  }
+});
 
 const heroName = "A fashion campaign from one photo.";
 const samples = [

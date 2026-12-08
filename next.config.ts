@@ -56,7 +56,7 @@ const config: NextConfig = {
         : destination,
       permanent: true,
     }));
-    return [...aliases, ...migratedHosts.map(host => ({
+    return [{ source: "/pricing", destination: "/brands/pricing", permanent: true }, ...aliases, ...migratedHosts.map(host => ({
       // Keep signed webhooks, in-flight Auth callbacks and deployment assets on their original host.
       source: "/:path((?!api(?:/|$)|auth(?:/|$)|_next(?:/|$)).*)",
       has: [{ type: "host" as const, value: host.replaceAll(".", "\\.") }],

@@ -102,7 +102,12 @@ export function BusinessOfferCards({
       <article id="offer-lifetime" aria-label="Lifetime access">
         <h3>Lifetime access</h3>
         <div className="brand-price-row">
-          <p className="brand-price">{lifetime.price} <small>one time</small></p>
+          <p className="brand-price">
+            <span className="brand-lifetime-amounts">
+              {lifetimeOpen && <s><span className="sr-only">Reference price </span>$199</s>}
+              <span><span className="sr-only">Lifetime price </span>{lifetime.price}</span>
+            </span>{" "}<small>one time</small>
+          </p>
           <OfferCountdown label="Offer ends in" seconds={secondsLeft} />
         </div>
         <p role="status">{lifetimeOpen
