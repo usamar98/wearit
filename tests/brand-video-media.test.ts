@@ -2,16 +2,29 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { outputLocation } from "../src/lib/brands/fal-transport";
-import { inspectStudioVideo, usableClipLength } from "../src/lib/brands/video-media";
+import { inspectStudioVideo, matchesFashionFilmOutput, usableClipLength } from "../src/lib/brands/video-media";
 
 const sample = readFileSync("tests/fixtures/brand-sample.mp4");
 
 test("motion references and upscaling use the clip's actual track and duration", () => {
-  assert.deepEqual(inspectStudioVideo(sample), { width: 90, height: 160, durationSeconds: 5 });
+  assert.deepEqual(inspectStudioVideo(sample), { width: 90, height: 160, durationSeconds: 5, pictureDurationSeconds: 5, hasAudio: false });
   for (const seconds of [3, 5, 10]) assert.equal(usableClipLength(seconds, true), true);
   for (const seconds of ["5", null, 0, Infinity, 10.01]) assert.equal(usableClipLength(seconds, false), false);
   assert.equal(usableClipLength(1, true), false);
   assert.equal(usableClipLength(1, false), true);
+});
+
+test("spoken films require native audio and a full-length video track before publication", () => {
+  const clip = inspectStudioVideo(sample);
+  const film = inspectStudioVideo(readFileSync("tests/fixtures/brand-fashion-film.mp4"));
+  assert.equal(film.pictureDurationSeconds, 15);
+  assert.equal(film.hasAudio, true);
+  assert.equal(matchesFashionFilmOutput(film, true), true);
+  assert.equal(matchesFashionFilmOutput(clip, false), false);
+  assert.equal(matchesFashionFilmOutput({ ...film, pictureDurationSeconds: 5 }, true), false);
+  assert.equal(matchesFashionFilmOutput({ ...film, hasAudio: false }, false), true);
+  assert.equal(matchesFashionFilmOutput({ ...film, hasAudio: false }, true), false);
+  assert.equal(matchesFashionFilmOutput(undefined, false), false);
 });
 
 test("timelines include actual sample timing, even when the movie header is shorter", () => {

@@ -45,7 +45,7 @@ function VideoPreview() {
   return (
     <div className={`${styles.preview} ${styles.video}`}>
       <Image src="/home-studio/motion-poster.webp" alt="" fill sizes={cardSizes} />
-      <span className={styles.filmLength} aria-hidden="true"><Film size={13} />0:05</span>
+      <span className={styles.filmLength} aria-hidden="true"><Film size={13} />0:15</span>
     </div>
   );
 }
@@ -54,7 +54,7 @@ const tools = [
   { title: "Product photography", action: "Create product photography", path: "studio/photography", description: "Turn a garment photo into an on-model shot.", preview: PhotographyPreview },
   { title: "Image ad", action: "Create an image ad", path: "studio/image-ads", description: "Add your headline, offer and brand styling.", preview: AdPreview },
   { title: "Carousel", action: "Create a carousel", path: "studio/carousel-ads", description: "Tell a product story across a set of slides.", preview: CarouselPreview },
-  { title: "Video ad", action: "Create a video ad", path: "studio/video-ads", description: "Animate an approved photo into a short film.", preview: VideoPreview },
+  { title: "Video ad", action: "Create a video ad", path: "studio/video-ads", description: "Direct a runway walk, a modeling shoot or a spoken product introduction.", preview: VideoPreview },
 ];
 
 const shortcuts = [

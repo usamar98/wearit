@@ -1,5 +1,6 @@
 import {
   isAdvancedModel,
+  isFashionFilmModel,
   isImageUtility,
   modelKeys,
   type GenerationInput,
@@ -8,6 +9,7 @@ import {
 } from "./fal-contract";
 import { advancedPayload, type AdvancedReferences } from "./fal-advanced";
 import { getMotionPreset } from "./motion-presets";
+import { buildFashionFilmShots, fashionFilmDuration } from "./fashion-film";
 import type { Brief, Product } from "./content";
 import type { BrandPlan } from "./plans";
 
@@ -111,6 +113,20 @@ export const models: Record<ModelKey, Definition> = {
     premium: true,
     commercial: true,
     maxOutputs: 1,
+  },
+  "video-fashion-film": {
+    endpoint: "fal-ai/kling-video/v3/pro/image-to-video",
+    label: "Kling 3 Pro · 15-second fashion film",
+    micros: 112000 * fashionFilmDuration,
+    billingUnit: "15 seconds, audio off",
+    kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
+  },
+  "video-fashion-film-audio": {
+    endpoint: "fal-ai/kling-video/v3/pro/image-to-video",
+    label: "Kling 3 Pro · 15-second spoken introduction",
+    micros: 168000 * fashionFilmDuration,
+    billingUnit: "15 seconds with native audio",
+    kind: "video", minimumPlan: "pro", premium: true, commercial: true, maxOutputs: 1,
   },
   concept: {
     endpoint: "fal-ai/flux-1/schnell",
@@ -313,6 +329,18 @@ export function providerInput(
   if (input.model === "concept")
     throw new Error("Concept generation is unavailable.");
   if (!product || !imageUrl) throw new Error("A product photo is required.");
+  if (isFashionFilmModel(input.model)) {
+    if (!input.filmDirection || (input.filmDirection === "product-intro") !== (input.model === "video-fashion-film-audio"))
+      throw new Error("The film direction must match the confirmed audio price.");
+    return {
+      start_image_url: imageUrl,
+      duration: String(fashionFilmDuration),
+      generate_audio: input.model === "video-fashion-film-audio",
+      shot_type: "customize",
+      multi_prompt: buildFashionFilmShots(input.filmDirection, product.name, input.filmScript),
+      negative_prompt: "sliding feet, mannequin poses, broken anatomy, duplicate limbs, identity drift, fabric flicker, shifting prints, invented garment details, added text, watermarks",
+    };
+  }
   if (input.model === "tryon" || input.model === "garment-transfer") {
     if (!modelUrl) throw new Error("A model reference is required.");
     return input.model === "tryon"

@@ -74,7 +74,7 @@ test("package credits follow the configured photo/video quotes and distinguish m
       reason: null,
     },
     {
-      key: "video-standard" as const,
+      key: "video-fashion-film" as const,
       credits: 5,
       label: "5s",
       enabled: true,

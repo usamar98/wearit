@@ -405,7 +405,7 @@ export async function startMerchantFixture({mockProviders=false,mockCopy=false,f
         ...(mockProviders ? {
           BRAND_PROVIDER_PAUSED:"false",ENABLE_BRAND_GENERATION:"true",ENABLE_VIDEO_GENERATION:"true",ENABLE_BRAND_IMAGE_UTILITIES:"true",
           FAL_KEY:"offline-fixture",FAL_PRICING_VERIFIED_AT:new Date().toISOString().slice(0,10),
-          FAL_VERIFIED_BALANCE_USD:"12",FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:fixtureFalBudget,
+          FAL_VERIFIED_BALANCE_USD:String(8+Math.max(4,Number(fixtureFalBudget))),FAL_BALANCE_VERIFIED_AT:new Date().toISOString(),FAL_APPLICATION_BUDGET_USD:fixtureFalBudget,
           BRAND_DAILY_GENERATION_USD:fixtureFalBudget,
           FAL_MINIMUM_RESERVE_USD:"8",ENABLE_LIVE_GENERATION_TESTS:"false",BRAND_GENERATION_CREDIT_USD:"0.05",
           ENABLE_ADRADAR:"true",SCRAPECREATORS_API_KEY:"offline-fixture",SCRAPECREATORS_MAX_REQUEST_USD:"0.01",SCRAPECREATORS_APPLICATION_BUDGET_USD:"1"

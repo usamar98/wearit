@@ -2,7 +2,9 @@
 
 Merchants review the generation quote and confirm rights to the inputs before each submission. Every generated photo and video enters the private asset library for approval. Campaign jobs retain the product and campaign so merchants can reuse approved assets and download them together.
 
-The video studio includes 19 editable movement directions. Select a preset to see its still-image framing reference and recommended source ratio. Kling 2.5 Pro accepts an optional second approved photograph as its final frame. Both images must belong to the same workspace and product, with compatible campaign provenance. The five-second Pro request uses the same $0.35 estimate with either one or two frames. [Kling Pro input schema and pricing](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt)
+Video ads opens with a 15-second, three-shot fashion ad. Use an approved on-model product photo and choose a runway walk, editorial modeling sequence or spoken product introduction. The presenter delivers one editable line during the opening shot. The intro uses Kling’s native audio. Review the garment in motion and listen to the delivery before approving the MP4 for the campaign ZIP. [Kling 3 Pro input schema and pricing](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt)
+
+For a five-second single take, choose the short clip format. It includes 19 editable movement directions. Kling 2.5 Pro accepts an optional second approved photograph of the same product as its final frame. The estimate is $0.35 with either one or two frames. [Kling 2.5 Pro documentation](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt)
 
 ## Model catalog
 
@@ -18,6 +20,8 @@ The rates below were checked against fal’s public model documentation on 7 Dec
 | Standard product film | [fal-ai/kling-video/v2.5-turbo/standard/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/standard/image-to-video/llms.txt) | Five seconds | 0.21 | 5 | Pro, Max, video confirmation |
 | Premium product film | [fal-ai/kling-video/v2.5-turbo/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v2.5-turbo/pro/image-to-video/llms.txt) | Five seconds | 0.35 | 7 | Pro, Max, both confirmations |
 | Kling 3 Pro product film | [fal-ai/kling-video/v3/pro/image-to-video](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | Five seconds, audio disabled | 0.56 | 12 | Pro, Max, both confirmations |
+| Runway or editorial ad | [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | 15 seconds, three shots, silent | 1.68 | 34 | Pro, Max, both confirmations |
+| Spoken product introduction | [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt) | 15 seconds, three shots, native audio | 2.52 | 51 | Pro, Max, both confirmations |
 | Text-to-image concept | [fal-ai/flux-1/schnell](https://fal.ai/models/fal-ai/flux-1/schnell/llms.txt) | One megapixel | 0.003 | 1 for 1 MP | Catalog entry only. This endpoint generates from text. |
 | Talking ad | [Kling O3 Standard](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) | 10-second vertical video with generated speech | 1.12 | 23 | Pro, Max |
 | Brand model | [Nano Banana 2](https://fal.ai/models/fal-ai/nano-banana-2) | One 1K portrait | 0.08 | 2 | Pro, Max |
@@ -34,7 +38,7 @@ Create a **Brand model** from appearance, hair, age and build. Approve the portr
 
 Use an approved on-model photo in **Talking ads**. Choose a script starter or write up to 24 words. Play the result with sound and compare it with the submitted script. The campaign ZIP includes the approved video and its submitted script in `advertising-copy.txt`. In **Media tools**, choose a new frame, apply movement from a 3–10 second reference clip, or upscale an approved product video up to 10 seconds long. A newly uploaded motion reference must be a self-contained MP4 of at most 3 MiB. Each edit creates a separate reviewable asset.
 
-The studio submits one output per confirmation. Shot setups apply framing, lighting, subject, aspect ratio and style together. Merchants can adjust the settings before submitting. Photo and film prompts include the product’s recorded color, material and details, plus the selected campaign’s brief when present. The 2K editorial option disables web search. FASHN uses its quality setting for both the merchant studio and the personal fitting room. Kling animates the approved still for five seconds using its original framing. The Kling 3 option explicitly disables audio for the quoted rate.
+The studio submits one output per confirmation. Shot setups apply framing, lighting, subject, aspect ratio and style together. The 2K editorial photo option disables web search. FASHN uses its quality setting for both the merchant studio and the personal fitting room. The short clip uses the approved still’s framing. The 15-second fashion ad uses the same model and garment as the starting image across three directed shots.
 
 Max workspaces can select two or three products for batch photography. The first submission fixes the product list. Each product has its own confirmation, reservation, provider request and result. Closing the batch leaves already submitted jobs in generation history. The studio waits for a merchant to confirm the next item.
 
@@ -48,7 +52,7 @@ Authorized uploaded models and approved synthetic-model photographs can be saved
 | ENABLE_BRAND_GENERATION | Default false. Set true to allow confirmed merchant submissions after budget setup. |
 | ENABLE_BRAND_IMAGE_UTILITIES | Default false. Enables private background removal and 2× image upscaling after the cutout PNG migration and regular fal spending controls are configured. |
 | ENABLE_VIDEO_GENERATION | Default false. Set true to offer eligible accounts product films, talking ads, motion transfer and video upscaling. |
-| BRAND_DAILY_GENERATION_USD | Rolling per-user generation spending limit. The default of 1 USD permits photo jobs. One talking ad needs at least 1.12 USD remaining in this allowance and the fal budget. For example, 3 USD permits two talking ads when the day's allowance is unused. |
+| BRAND_DAILY_GENERATION_USD | Rolling per-user generation spending limit. The default is 1 USD. A 15-second runway or editorial ad needs 1.68 USD remaining. A spoken product introduction needs 2.52 USD. The application budget and verified provider balance above reserve must also cover the job. |
 | FAL_PRICING_VERIFIED_AT | UTC date in YYYY-MM-DD form, after the operator checks each enabled endpoint against the rate and options in the registry. Update code and quotes if pricing changes. Checks expire after 30 days. |
 | BRAND_GENERATION_CREDIT_USD | Default 0.05. Accepts a positive amount up to 0.05 with up to six decimal places. A lower amount increases the credit charge. |
 | FAL_APPLICATION_BUDGET_USD | Cumulative application ceiling. Use 25 only after verifying the reported USD 33 balance and at least USD 8 of reserve. |

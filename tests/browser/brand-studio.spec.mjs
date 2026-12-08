@@ -392,8 +392,9 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewportWidth);
     await approveDesign();
     await page.goto(overview);
-    await approvedPhoto.getByRole("link", { name: "Animate for 5 seconds", exact: true }).click();
+    await approvedPhoto.getByRole("link", { name: "Create a fashion video ad", exact: true }).click();
     await expect(page.getByLabel("Approved starting image")).toHaveValue(photo);
+    await page.getByRole("button", { name: /Quick motion clip/ }).click();
     await page.getByLabel("Camera movement").selectOption("Fabric movement");
     await page.getByLabel("Motion direction").fill("Let the velvet hem settle in place.");
     await page.getByLabel(/I have permission to send/).check();
@@ -429,6 +430,84 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     expect(Buffer.from(files[video])).toEqual(await readFile("tests/fixtures/brand-sample.mp4"));
     expect(strFromU8(files["advertising-copy.txt"])).toContain("Velvet");
     expect(JSON.parse(strFromU8(files["campaign-brief.json"])).sourceAssetId).toBe(photo);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("15-second fashion ads use the campaign photo, quoted format and approved video in the ZIP", async ({ page }) => {
+  test.setTimeout(150000);
+  const fixture = await startMerchantFixture({ mockProviders: true, fixtureFalBudget: "10" });
+  try {
+    const workspace = await merchant(page, fixture);
+    const product = (await fixture.db.query("select id,asset_id from brand_products where workspace_id=$1", [workspace])).rows[0];
+    const campaignResponse = await page.request.post(fixture.origin + "/api/brands/workspace", {
+      data: { action: "campaignFromPhoto", workspace, asset: product.asset_id },
+    });
+    expect(campaignResponse.ok()).toBe(true);
+    const { id: campaign } = await campaignResponse.json();
+    const params = new URLSearchParams({ workspace, campaign, source: product.asset_id });
+    const url = fixture.origin + "/brands/studio/video-ads?" + params;
+    await page.goto(url);
+    const runway = page.getByRole("button", { name: /Runway walk/ });
+    await expect(runway).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Approved starting image")).toHaveValue(product.asset_id);
+    const photographer = page.getByRole("link", { name: "Create an on-model photo", exact: true });
+    await photographer.click();
+    await expect(page.getByLabel("Photography style")).toHaveValue("On-model");
+    await expect(page.getByRole("combobox", { name: "Product", exact: true })).toHaveValue(product.id);
+    expect(new URL(page.url()).searchParams.get("campaign")).toBe(campaign);
+    await page.goto(url);
+    const storyboard = page.getByRole("region", { name: "Shot plan" });
+    await expect(storyboard.getByRole("listitem")).toHaveCount(3);
+    await expect(storyboard).toContainText("11–15s");
+    await page.getByRole("button", { name: /Editorial model showcase/ }).click();
+    await expect(storyboard).toContainText("Show the fabric");
+    await runway.click();
+    const script = "Meet our velvet evening dress. Discover the new collection today.";
+    const assets = [];
+    for (const direction of ["runway", "product-intro"]) {
+      if (direction === "product-intro") {
+        await page.getByRole("button", { name: /Spoken product introduction/ }).click();
+        const line = page.getByLabel("Presenter’s spoken line");
+        await line.fill(Array(16).fill("word").join(" "));
+        await expect(page.getByRole("button", { name: "Generate 15-second ad" })).toBeDisabled();
+        await line.fill(script);
+      }
+      const quote = page.getByText(/Estimated provider cost/);
+      await expect(quote).toContainText(direction === "runway" ? "$1.68" : "$2.52");
+      await page.getByRole("checkbox", { name: /I have permission to send/ }).check();
+      await page.getByRole("checkbox", { name: /I confirm the premium/ }).check();
+      await page.getByRole("checkbox", { name: /Generate one 15-second ad/ }).check();
+      await page.getByRole("button", { name: "Generate 15-second ad" }).click();
+      await refreshResult(page);
+      const film = page.getByLabel("Generated product film", { exact: true });
+      await expect.poll(() => film.evaluate(video => video.duration)).toBeCloseTo(15, 0);
+      if (direction === "product-intro") {
+        await expect(page.getByText(/Play with sound and check the spoken line/)).toBeVisible();
+        await expect(page.getByRole("paragraph").filter({ hasText: "Presenter’s line" })).toContainText(script);
+      }
+      await page.getByRole("button", { name: "Approve for publication" }).click();
+      const mp4 = page.getByRole("link", { name: "Download MP4" });
+      await expect(mp4).toBeVisible();
+      const asset = new URL(await mp4.getAttribute("href"), fixture.origin).pathname.split("/").pop();
+      const stored = await fixture.db.query("select metadata from brand_assets where id=$1 and approved", [asset]);
+      expect(stored.rows[0].metadata).toMatchObject({
+        campaignId: campaign, productId: product.id, sourceId: product.asset_id, filmDirection: direction,
+        requestedDurationSeconds: 15, nativeAudioRequested: direction === "product-intro",
+        ...(direction === "product-intro" && { script }),
+      });
+      assets.push(asset);
+    }
+    expect(new Set(assets).size).toBe(2);
+    await page.getByRole("link", { name: "Open campaign package" }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download campaign ZIP" }).click();
+    const archive = unzipSync(await readFile(await (await download).path()));
+    const paths = JSON.parse(strFromU8(archive["asset-files.json"]));
+    for (const id of assets) expect(archive[paths[id]]?.length).toBeGreaterThan(0);
+    expect(strFromU8(archive["advertising-copy.txt"])).toContain(script);
     expect(fixture.errors).toEqual([]);
   } finally {
     await fixture.close();
@@ -594,6 +673,7 @@ test("photography and video run through persistent queues, fidelity review, appr
     expect(result.status()).toBe(200);
     expect((await sharp(await result.body()).metadata()).format).toBe("jpeg");
     await goto("video-ads");
+    await page.getByRole("button", { name: /Quick motion clip/ }).click();
     await page.getByLabel("Approved starting image").selectOption(photo);
     await expect(page.getByText(/Estimated provider cost/)).toContainText(
       "$0.21",

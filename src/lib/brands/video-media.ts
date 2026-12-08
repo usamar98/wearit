@@ -1,3 +1,5 @@
+import { fashionFilmDuration } from "./fashion-film";
+
 type Box = { type: string; start: number; end: number };
 
 function readBox(bytes: Buffer, p: number, end: number): Box {
@@ -103,13 +105,20 @@ export function inspectStudioVideo(bytes: Buffer) {
   const movie = nested(box(boxes, "moov"));
   const movieTime = timeline(bytes, box(movie, "mvhd"));
   let durationSeconds = movieTime.seconds;
+  let pictureDurationSeconds = 0;
+  let hasAudio = false;
   let width = 0, height = 0;
   for (const track of movie.filter(entry => entry.type === "trak")) {
     const trackBoxes = nested(track);
     const media = nested(box(trackBoxes, "mdia"));
-    durationSeconds = Math.max(durationSeconds, localTrackDuration(bytes, media), presentationDuration(bytes, trackBoxes, movieTime.scale));
+    const mediaSeconds = localTrackDuration(bytes, media);
+    durationSeconds = Math.max(durationSeconds, mediaSeconds, presentationDuration(bytes, trackBoxes, movieTime.scale));
     const handler = box(media, "hdlr");
-    if (handler.start + 12 > handler.end || bytes.toString("ascii", handler.start + 8, handler.start + 12) !== "vide") continue;
+    if (handler.start + 12 > handler.end) continue;
+    const handlerType = bytes.toString("ascii", handler.start + 8, handler.start + 12);
+    if (handlerType === "soun") hasAudio = true;
+    if (handlerType !== "vide") continue;
+    pictureDurationSeconds = mediaSeconds;
     if (width || height) throw new Error("Choose a video with a single picture track.");
     const tkhd = box(trackBoxes, "tkhd");
     if (tkhd.end - tkhd.start < 84) throw new Error("Missing video dimensions.");
@@ -118,10 +127,14 @@ export function inspectStudioVideo(bytes: Buffer) {
   }
   if (width < 1 || height < 1 || !Number.isFinite(durationSeconds) || durationSeconds <= 0)
     throw new Error("Missing video track.");
-  return { width: Math.ceil(width), height: Math.ceil(height), durationSeconds };
+  return { width: Math.ceil(width), height: Math.ceil(height), durationSeconds, pictureDurationSeconds, hasAudio };
 }
 
 export function usableClipLength(seconds: unknown, motionReference: boolean) {
   return typeof seconds === "number" && Number.isFinite(seconds) &&
     seconds > 0 && seconds <= 10 && (!motionReference || seconds >= 3);
+}
+
+export function matchesFashionFilmOutput(info: ReturnType<typeof inspectStudioVideo> | undefined, withSpeech: boolean) {
+  return !!info && Math.abs(info.pictureDurationSeconds - fashionFilmDuration) <= 0.5 && (!withSpeech || info.hasAudio);
 }

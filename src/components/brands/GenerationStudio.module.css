@@ -249,6 +249,42 @@
 }
 .motionReference img { object-fit: cover; border-radius: .35rem; }
 .motionReference p { margin: 0; font-size: .84rem; }
+.filmFormats {
+  min-width: 0;
+  padding: 0;
+  margin: 0 0 1.15rem;
+  border: 0;
+}
+.filmFormats legend, .spokenCopy label { margin-bottom: .4rem; font-size: .85rem; font-weight: 600; }
+.filmFormats > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.filmFormats button {
+  min-width: 0;
+  padding: .65rem .75rem;
+  border: 1px solid var(--mono-200);
+  border-radius: 6px;
+  background: var(--mono-0);
+  color: var(--mono-950);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.filmFormats button[aria-pressed="true"] { color: white; border-color: var(--mono-950); background: var(--mono-950); }
+.filmFormats button strong, .filmFormats button span { display: block; }
+.filmFormats button strong { font-size: .88rem; }
+.filmFormats button span { margin-top: .15rem; font-size: .74rem; }
+.sourceAdvice { display: flex; align-items: flex-start; gap: .75rem; margin: 1rem 0; font-size: .85rem; }
+.sourceAdvice img { width: 4.25rem; height: 5.25rem; flex-shrink: 0; object-fit: contain; background: var(--mono-50); border-radius: 5px; }
+.sourceAdvice p { margin: .12rem 0 .25rem; }
+.sourceAdvice a { text-underline-offset: .2em; text-decoration: underline; }
+.storyboard { padding-top: 1rem; border-top: 1px solid var(--mono-200); }
+.storyboard h3 { margin: 0; }
+.storyboard p { margin: .3rem 0 .75rem; font-size: .85rem; }
+.storyboard ol { display: grid; gap: .45rem; padding: 0; margin: 0; list-style: none; }
+.storyboard li { display: grid; grid-template-columns: 3.7rem minmax(0, 1fr); font-size: .85rem; line-height: 1.4; }
+.storyboard li span { font-variant-numeric: tabular-nums; color: var(--mono-600); }
+.storyboard summary { cursor: pointer; }
+.spokenCopy { display: grid; margin-top: 1rem; }
+.spokenCopy small { margin-top: .25rem; color: var(--mono-600); }
 .controls textarea { width: 100%; padding: .6rem; font: inherit; }
 .report form {
   display: grid;

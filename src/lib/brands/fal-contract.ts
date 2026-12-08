@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { motionNames } from "./motion-presets";
+import { fashionFilmDirections, fashionFilmInputError, fashionFilmScriptMaxLength, type FashionFilmDirection } from "./fashion-film";
 
 export const photoStyles = [
   "Catalog",
@@ -36,6 +37,10 @@ export const compositions = [
 ] as const;
 export const ratios = ["1:1", "4:5", "9:16", "16:9"] as const;
 export const motions = motionNames;
+export const fashionFilmModels = ["video-fashion-film", "video-fashion-film-audio"] as const;
+export function isFashionFilmModel(key: string): key is (typeof fashionFilmModels)[number] {
+  return key === "video-fashion-film" || key === "video-fashion-film-audio";
+}
 export const advancedModelKeys = [
   "talking-ad", "brand-model", "outfit", "reframe", "motion-transfer", "video-upscale",
   "background-remove", "image-upscale",
@@ -67,6 +72,7 @@ export const modelKeys = [
   "video-standard",
   "video-pro",
   "video-cinema",
+  ...fashionFilmModels,
   "concept",
   ...advancedModelKeys,
 ] as const;
@@ -119,6 +125,8 @@ export const generationRequest = z
     ratio: z.enum(ratios).default("4:5"),
     motion: z.enum(motions).default("Slow camera push-in"),
     motionPrompt: z.string().trim().min(1).max(400).optional(),
+    filmDirection: z.enum(fashionFilmDirections).optional(),
+    filmScript: z.string().trim().min(1).max(fashionFilmScriptMaxLength).transform(value => value.replace(/\s+/gu, " ")).optional(),
     talent: z
       .enum(["Garment only", "Synthetic adult model", "My reference model"])
       .default("Garment only"),
@@ -134,6 +142,16 @@ export const generationRequest = z
   .superRefine((input, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
+    if (isFashionFilmModel(input.model)) {
+      const error = fashionFilmInputError(input.filmDirection, input.filmScript);
+      if (error) issue(input.filmDirection ? "filmScript" : "filmDirection", error);
+      if ((input.model === "video-fashion-film-audio") !== (input.filmDirection === "product-intro"))
+        issue("model", "Choose the spoken film price for a product introduction.");
+      if (!input.sourceAssetId) issue("sourceAssetId", "Choose an approved on-model photograph.");
+      if (input.batch) issue("batch", "Submit one film at a time.");
+    } else if (input.filmDirection !== undefined || input.filmScript !== undefined) {
+      issue("filmDirection", "Choose a fashion film to use this direction.");
+    }
     if (input.motionPrompt && !["video-standard", "video-pro", "video-cinema"].includes(input.model))
       issue("motionPrompt", "Motion direction requires an image-to-video model.");
     if (input.endAssetId && (input.model !== "video-pro" || input.endAssetId === input.sourceAssetId))
@@ -180,6 +198,7 @@ export type StudioQuote = {
 };
 export type PublicJob = {
   modelKey?: ModelKey;
+  filmDirection?: FashionFilmDirection;
   script?: string;
   productId?: string;
   campaignId?: string;

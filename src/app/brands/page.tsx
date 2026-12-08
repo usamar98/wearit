@@ -13,7 +13,7 @@ const faqs = [
   ],
   [
     "Can I use the same approved photo in different ads?",
-    "Yes. Use an approved photo in an image ad, a carousel or a five-second product video. An on-model photo can also become a ten-second talking ad with your script. Review the results and download approved assets together from Campaign Builder.",
+    "Yes. Use an approved photo for an image ad or carousel. With an on-model photo, you can also direct a 15-second runway walk, editorial shoot or spoken product introduction. Review the results and download approved assets together from Campaign Builder.",
   ],
   [
     "How do I start a campaign?",

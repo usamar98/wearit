@@ -90,7 +90,7 @@ test("registry rejects missing switches, stale price checks and invalid credit a
   const quotes = studioQuotes(allowed, now);
   assert.deepEqual(
     quotes.map((q) => q.credits),
-    [1, 2, 3, 1, 2, 5, 7, 12, 1, 23, 2, 2, 1, 14, 6, 1, 3],
+    [1, 2, 3, 1, 2, 5, 7, 12, 34, 51, 1, 23, 2, 2, 1, 14, 6, 1, 3],
   );
   assert.equal(quotes.find((m) => m.key === "concept")?.enabled, false);
   assert.ok(
@@ -98,6 +98,50 @@ test("registry rejects missing switches, stale price checks and invalid credit a
       .filter((q) => q.mode === "video")
       .every((q) => !q.enabled),
   );
+});
+
+test("professional films reserve the full 15 seconds and bind native audio to its own confirmed quote", () => {
+  const quotes = studioQuotes({ ...allowed, BRAND_DAILY_GENERATION_USD: "3" }, now);
+  const script = "this is our wool coat. take a closer look.";
+  for (const direction of ["runway", "editorial", "product-intro"] as const) {
+    const speech = direction === "product-intro";
+    const model = speech ? "video-fashion-film-audio" : "video-fashion-film";
+    const quote = quotes.find(item => item.key === model)!;
+    assert.equal(quote.estimatedUsd, speech ? 2.52 : 1.68);
+    assert.equal(quote.credits, speech ? 51 : 34);
+    assert.equal(quote.enabled, true);
+    assert.equal(quote.minimumPlan, "pro");
+    assert.equal(models[model].endpoint, "fal-ai/kling-video/v3/pro/image-to-video");
+    const input = request({
+      model, filmDirection: direction, filmScript: speech ? script : undefined,
+      confirmVideo: true, confirmPremium: true, confirmUsd: quote.estimatedUsd,
+      confirmCredits: quote.credits!, sourceAssetId: randomUUID(),
+    });
+    assert.equal(submissionIssue(input, quote), null);
+    for (const changed of [{ confirmUsd: 0.56 }, { confirmPremium: false }, { confirmVideo: false }]) {
+      assert.ok(submissionIssue({ ...input, ...changed }, quote));
+    }
+    const body = providerInput(input, product, "approved-photo");
+    assert.equal(body.start_image_url, "approved-photo");
+    assert.equal(body.duration, "15");
+    assert.equal(body.generate_audio, speech);
+    assert.equal(body.shot_type, "customize");
+    assert.equal(body.prompt, undefined);
+    assert.equal(body.aspect_ratio, undefined);
+    const shots = body.multi_prompt as { duration: string; prompt: string }[];
+    assert.equal(shots.length, 3);
+    assert.equal(shots.reduce((total, shot) => total + Number(shot.duration), 0), 15);
+    assert.equal(shots.filter(shot => shot.prompt.includes(script)).length, speech ? 1 : 0);
+    assert.throws(() => request({ ...input, sourceAssetId: undefined }));
+    assert.throws(() => request({ ...input, model: speech ? "video-fashion-film" : "video-fashion-film-audio" }));
+    assert.throws(() => request({ ...input, model: "video-cinema" }));
+    assert.throws(() => request({ ...input, filmDirection: undefined }));
+    assert.throws(() => request({ ...input, motionPrompt: "a different camera direction" }));
+    assert.throws(() => request({ ...input, filmScript: speech ? undefined : script }));
+  }
+  const capped = studioQuotes({ ...allowed, BRAND_DAILY_GENERATION_USD: "2" }, now);
+  assert.equal(capped.find(item => item.key === "video-fashion-film")?.enabled, true);
+  assert.equal(capped.find(item => item.key === "video-fashion-film-audio")?.enabled, false);
 });
 
 test("server compares exact quote, requires distinct premium/video consent and bounds output count", () => {

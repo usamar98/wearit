@@ -235,7 +235,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
   const toolsForPage = advancedTools.filter(tool => tool.path === view);
   const requestedTool = get("tool") === "upscale" ? "video-upscale" : get("tool");
   const activeTool = toolsForPage.find(tool => tool.key === requestedTool) ?? toolsForPage[0];
-  const requestedProduct = planner || (activeTool && activeTool.key !== "brand-model") ? get("product") : "";
+  const requestedProduct = planner || view === "studio/photography" || (activeTool && activeTool.key !== "brand-model") ? get("product") : "";
   if (requestedProduct && !z.uuid().safeParse(requestedProduct).success) notFound();
   if (activeTool && requestedTool && activeTool.key !== requestedTool) notFound();
   if (modelId && (view !== "studio/photography" || !z.uuid().safeParse(modelId).success)) notFound();
@@ -524,7 +524,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
             research={get("research")} keyword={get("keyword")} reference={reference}
             country={get("country")} language={get("language")} occasion={get("occasion").slice(0,160)}
             season={get("season")} category={get("category").slice(0,160)} relatedCategories={get("relatedCategories").slice(0,200)} weights={get("weights")} complimentary={!!wallet?.complimentary}
-            quotes={wallet ? memberStudioPricing(process.env,role,wallet).quotes.filter(q=>q.key==="standard" || q.key==="video-standard") : []}/>}
+            quotes={wallet ? memberStudioPricing(process.env,role,wallet).quotes.filter(q=>q.key==="standard" || q.key==="video-fashion-film") : []}/>}
           {view.startsWith("intelligence") && !demand && (
             <AdRadar
               complimentary={wallet?.complimentary}
@@ -602,7 +602,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
           {!setup &&
             (view === "studio/photography" || view === "studio/video-ads") && (
               <GenerationStudio
-                key={[id, view, selectedId, studioSource, modelId].join("/")}
+                key={[id, view, selectedId, studioSource, modelId, requestedProduct, get("setup"), get("format")].join("/")}
                 workspaceId={id}
                 products={products}
                 assets={assets}
@@ -610,12 +610,11 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
                 allowBatch={wallet?.plan === "max"}
                 pricing={wallet ? memberStudioPricing(process.env, role, wallet) : undefined}
                 campaignId={get("campaign") ? campaign?.id : undefined}
-                initialStyle={
-                  (get("campaign") ? campaign?.brief.style : "") ||
-                  kit.photography
-                }
+                initialClip={view === "studio/video-ads" && get("format") === "clip"}
+                initialStyle={view === "studio/photography" && get("setup") === "on-model"
+                  ? "On-model" : (get("campaign") ? campaign?.brief.style : "") || kit.photography}
                 initialProductId={
-                  get("campaign") ? campaign?.product_id : undefined
+                  get("campaign") ? campaign?.product_id : requestedProduct || undefined
                 }
                 initialSourceId={studioSource || undefined}
                 initialModelId={modelId || undefined}

@@ -42,6 +42,13 @@ globalThis.fetch = async (input, init) => {
         const bytes=Buffer.from(await originalFile.arrayBuffer());
         const {width,height}=await sharp(bytes).metadata();
         accepted.set(id,{utility,width,height});
+      } else if (video && payload.duration === "15") {
+        if (!url.pathname.endsWith("/v3/pro/image-to-video") || payload.shot_type !== "customize" ||
+            !Array.isArray(payload.multi_prompt) || payload.multi_prompt.length !== 3 || payload.prompt ||
+            payload.multi_prompt.reduce((seconds, shot) => seconds + Number(shot.duration), 0) !== 15) {
+          return Response.json({ detail: "Invalid fashion film storyboard" }, { status: 422 });
+        }
+        accepted.set(id, "fashion-film");
       } else accepted.set(id, video);
       return Response.json({ status: "IN_QUEUE", request_id: id });
     }
@@ -53,7 +60,7 @@ globalThis.fetch = async (input, init) => {
     if(typeof video==="object") return Response.json({image:{url:"https://fal.media/fixture/"+id+".png"}},{headers:{"x-fal-request-id":id}});
     return Response.json(
       video
-        ? { video: { url: "https://fal.media/fixture/clip.mp4" } }
+        ? { video: { url: video === "fashion-film" ? "https://fal.media/fixture/fashion-film.mp4" : "https://fal.media/fixture/clip.mp4" } }
         : { images: [{ url: "https://fal.media/fixture/product.webp" }] },
       { headers: { "x-fal-request-id": id } },
     );
@@ -65,6 +72,9 @@ globalThis.fetch = async (input, init) => {
       const scale=value.utility==="upscale"?2:1;
       const frame=sharp({create:{width:value.width*scale,height:value.height*scale,channels:4,background:{r:22,g:44,b:66,alpha:value.utility==="cutout"?0.5:1}}});
       return new Response(await frame.png().toBuffer(),{headers:{"content-type":"image/png"}});
+    }
+    if (url.pathname === "/fixture/fashion-film.mp4") {
+      return new Response(await readFile("tests/fixtures/brand-fashion-film.mp4"), { headers: { "content-type": "video/mp4" } });
     }
     const film = url.pathname === "/fixture/clip.mp4";
     return new Response(

@@ -111,6 +111,7 @@ export default function CampaignOverview({ workspace, campaign, product, record,
                 <video controls playsInline preload="none" aria-label={video.name} src={assetUrl(workspace, video.id)} />
                 <strong>{video.name}</strong>
                 {canEdit && video.metadata?.productId === product.id &&
+                  !(typeof video.metadata.durationSeconds === "number" && video.metadata.durationSeconds > 10) &&
                   (!video.metadata.campaignId || video.metadata.campaignId === campaign.id) &&
                   <Link className="brand-plain" href={workspaceHref("studio/media-tools", workspace, {
                   campaign: campaign.id, source: video.id, tool: "upscale",

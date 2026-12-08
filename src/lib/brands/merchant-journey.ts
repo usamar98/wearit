@@ -6,7 +6,7 @@ export type FirstOutput = NonNullable<Kit["firstOutput"]>;
 export const outputLabels: Record<FirstOutput, string> = {
   "Static ad": "Image advertisement",
   "Product photography": "Product photography",
-  Video: "Five-second video",
+  Video: "Fashion video ad",
   Carousel: "Carousel advertisement",
 };
 

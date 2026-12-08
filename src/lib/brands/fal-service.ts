@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { limitBrandWrite, requireBrandWorkspace } from "./server";
-import { inspectStudioVideo, usableClipLength } from "./video-media";
+import { inspectStudioVideo, matchesFashionFilmOutput, usableClipLength } from "./video-media";
+import { fashionFilmDuration, fashionFilmPresets, isFashionFilmDirection } from "./fashion-film";
 import { inspectUtilitySource, utilityFileLimit, type UtilitySource } from "./image-utility";
 import {
   readBrandJob,
@@ -15,6 +16,7 @@ import {
 import {
   modelKeys,
   isAdvancedModel,
+  isFashionFilmModel,
   isImageUtility,
   type AdvancedModelKey,
   type GenerationInput,
@@ -49,8 +51,12 @@ const assetLabels: Record<Exclude<AdvancedModelKey, "brand-model">, string> = {
   "image-upscale": "2× photo",
 };
 
-function generatedAssetName(key: ModelKey, title: string, video: boolean) {
+function generatedAssetName(key: ModelKey, title: string, video: boolean, filmDirection: unknown) {
   if (key === "brand-model") return title.slice(0, 160);
+  if (isFashionFilmModel(key) && isFashionFilmDirection(filmDirection)) {
+    const name = fashionFilmPresets[filmDirection].label;
+    return title.slice(0, 160 - name.length - 3) + " · " + name;
+  }
   if (!isAdvancedModel(key)) return (title + (video ? " film" : " photograph")).slice(0, 160);
   const suffix = " · " + assetLabels[key];
   return title.slice(0, 160 - suffix.length) + suffix;
@@ -68,8 +74,9 @@ function jobModel(job: BrandJob) {
   return model;
 }
 function talkingScript(model: ModelKey, payload: BrandJob["payload"]) {
-  return model === "talking-ad" && typeof payload.script === "string"
-    ? { script: payload.script.slice(0, 200) } : {};
+  const script = model === "video-fashion-film-audio" ? payload.filmScript
+    : model === "talking-ad" ? payload.script : undefined;
+  return typeof script === "string" ? { script: script.slice(0, 200) } : {};
 }
 
 export function presentJob(job: BrandJob): PublicJob {
@@ -82,6 +89,9 @@ export function presentJob(job: BrandJob): PublicJob {
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
     modelKey: model,
+    ...(isFashionFilmModel(model) && isFashionFilmDirection(job.payload.filmDirection) && {
+      filmDirection: job.payload.filmDirection,
+    }),
     ...talkingScript(model, job.payload),
     video: models[model].kind === "video",
     createdAt: job.created_at,
@@ -191,6 +201,7 @@ async function reference(
     );
   return {
     id: data.id as string,
+    kind: data.kind as string,
     path: data.storage_path as string,
     url: signed.data.signedUrl,
     metadata: data.metadata as Record<string, unknown> | null,
@@ -304,6 +315,8 @@ export async function submitGeneration(
     input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
     input.endAssetId ? reference(context, input.endAssetId, "still") : null,
   ]);
+  if (isFashionFilmModel(input.model) && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
+    throw new PlatformError(400, "Choose an approved photograph of the garment on its model.");
   if (
     useSelection && garment && [source, endFrame].some(frame => frame &&
       ((frame.id !== garment.asset_id && frame.metadata?.productId !== garment.id) ||
@@ -479,6 +492,11 @@ export async function refreshGeneration(job: BrandJob) {
     if (output.requestId && output.requestId !== requestId)
       throw new Error("Mismatched result.");
     const file = await importFalMedia(output.data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
+    if (isFashionFilmModel(key) && !matchesFashionFilmOutput(file.videoInfo, key === "video-fashion-film-audio")) {
+      return settle("requires_reconciliation", {
+        message: "The delivered film needs a duration or audio review. The original provider request is retained.",
+      });
+    }
     const path =
       job.workspace_id +
       "/generated/" +
@@ -505,13 +523,14 @@ export async function refreshGeneration(job: BrandJob) {
       background: job.payload.background,
       lighting: job.payload.lighting,
       composition: job.payload.composition,
-      ratio: job.payload.ratio,
+      // Professional films inherit their framing from the actual source.
+      ...(!isFashionFilmModel(key) && {ratio: job.payload.ratio}),
     };
     const record = await db.rpc("brand_publish_generation", {
       p_job: job.id,
       p_path: path,
       p_mime: file.mime,
-      p_name: generatedAssetName(key, String(job.payload.title), video),
+      p_name: generatedAssetName(key, String(job.payload.title), video, job.payload.filmDirection),
       p_metadata: {
         jobId: job.id,
         productId: job.payload.productId,
@@ -523,6 +542,11 @@ export async function refreshGeneration(job: BrandJob) {
         batchId: (job.payload.batch as { id?: string } | undefined)?.id ?? null,
         syntheticModel: portrait || (!video && job.payload.talent === "Synthetic adult model" && !job.payload.modelAssetId),
         ...direction,
+        ...(isFashionFilmModel(key) && {
+          filmDirection: job.payload.filmDirection,
+          requestedDurationSeconds: fashionFilmDuration,
+          nativeAudioRequested: key === "video-fashion-film-audio",
+        }),
         ...talkingScript(key, job.payload),
         ...file.videoInfo,
         ...(portrait && {

@@ -12,7 +12,7 @@ export const quantityLabels = {
   photos: "Product photographs",
   ads: "Static ad variations",
   carousels: "Carousels",
-  videos: "Five-second videos",
+  videos: "15-second runway ads",
   headlines: "Headlines",
   captions: "Captions",
 };
@@ -164,7 +164,7 @@ export function estimatePackage(
   const lines = (
     [
       ["photos", "standard"],
-      ["videos", "video-standard"],
+      ["videos", "video-fashion-film"],
     ] as const
   )
     .filter(([field]) => quantities[field] > 0)
@@ -244,7 +244,7 @@ export function draftCreative(
       "Photograph the same garment in an original styled look.",
     ],
     video: [
-      `Open on the approved photograph of ${garment}, push gently toward one visible detail, then hold a frame for “${cta}”.`,
+      `Start with an approved full-length photo of a model wearing ${garment}. Follow the model walking toward camera, cut to the garment moving in profile, then finish on a held pose with room for “${cta}”.`,
     ],
     cta,
     formats: inputs.platforms.map((platform) =>

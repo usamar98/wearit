@@ -15,6 +15,7 @@ import {
   lights,
   motions,
   isAdvancedModel,
+  isFashionFilmModel,
   photoStyles,
   ratios,
   reviewCategories,
@@ -36,6 +37,14 @@ import {
 } from "./GenerationStudioExtras";
 import styles from "./GenerationStudio.module.css";
 import { getMotionPreset, motionRecommendation } from "@/lib/brands/motion-presets";
+import {
+  defaultFashionFilmScript,
+  fashionFilmDuration,
+  fashionFilmInputError,
+  fashionFilmPresets,
+  type FashionFilmDirection,
+} from "@/lib/brands/fashion-film";
+import { FilmFormatPicker, FilmStoryboard } from "./FilmStoryboard";
 
 type Props = {
   workspaceId: string;
@@ -46,6 +55,7 @@ type Props = {
   initialProductId?: string;
   initialSourceId?: string;
   initialModelId?: string;
+  initialClip?: boolean;
   initialStyle?: string;
   allowBatch?: boolean;
   pricing?: Omit<History, "jobs">;
@@ -96,6 +106,7 @@ export default function GenerationStudio({
   initialProductId,
   initialSourceId,
   initialModelId,
+  initialClip = false,
   initialStyle,
   allowBatch = false,
   pricing,
@@ -109,9 +120,11 @@ export default function GenerationStudio({
   const [motionName, setMotionName] = useState("Slow camera push-in");
   const motion = getMotionPreset(motionName);
   const suggestedMotion = motionRecommendation(motionName);
-  const [modelKey, setModel] = useState<ModelKey>(
-    video ? "video-standard" : "standard",
-  );
+  const [modelKey, setModel] = useState<ModelKey>(video
+    ? initialClip ? "video-standard" : "video-fashion-film" : "standard");
+  const [filmDirection, setFilmDirection] = useState<FashionFilmDirection>("runway");
+  const [spokenCopy, setSpokenCopy] = useState<string | null>(null);
+  const professional = video && isFashionFilmModel(modelKey);
   const [talent, setTalent] = useState<string>(
     initialModelId ? "My reference model" : setups.find(setup => setup.settings.style === initialStyle)?.talent ?? "Garment only",
   );
@@ -130,12 +143,21 @@ export default function GenerationStudio({
   const pending = useRef<{ signature: string; key: string } | null>(null);
   const form = useRef<HTMLFormElement>(null);
   const product = products.find((item) => item.id === productId);
+  const script = spokenCopy ?? defaultFashionFilmScript(product?.name || "this piece");
+  const intro = professional && filmDirection === "product-intro";
+  const scriptError = professional ? fashionFilmInputError(filmDirection, intro ? script : undefined) : null;
+  const filmLabel = professional ? fashionFilmPresets[filmDirection].label : "";
   const quote = history.quotes.find((item) => item.key === modelKey);
   const needsModel = !!quote?.requiresModel || talent === "My reference model";
-  const stills = product ? assets.filter(item => isCampaignPhoto(item, product, campaignId)) : [];
+  const stills = product ? assets.filter(item => isCampaignPhoto(item, product, campaignId) && (!professional || item.kind !== "design")) : [];
   const sourceId = video
     ? source ? stills.find(s => s.id === source)?.id : stills[0]?.id
     : product?.asset_id;
+  const sourcePhoto = stills.find(item => item.id === sourceId);
+  const flatLay = professional && sourcePhoto?.metadata?.composition === "Flat lay";
+  const photoStudio = workspaceHref("studio/photography", workspaceId, {
+    setup: "on-model", ...(productId && { product: productId }), ...(campaignId && { campaign: campaignId }),
+  });
   const models = assets.filter(
     (item) =>
       item.kind === "model" ||
@@ -144,11 +166,18 @@ export default function GenerationStudio({
         item.metadata?.syntheticModel === true &&
         getProfile(item)),
   );
-  const recommendedKey = video ? suggestedMotion.model
+  const recommendedKey = professional ? undefined : video ? suggestedMotion.model
     : needsModel && referenceId && (modelKey === "tryon" || settings.style === "On-model") ? "garment-transfer"
     : !quote?.requiresModel && ["Product close-up", "Luxury editorial", "Website hero"].includes(settings.style) ? "editorial"
     : undefined;
   const recommended = history.quotes.find(item => item.enabled && item.key === recommendedKey && item.key !== modelKey);
+  function chooseFormat(format: FashionFilmDirection | "clip") {
+    if (format === "clip") setModel("video-standard");
+    else {
+      setFilmDirection(format);
+      setModel(format === "product-intro" ? "video-fashion-film-audio" : "video-fashion-film");
+    }
+  }
   function shotControl(label: string, field: keyof ShotSettings, options: readonly string[]) {
     return (
       <label>
@@ -168,6 +197,7 @@ export default function GenerationStudio({
     : products;
   const jobs = history.jobs.filter(item => !isAdvancedModel(item.modelKey) && item.video === video && (!campaignId || item.campaignId === campaignId));
   const review = jobs.find((item) => item.id === reviewId) ?? jobs[0];
+  const reviewFormat = review?.filmDirection ? fashionFilmPresets[review.filmDirection].label : review?.model;
   const output = review?.assetId;
   const outputCampaign = review?.campaignId || campaignId;
   const isApproved =
@@ -243,7 +273,7 @@ export default function GenerationStudio({
   }, [activeId, poll]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!quote?.enabled || locked.current) return;
+    if (!quote?.enabled || locked.current || scriptError || flatLay) return;
     locked.current = true;
     setBusy(true);
     setError("");
@@ -265,7 +295,9 @@ export default function GenerationStudio({
       composition: value("composition") || undefined,
       ratio: value("ratio") || undefined,
       motion: value("motion") || undefined,
-      motionPrompt: video ? value("motionPrompt") || undefined : undefined,
+      motionPrompt: video && !professional ? value("motionPrompt") || undefined : undefined,
+      filmDirection: professional ? filmDirection : undefined,
+      filmScript: intro ? script.trim() : undefined,
       talent:
         !video && needsModel
           ? "My reference model"
@@ -370,7 +402,8 @@ export default function GenerationStudio({
     <div className={styles.studio}>
       <form className={styles.panel} onSubmit={submit} ref={form}>
         <fieldset className={styles.controls} disabled={busy}>
-          <h2>{video ? "Create a product film" : "New product photograph"}</h2>
+          <h2>{video ? "Create a fashion video ad" : "New product photograph"}</h2>
+          {video && <FilmFormatPicker value={professional ? filmDirection : "clip"} onChange={chooseFormat} />}
           {allowBatch && !video && !campaignId && (
             <ProductBatch
               products={products}
@@ -410,6 +443,7 @@ export default function GenerationStudio({
                 onChange={(e) => {
                   setProduct(e.target.value);
                   setSource("");
+                  setSpokenCopy(null);
                 }}
                 disabled={!!campaignId && !!initialProductId}
               >
@@ -426,7 +460,7 @@ export default function GenerationStudio({
                 ))}
               </select>
             </label>
-            <label>
+            {!professional && <label>
               Generation model
               <select
                 value={modelKey}
@@ -434,7 +468,7 @@ export default function GenerationStudio({
               >
                 {history.quotes
                   .filter(
-                    (item) => item.mode === mode && item.key !== "concept" && !isAdvancedModel(item.key),
+                    (item) => item.mode === mode && item.key !== "concept" && !isAdvancedModel(item.key) && !isFashionFilmModel(item.key),
                   )
                   .map((item) => (
                     <option key={item.key} value={item.key}>
@@ -443,7 +477,7 @@ export default function GenerationStudio({
                     </option>
                   ))}
               </select>
-            </label>
+            </label>}
             {video ? (
               <>
                 <label>
@@ -453,8 +487,8 @@ export default function GenerationStudio({
                     onChange={(e) => setSource(e.target.value)}
                     required
                   >
-                    {!stills.length && (
-                      <option value="">Approve a product image first</option>
+                    {!sourceId && (
+                      <option value="">{stills.length ? "Select an approved photo" : "Approve a product image first"}</option>
                     )}
                     {stills.map((item) => (
                       <option key={item.id} value={item.id}>
@@ -469,7 +503,7 @@ export default function GenerationStudio({
                     {stills.filter(item => item.id !== sourceId).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                   </select>
                 </label>}
-                <label>Camera movement
+                {!professional && <><label>Camera movement
                   <select name="motion" value={motionName} onChange={event => setMotionName(event.target.value)}>
                     {motions.map(name => <option key={name}>{name}</option>)}
                   </select>
@@ -481,7 +515,7 @@ export default function GenerationStudio({
                 </div>
                 <label>Motion direction
                   <textarea key={motion.name} name="motionPrompt" defaultValue={motion.prompt} rows={4} maxLength={400} required />
-                </label>
+                </label></>}
               </>
             ) : (
               <>
@@ -534,7 +568,18 @@ export default function GenerationStudio({
               </>
             )}
           </div>
-          {video && (
+          {professional && <>
+            <div className={styles.sourceAdvice}>
+              {sourceId && <Image unoptimized src={refUrl(sourceId)} width={68} height={84} alt="Selected starting photo" />}
+              <div>
+                <strong>{intro ? "Start with a visible face" : "Start with a full-length model photo"}</strong>
+                <p>{flatLay ? "This photo is a flat lay. " : ""}{intro ? "Use a front-facing model wearing the garment, with their mouth clearly visible." : "Choose an approved photo of a model wearing this garment, with room around their feet."}</p>
+                <Link href={photoStudio}>Create an on-model photo</Link>
+              </div>
+            </div>
+            <FilmStoryboard direction={filmDirection} script={script} onScript={setSpokenCopy} error={scriptError} />
+          </>}
+          {video && !professional && (
             <p className={styles.hint}>
               The film follows the starting image’s framing. Use a vertical
               image for 9:16.
@@ -553,7 +598,7 @@ export default function GenerationStudio({
                     `${quote.credits ?? "—"} generation ${quote.credits === 1 ? "credit" : "credits"}`}
                 </strong>
                 <span>
-                  1 {video ? "five-second film" : "image"} · Estimated provider
+                  {professional ? `${filmLabel} · ${quote.label} · ${intro ? "Generated speech" : "Silent"}` : `1 ${video ? "five-second film" : "image"}`} · Estimated provider
                   cost{" "}
                   {"$" +
                     quote.estimatedUsd.toFixed(
@@ -580,7 +625,7 @@ export default function GenerationStudio({
             </p>
           )}
           {quote?.enabled && (
-            <div className={styles.checks} key={modelKey}>
+            <div className={styles.checks} key={professional ? [modelKey, filmDirection, sourceId].join("/") : modelKey}>
               <label>
                 <input type="checkbox" name="rights" required />I have
                 permission to send these images to fal for this generation
@@ -595,7 +640,9 @@ export default function GenerationStudio({
               {video && (
                 <label>
                   <input type="checkbox" name="video" required />
-                  Generate one five-second video from this approved still.
+                  {professional
+                    ? `Generate one ${fashionFilmDuration}-second ad. I confirm the photo shows a model wearing the garment${intro ? " with a clearly visible face" : ""}.`
+                    : "Generate one five-second video from this approved still."}
                 </label>
               )}
               {batch && (
@@ -612,6 +659,7 @@ export default function GenerationStudio({
             disabled={
               busy ||
               !quote?.enabled ||
+              !!scriptError || flatLay ||
               !sourceId ||
               (!video && needsModel && !models.length)
             }
@@ -619,7 +667,7 @@ export default function GenerationStudio({
             {busy
               ? "Working…"
               : video
-                ? "Generate film"
+                ? professional ? "Generate 15-second ad" : "Generate film"
                 : "Generate photograph"}
           </button>
         </fieldset>
@@ -633,7 +681,7 @@ export default function GenerationStudio({
         )}
         {review && (
           <p className={styles.hint} role="status">
-            {review.title} · {review.model} · {statusText[review.state]}
+            {review.title} · {reviewFormat} · {statusText[review.state]}
             {review.statusDetail && " · " + review.statusDetail}
           </p>
         )}
@@ -675,6 +723,9 @@ export default function GenerationStudio({
             </figure>
           )}
         </div>
+        {review?.filmDirection === "product-intro" && review.script && <p className={styles.hint}>
+          <strong>Presenter’s line</strong><br /><span>{review.script}</span>
+        </p>}
         {!review && !sourceId && (
           <p>Add a product with a photograph to start.</p>
         )}
@@ -697,10 +748,11 @@ export default function GenerationStudio({
               </>
             ) : (
               <>
-                <p>
-                  Check the color, pattern, logo and garment details against
-                  your source.
-                </p>
+                <p>{review?.modelKey === "video-fashion-film-audio"
+                  ? "Play with sound and check the spoken line, lip movement and garment details before approval."
+                  : review?.modelKey === "video-fashion-film"
+                    ? "Watch the walk, poses and fabric movement. Compare the garment in each shot with the source photo."
+                    : "Check the color, pattern, logo and garment details against your source."}</p>
                 <button
                   className={styles.primary}
                   onClick={() =>
@@ -798,7 +850,7 @@ export default function GenerationStudio({
                   >
                     <strong>{job.title}</strong>
                     <span>
-                      {statusText[job.state]} · {job.model}
+                      {statusText[job.state]} · {job.filmDirection ? fashionFilmPresets[job.filmDirection].label : job.model}
                     </span>
                   </button>
                 </li>

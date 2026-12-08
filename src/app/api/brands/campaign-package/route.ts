@@ -28,9 +28,11 @@ export async function GET(request: Request) {
       const batch = clips.slice(offset, offset + 100);
       const { data, error } = await context.db.from("brand_assets").select("id,metadata")
         .eq("workspace_id", workspace).eq("approved", true)
-        .contains("metadata", { model: "talking-ad" }).in("id", batch.map(clip => clip.id));
+        .in("id", batch.map(clip => clip.id));
       if (error) throw new PlatformError(503, "Campaign scripts could not be loaded. Please retry.");
-      const scripts = new Map(data.map(row => [row.id, row.metadata?.script]));
+      const scripts = new Map(data
+        .filter(row => row.metadata?.model === "talking-ad" || row.metadata?.model === "video-fashion-film-audio")
+        .map(row => [row.id, row.metadata?.script]));
       for (const clip of batch) {
         const script = scripts.get(clip.id);
         if (typeof script === "string" && script.trim()) clip.metadata = { ...clip.metadata, script: script.slice(0, 200) };
