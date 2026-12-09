@@ -87,6 +87,12 @@ export const productSchema = z.object({
 export const briefSchema = z.object({
   desk: campaignDeskSchema.optional(),
   sourceAssetId: z.uuid().optional(),
+  researchReferences: z.array(z.object({
+    id: z.uuid(),
+    platform: z.enum(["meta", "tiktok"]),
+    adId: z.string().min(1).max(120),
+    advertiser: z.string().max(200),
+  })).max(24).optional(),
   objective: z.enum(objectives),
   platform: z.enum(platforms),
   audience: paragraph,

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { deskVideoDirection, type CampaignDeskChoices } from "../src/lib/brands/campaign-desk-options";
+import { campaignDeskSchema, deskGenerationEstimate, deskVideoDirection, deskVideoStudioFormat, type CampaignDeskChoices } from "../src/lib/brands/campaign-desk-options";
 import { miniMaxStartingFrame } from "../src/lib/brands/minimax-frame";
 import { findStudioQuote, generationRequest } from "../src/lib/brands/fal-contract";
 import { memberStudioPricing, providerInput, studioQuotes, submissionIssue } from "../src/lib/brands/fal-registry";
@@ -111,6 +111,33 @@ test("desk video presets send distinct directions and retain the complete mercha
     if (format === "intro") assert.match(prompt, /spoken introduction/);
   }
   assert.equal(directions.size, 4);
+});
+
+test("campaign estimates match the model that runs and price each new asset once", () => {
+  const quotes = studioQuotes(env);
+  const desk: CampaignDeskChoices = { format: "showcase", ratio: "9:16", duration: 17, hook: "", location: "", prompt: "", motion: "Product detail reveal" };
+  assert.deepEqual(deskGenerationEstimate(desk, quotes).map(step => step.quote?.credits), [61]);
+  assert.deepEqual(deskGenerationEstimate({ ...desk, modelId: randomUUID() }, quotes).map(step => step.quote?.key), ["standard", "video-minimax"]);
+  assert.deepEqual(deskGenerationEstimate({ ...desk, format: "image" }, quotes), []);
+  assert.deepEqual(deskGenerationEstimate({ ...desk, format: "carousel" }, quotes), []);
+  assert.deepEqual(deskGenerationEstimate({ ...desk, format: "photography", studioModel: true }, quotes).map(step => step.quote?.key), ["standard"]);
+  assert.deepEqual(deskGenerationEstimate({ ...desk, format: "talking-creator" }, quotes).map(step => step.quote?.key), ["video-fashion-film-audio"]);
+  assert.equal(deskVideoStudioFormat("talking-creator"), "product-intro");
+  assert.equal(deskVideoStudioFormat("intro"), "minimax");
+  assert.match(deskVideoDirection(desk)!, /visible seam/);
+  assert.equal(campaignDeskSchema.safeParse({ ...desk, format: "unboxing" }).success, false);
+  assert.equal(campaignDeskSchema.safeParse({ ...desk, motion: "unknown" }).success, false);
+});
+
+test("the talking creator uses native audio and keeps the requested opening hook and scene", () => {
+  const desk: CampaignDeskChoices = { format: "talking-creator", ratio: "9:16", duration: 15, hook: "Open with a cuff detail.", location: "Daylight studio", prompt: "Focus on the red stitching." };
+  const parsed = generationRequest.parse({ ...input, model: "video-fashion-film-audio", filmDirection: "product-intro", filmScript: "Watch this cuff.",
+    durationSeconds: undefined, adPrompt: undefined });
+  const payload = providerInput(parsed, { name: "Jacket", category: "Outerwear" }, "approved-photo", undefined, { desk });
+  assert.equal(payload.generate_audio, true);
+  assert.equal(payload.duration, "15");
+  const shots = payload.multi_prompt as Array<{ prompt: string }>;
+  for (const detail of [desk.location, desk.hook, desk.prompt, "Watch this cuff."]) assert.ok(shots[0].prompt.includes(detail));
 });
 
 test("both landscape and portrait desk frames fit the full approved photo into the chosen canvas", async () => {

@@ -7,18 +7,22 @@ import { bob } from "../platform-fixture.mjs";
 
 const { defaultBrief } = loadTypeScript("../../src/lib/brands/content.ts", import.meta.url);
 const creativeTools = [
-  ["Create product photography", "studio/photography"],
-  ["Create an image ad", "studio/image-ads"],
-  ["Create a carousel", "studio/carousel-ads"],
-  ["Create a video ad", "studio/video-ads"],
+  ["AI Photography", "studio/photography"],
+  ["AI UGC Studio", "dashboard", "&new=1&format=creator"],
+  ["Ad Studio", "studio/image-ads"],
+  ["Collection Studio", "studio/outfit-photos"],
 ];
 const sections = [
-  ["My campaigns", [["Campaign workflow", "dashboard"], ["Campaign Builder", "campaigns"], ["Campaign Planner", "campaigns/planner"]]],
-  ["Photography", [["Photography", "studio/photography"], ["Outfit photography", "studio/outfit-photos"], ["Brand models", "studio/brand-models"]]],
-  ["Image & carousel ads", [["Single image", "studio/image-ads"], ["Carousel", "studio/carousel-ads"]]],
-  ["Video ads", [["Fashion video", "studio/video-ads"], ["Talking ads", "studio/talking-ads"]]],
-  ["Research", [["AdRadar", "intelligence/ads"], ["Fashion Demand Radar", "intelligence/demand"], ["Competitors", "intelligence/competitors"], ["Saved ads", "intelligence/saved"]]],
-  ["Library", [["Products", "products"], ["Asset library", "assets"], ["Brand kit", "brand-kit"], ["Media tools", "studio/media-tools"]]],
+  ["Overview", "dashboard"],
+  ["Product to Ads", "dashboard", "&new=1&format=image"],
+  ["AI UGC Studio", "dashboard", "&new=1&format=creator"],
+  ["AI Photography", "studio/photography", "", [["Photography", "studio/photography"], ["Brand models", "studio/brand-models"]]],
+  ["Ad Studio", "studio/image-ads", "", [["Single image", "studio/image-ads"], ["Carousel", "studio/carousel-ads"], ["Fashion video", "studio/video-ads"]]],
+  ["Collection Studio", "studio/outfit-photos"],
+  ["AdRadar Intelligence", "intelligence/ads", "", [["AdRadar", "intelligence/ads"], ["Fashion Demand Radar", "intelligence/demand"], ["Competitors", "intelligence/competitors"], ["Saved ads", "intelligence/saved"]]],
+  ["My Campaigns", "campaigns", "", [["Campaign Builder", "campaigns"], ["Campaign Planner", "campaigns/planner"]]],
+  ["Brand & Assets", "products", "", [["Products", "products"], ["Asset library", "assets"], ["Brand kit", "brand-kit"], ["Media tools", "studio/media-tools"]]],
+  ["Settings", "settings"],
 ];
 
 async function openWorkspaceMenu(page, isMobile) {
@@ -80,9 +84,12 @@ test("the dashboard guides creation and reopens the same campaign across its stu
     const gallery = page.getByRole("region", { name: "Creative studio", exact: true });
     await expect(gallery).toBeVisible();
     const firstTool = gallery.getByRole("link", { name: creativeTools[0][0], exact: true });
-    for (const [name, path] of creativeTools) {
+    const start = page.getByRole("region", { name: "Start with your product." });
+    await expect(start.getByRole("link", { name: "Import product URL" })).toHaveAttribute("href", "/brands/dashboard?workspace=" + workspace + "&new=1&entry=url&format=image");
+    await expect(start.getByRole("link", { name: "Upload product" })).toHaveAttribute("href", "/brands/dashboard?workspace=" + workspace + "&new=1&entry=upload&format=image");
+    for (const [name, path, extra = ""] of creativeTools) {
       const link = gallery.getByRole("link", { name, exact: true });
-      await expect(link).toHaveAttribute("href", new URL(href(path)).pathname + "?workspace=" + workspace);
+      await expect(link).toHaveAttribute("href", new URL(href(path)).pathname + "?workspace=" + workspace + extra);
       await expect(link.locator("img").first()).toBeVisible();
       await expect.poll(() => link.locator("img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
     }
@@ -147,16 +154,14 @@ test("the dashboard guides creation and reopens the same campaign across its stu
     }
     await flow.getByRole("link", { name: "Image ad", exact: true }).click();
     const approvedParams = new URLSearchParams({ workspace, campaign, source: asset });
-    const carousel = page.getByRole("navigation", { name: "Image & carousel ads tools", exact: true }).getByRole("link", { name: "Carousel", exact: true });
+    const carousel = page.getByRole("navigation", { name: "Ad Studio tools", exact: true }).getByRole("link", { name: "Carousel", exact: true });
     await expect(carousel).toHaveAttribute("href", "/brands/studio/carousel-ads?" + approvedParams);
     await carousel.click();
     await expect(page).toHaveURL(fixture.origin + "/brands/studio/carousel-ads?" + approvedParams);
     const editorNav = await openWorkspaceMenu(page, isMobile);
-    await expect(editorNav.getByRole("link", { name: "Image & carousel ads" })).toHaveAttribute("aria-current", "location");
-    await expect(editorNav.getByRole("link", { name: "Video ads" })).toHaveAttribute("href", "/brands/studio/video-ads?" + approvedParams);
-    await editorNav.getByRole("link", { name: "My campaigns", exact: true }).click();
-    await expect(flow).toContainText(draftName);
-    await flow.getByRole("link", { name: "Open campaign", exact: true }).click();
+    await expect(editorNav.getByRole("link", { name: "Ad Studio" })).toHaveAttribute("aria-current", "location");
+    await expect(page.getByRole("navigation", { name: "Ad Studio tools" }).getByRole("link", { name: "Fashion video" })).toHaveAttribute("href", "/brands/studio/video-ads?" + approvedParams);
+    await editorNav.getByRole("link", { name: "My Campaigns", exact: true }).click();
     await expect(page.getByRole("region", { name: "Campaign Builder" }).getByRole("heading", { name: draftName })).toBeVisible();
     expect((await fixture.db.query("select count(*)::int as count from brand_jobs")).rows[0].count).toBe(0);
     expect(paidRequests).toEqual([]);
@@ -188,6 +193,9 @@ test("the campaign desk saves an editor's brief and opens the video studio witho
     const picker = page.getByRole("dialog");
     await expect(picker).toHaveAccessibleName("Choose a campaign format");
     await expect(picker.getByRole("button", { name: /Creator try-on/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(picker.getByRole("button", { name: /Talking creator/ })).toBeVisible();
+    await expect(picker.getByText("Unboxing", { exact: true })).toBeVisible();
+    await expect(picker.getByRole("button", { name: /Unboxing/ })).toBeDisabled();
     await captureLayout(page, info, "campaign-format-picker");
     if (isMobile) {
       const box = await picker.boundingBox();
@@ -207,10 +215,21 @@ test("the campaign desk saves an editor's brief and opens the video studio witho
     await desk.getByRole("button", { name: "Choose a location" }).click();
     await captureLayout(page, info, "location-picker");
     await picker.getByRole("button", { name: /City street/ }).click();
+    const selectedProduct = desk.getByRole("button", { name: "Choose a product, Tailored wool jacket" });
+    await expect.poll(() => selectedProduct.evaluate(tile =>
+      tile.querySelector("img").getBoundingClientRect().bottom <= tile.querySelector("strong").getBoundingClientRect().top,
+    ), { message: "Selected photographs must leave the tile's caption readable" }).toBe(true);
     const prompt = "Finish on the stitched lapel as the model turns.";
+    await desk.getByText("Creative brief and settings", { exact: true }).click();
     await desk.getByLabel(/Creative prompt/).fill(prompt);
+    await desk.getByRole("combobox", { name: "Motion", exact: true }).selectOption("Slow studio turn");
+    await desk.getByRole("textbox", { name: "Call to action", exact: true }).fill("See the winter jacket");
     await desk.getByLabel("Aspect ratio").selectOption("16:9");
     await desk.getByLabel("Duration").selectOption("12");
+    const preview = desk.getByRole("complementary", { name: "Campaign preview" });
+    await expect(preview).toContainText("12s MP4");
+    await expect(preview).toContainText("See the winter jacket");
+    await expect(preview).toContainText("generation credits");
     await captureLayout(page, info, "campaign-brief");
     if (isMobile) {
       await page.setViewportSize({ width: 320, height: 720 });
@@ -224,8 +243,8 @@ test("the campaign desk saves an editor's brief and opens the video studio witho
     const { rows: [saved] } = await fixture.db.query("select product_id,brief from brand_campaigns where id=$1 and workspace_id=$2", [campaign, workspace]);
     expect(saved.product_id).toBe(product);
     expect(saved.brief).toMatchObject({
-      format: "Landscape banner", outputs: ["Video"],
-      desk: { format: "creator", hook: expect.stringContaining("fabric"), location: expect.stringContaining("city sidewalk"), prompt, ratio: "16:9", duration: 12 },
+      format: "Landscape banner", outputs: ["Video"], cta: "See the winter jacket",
+      desk: { format: "creator", motion: "Slow studio turn", hook: expect.stringContaining("fabric"), location: expect.stringContaining("city sidewalk"), prompt, ratio: "16:9", duration: 12 },
     });
     await expect(page.getByLabel("Approved starting image")).toHaveValue(asset);
     await expect.poll(() => page.getByLabel("Ad prompt", { exact: true }).inputValue()).toContain(prompt);
@@ -233,6 +252,33 @@ test("the campaign desk saves an editor's brief and opens the video studio witho
     expect(generationPosts).toEqual([]);
     expect((await fixture.db.query("select count(*)::int as n from brand_jobs")).rows[0].n).toBe(0);
     expect((await fixture.db.query("select count(*)::int as n from brand_credit_ledger")).rows[0].n).toBe(0);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("the talking-creator campaign quotes native speech and can reuse a merchant's on-model photo", async ({ page }) => {
+  const fixture = await startMerchantFixture();
+  try {
+    const workspace = await createStudio(page, fixture);
+    const { asset } = await addJacket(page, fixture, workspace);
+    await page.goto(fixture.origin + "/brands/dashboard?" + new URLSearchParams({ workspace, new: "1", format: "talking-creator" }));
+    const desk = page.getByRole("region", { name: "Campaign desk" });
+    const preview = desk.getByRole("complementary", { name: "Campaign preview" });
+    await expect(desk.getByRole("heading", { name: "Talking creator" })).toBeVisible();
+    await expect(preview).toContainText("15s MP4 with speech");
+    await expect(preview).toContainText("product photograph + spoken film");
+    await desk.getByRole("button", { name: /Choose a model/ }).click();
+    await page.getByRole("button", { name: /Use the source photo/ }).click();
+    await expect(preview).toContainText("Source photo framing");
+    await expect(preview).not.toContainText("product photograph +");
+    await desk.getByRole("button", { name: "Choose a product" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Tailored wool jacket" }).click();
+    await desk.getByRole("button", { name: "Create campaign", exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/studio/video-ads" && url.searchParams.get("source") === asset);
+    await expect(page.getByText("Start with a visible face", { exact: true })).toBeVisible();
+    expect((await fixture.db.query("select count(*)::int as n from brand_jobs")).rows[0].n).toBe(0);
     expect(fixture.errors).toEqual([]);
   } finally {
     await fixture.close();
@@ -366,7 +412,7 @@ test("search finds nested actions by keyboard and returns focus when dismissed",
     await expect(page).toHaveURL(url => url.pathname === "/brands/studio/media-tools" && url.searchParams.get("workspace") === workspace && url.searchParams.get("tool") === "background-remove");
     await expect(dialog).toBeHidden();
     const nav = await openWorkspaceMenu(page, isMobile);
-    await expect(nav.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "location");
+    await expect(nav.getByRole("link", { name: "Brand & Assets", exact: true })).toHaveAttribute("aria-current", "location");
     expect((await fixture.db.query("select count(*)::int as count from brand_jobs")).rows[0].count).toBe(0);
     expect(fixture.errors).toEqual([]);
   } finally {
@@ -374,20 +420,22 @@ test("search finds nested actions by keyboard and returns focus when dismissed",
   }
 });
 
-test("six studio sections expose every existing tool, with billing available in settings", async ({ page, isMobile }) => {
+test("ten studio sections expose the campaign desk, creation tools and billing", async ({ page, isMobile }) => {
+  test.setTimeout(120000);
   const fixture = await startMerchantFixture();
   try {
     const workspace = await createStudio(page, fixture);
     const pathFor = route => "/brands/" + route + "?workspace=" + workspace;
     await page.goto(fixture.origin + pathFor("dashboard"));
-    for (const [section, tools] of sections) {
+    for (const [section, route, extra = "", tools] of sections) {
       const nav = await openWorkspaceMenu(page, isMobile);
       await expect(nav.getByRole("link")).toHaveText(sections.map(([label]) => label));
       const primaryLink = nav.getByRole("link", { name: section, exact: true });
-      const destination = pathFor(tools[0][1]);
+      const destination = pathFor(route) + extra;
       await expect(primaryLink).toHaveAttribute("href", destination);
       await primaryLink.click();
       await expect(page).toHaveURL(fixture.origin + destination);
+      if (!tools) continue;
       const sectionNav = page.getByRole("navigation", { name: section + " tools", exact: true });
       for (const [label, route] of tools) {
         await expect(sectionNav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", pathFor(route));
@@ -397,23 +445,53 @@ test("six studio sections expose every existing tool, with billing available in 
     await openWorkspaceMenu(page, isMobile);
     const rail = page.getByRole("complementary", { name: "Studio tools" });
     await expect(rail.getByRole("link", { name: "Personal account", exact: true })).toHaveAttribute("href", "/account");
-    await rail.getByRole("link", { name: "Workspace settings", exact: true }).click();
+    await rail.getByRole("link", { name: "Settings", exact: true }).click();
     const billing = page.getByRole("link", { name: "Billing", exact: true });
     await expect(billing).toHaveAttribute("href", pathFor("billing"));
     await billing.click();
     await expect(page).toHaveURL(fixture.origin + pathFor("billing"));
     await openWorkspaceMenu(page, isMobile);
-    await expect(rail.getByRole("link", { name: "Workspace settings", exact: true })).toHaveAttribute("aria-current", "location");
+    await expect(rail.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "location");
     await fixture.db.query("update brand_members set role='viewer' where workspace_id=$1", [workspace]);
     await page.goto(fixture.origin + pathFor("dashboard") + "&new=1");
-    await expect(page.getByRole("heading", { name: "My campaigns", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("region", { name: "Campaign desk" })).toHaveCount(0);
     await expect(rail.getByRole("link", { name: "Create campaign" })).toHaveCount(0);
-    await expect((await openWorkspaceMenu(page, isMobile)).getByRole("link")).toHaveCount(6);
-    if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
-    await page.getByRole("navigation", { name: "My campaigns tools" }).getByRole("link", { name: "Campaign Builder" }).click();
+    await expect((await openWorkspaceMenu(page, isMobile)).getByRole("link")).toHaveCount(10);
+    await rail.getByRole("link", { name: "My Campaigns", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Saved campaigns", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Create campaign draft", exact: true })).toHaveCount(0);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
+test("visual creation cards reuse approved output from this workspace beyond the six most recent files", async ({ page }) => {
+  const fixture = await startMerchantFixture();
+  try {
+    const workspace = await createStudio(page, fixture);
+    const { rows: [other] } = await fixture.db.query("insert into brand_workspaces(owner_id,name) values ($1,'Other studio') returning id", [bob]);
+    const output = async (id, kind, name, approved, metadata, createdAt) => {
+      const asset = randomUUID();
+      await fixture.db.query(
+        "insert into brand_assets(id,workspace_id,kind,name,storage_path,mime,approved,metadata,created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+        [asset, id, kind, name, id + "/" + asset, kind === "video" ? "video/mp4" : "image/webp", approved, JSON.stringify(metadata), createdAt],
+      );
+      return asset;
+    };
+    const metadata = { provider: "fal", jobId: randomUUID(), model: "video-minimax", campaignFormat: "creator" };
+    const video = await output(workspace, "video", "Creator output", true, metadata, "2025-01-01");
+    const ownPhoto = await output(workspace, "image", "Approved photography", true, { ...metadata, model: "standard" }, "2025-01-01");
+    const otherVideo = await output(other.id, "video", "Other creator output", true, metadata, "2025-02-01");
+    const unapproved = await output(workspace, "video", "Private draft output", false, metadata, "2025-02-01");
+    for (let i = 0; i < 7; i++) await output(workspace, "logo", "Recent logo " + i, true, {}, "2025-03-01");
+    const response = await page.request.get(fixture.origin + "/brands/dashboard?workspace=" + workspace);
+    expect(response.ok()).toBe(true);
+    const document = await response.text();
+    for (const asset of [video, ownPhoto]) expect(document).toContain("/api/brands/assets/" + asset);
+    for (const asset of [otherVideo, unapproved]) expect(document).not.toContain("/api/brands/assets/" + asset);
+    expect((await fixture.db.query("select count(*)::int as n from brand_jobs")).rows[0].n).toBe(0);
     expect(fixture.errors).toEqual([]);
   } finally {
     await fixture.close();

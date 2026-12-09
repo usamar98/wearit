@@ -62,6 +62,19 @@ export default function CampaignOverview({ workspace, campaign, product, record,
       <div className="brand-toolbar"><Link className="brand-plain" href={workspaceHref("campaigns/planner",workspace,{campaign:campaign.id})}>{record.planner ? "Open approved campaign plan" : "Plan campaign package"}</Link></div>
       {record.planner && <p><strong>Planned package</strong><br/>{Object.entries(record.planner.quantities).map(([key,count])=>count+" "+key).join(" · ")}</p>}
       {record.brief.direction && <p><strong>Creative direction</strong><br />{record.brief.direction}</p>}
+      <section aria-label="Campaign research">
+        <h3>Research references</h3>
+        {!!record.brief.researchReferences?.length && <ul>
+          {record.brief.researchReferences.map(ref => <li key={ref.id}>
+            <Link href={workspaceHref("intelligence/ads", workspace, { campaign: campaign.id, ad: ref.adId, platform: ref.platform })}>
+              {ref.advertiser || "Ad reference"} · {ref.platform === "meta" ? "Meta" : "TikTok"}
+            </Link>
+          </li>)}
+        </ul>}
+        <Link className="brand-plain" href={workspaceHref("intelligence/saved", workspace, { campaign: campaign.id })}>
+          {canEdit ? "Choose saved ads in AdRadar" : "View saved ads in AdRadar"}
+        </Link>
+      </section>
       {record.supportsVariants && <section aria-label="Campaign design variations">
         <h3>Design variations</h3>
         {(["image","carousel"] as const).map(kind=>{

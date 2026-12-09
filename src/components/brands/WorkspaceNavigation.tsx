@@ -3,7 +3,7 @@
 import {
   Aperture, ArrowUpRight, Bookmark, Clapperboard, CreditCard, FolderOpen,
   GalleryHorizontalEnd, Image as ImageIcon, Layers, LayoutDashboard, Menu,
-  Mic, NotebookPen, PanelsTopLeft, Plus, Radar, Scan, Search, Settings,
+  Mic, NotebookPen, PanelsTopLeft, Plus, Radar, Scan, Search, Settings, Video,
   Shirt, SwatchBook, Telescope, TrendingUp, UserRound, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { useWorkspaceTransition } from "./WorkspaceTransition";
 import styles from "./workspace-navigation.module.css";
 
 const icons: Record<WorkspacePath, LucideIcon> = {
+  "product-to-ads": Layers, "ugc-studio": Video,
   dashboard: LayoutDashboard, campaigns: PanelsTopLeft, products: Shirt, assets: FolderOpen,
   "brand-kit": SwatchBook, "studio/photography": Aperture, "studio/image-ads": ImageIcon,
   "studio/carousel-ads": GalleryHorizontalEnd, "studio/video-ads": Clapperboard,
@@ -46,18 +47,19 @@ const tools: Tool[] = [
   })),
   { path: "studio/video-ads", label: "Custom ad from a prompt", keywords: "MiniMax video 5–30 seconds", format: "minimax" },
   { path: "studio/video-ads", label: "Quick motion clip", keywords: "Kling five second video", format: "clip" },
-  { path: "settings", label: "Workspace settings", keywords: "workspace preferences" },
-  { path: "billing", label: "Billing", keywords: "credits plan subscription invoices" },
+  { path: "product-to-ads", label: "Product to Ads", keywords: "import product URL upload photo create campaign" },
+  { path: "ugc-studio", label: "Creator Try-On", keywords: "AI UGC Studio creator try on video" },
 ];
 
-export default function WorkspaceNavigation({ workspace, name, view, canCreate, creating, context }: {
-  workspace: string; name: string; view: string; canCreate: boolean; creating: boolean; context: WorkspaceNavContext;
+export default function WorkspaceNavigation({ workspace, name, view, canCreate, creating, creatingFormat, context }: {
+  workspace: string; name: string; view: string; canCreate: boolean; creating: boolean; creatingFormat?: string; context: WorkspaceNavContext;
 }) {
   const transition = useWorkspaceTransition();
   const currentView = transition?.pending?.view ?? view;
   const onCreate = transition?.pending ? transition.pending.view === "dashboard" &&
     new URLSearchParams(transition.pending.href.split("?")[1]).get("new") === "1" : creating;
-  const selected = workspaceSectionFor(currentView);
+  const format = transition?.pending ? new URLSearchParams(transition.pending.href.split("?")[1]).get("format") : creatingFormat;
+  const selected = workspaceSectionFor(onCreate ? (format === "creator" || format === "talking-creator" ? "ugc-studio" : "product-to-ads") : currentView);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -65,7 +67,9 @@ export default function WorkspaceNavigation({ workspace, name, view, canCreate, 
   const input = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const terms = query.toLowerCase().trim().split(/\s+/);
-  const results = tools.filter(({ label, keywords }) => terms.every(term => (label + " " + keywords).toLowerCase().includes(term)));
+  const results = tools.filter(({ label, keywords, path }) =>
+    (canCreate || (path !== "product-to-ads" && path !== "ugc-studio")) &&
+    terms.every(term => (label + " " + keywords).toLowerCase().includes(term)));
 
   function showSearch() {
     if (!dialog.current) return;
@@ -136,24 +140,22 @@ export default function WorkspaceNavigation({ workspace, name, view, canCreate, 
         </button>
       </div>
       {canCreate && <WorkspaceNavLink className={styles.create} href={"/brands/dashboard?" + new URLSearchParams({ workspace, new: "1" })}
-        aria-current={onCreate ? "page" : undefined} onFollow={closeMenu}><Plus size={17} strokeWidth={1.8} aria-hidden="true" /><span>Create campaign</span></WorkspaceNavLink>}
+        onFollow={closeMenu}><Plus size={17} strokeWidth={1.8} aria-hidden="true" /><span>Create campaign</span></WorkspaceNavLink>}
       <div id="workspace-menu-panel" className={styles.panel}>
         <nav aria-label="Business workspace" className={styles.links}>
           {studioSections.map(section => {
-            const Icon = section.path === "dashboard" ? PanelsTopLeft : section.path === "products" ? FolderOpen : icons[section.path];
-            const isCurrent = !onCreate && selected?.path === section.path;
+            const Icon = section.path === "products" ? FolderOpen : icons[section.path];
+            const isCurrent = selected?.path === section.path;
+            const path = !canCreate && section.path === "ugc-studio" ? "studio/talking-ads"
+              : !canCreate && section.path === "product-to-ads" ? "products" : section.path;
             return <WorkspaceNavLink key={section.path} className={styles.navItem}
-              href={workspaceSectionHref(section.path, workspace, context)} onFollow={closeMenu}
-              aria-current={isCurrent ? (currentView === section.path ? "page" : "location") : undefined}>
+              href={workspaceSectionHref(path, workspace, path === "dashboard" ? {} : context)} onFollow={closeMenu}
+              aria-current={isCurrent ? (onCreate || currentView === section.path ? "page" : "location") : undefined}>
               <Icon aria-hidden="true" size={18} strokeWidth={1.7} /><span>{section.label}</span>
             </WorkspaceNavLink>;
           })}
         </nav>
         <div className={styles.footer}>
-          <WorkspaceNavLink className={styles.navItem} href={workspaceSectionHref("settings", workspace)} onFollow={closeMenu}
-            aria-current={currentView === "settings" ? "page" : currentView === "billing" ? "location" : undefined}>
-            <Settings size={17} aria-hidden="true" /><span>Workspace settings</span>
-          </WorkspaceNavLink>
           <WorkspaceNavLink href="/account" className={styles.account} aria-label="Personal account" onFollow={closeMenu}>
             <span className={styles.avatar} aria-hidden="true">{name.trim().slice(0, 1).toUpperCase() || "W"}</span>
             <span className={styles.accountName}><strong>{name}</strong><span>Personal account</span></span>

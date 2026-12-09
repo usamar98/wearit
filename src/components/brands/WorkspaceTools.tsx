@@ -389,12 +389,14 @@ export default function WorkspaceTools({
                     Download
                   </a>
                 )}
-                {canEdit && a.approved && (a.kind === "product" || (a.kind === "image" && typeof a.metadata?.productId === "string")) && (
+                {canEdit && a.approved && (a.kind === "product" || (["image", "design"].includes(a.kind) && typeof a.metadata?.productId === "string")) && (
                   <PhotoCampaignActions workspace={workspace} photo={a.id}
                     campaign={typeof a.metadata?.campaignId === "string" ? a.metadata.campaignId : undefined} />
                 )}
                 {a.approved && (a.kind === "model" || (a.metadata?.syntheticModel === true && Boolean(a.metadata?.modelProfile))) &&
                   <Link href={workspaceHref("studio/photography", workspace, { model: a.id })}>Use in photography</Link>}
+                {a.kind === "video" && typeof a.metadata?.campaignId === "string" &&
+                  <Link href={workspaceHref("campaigns", workspace, { campaign: a.metadata.campaignId })}>Open campaign and exports</Link>}
                 {canEdit && supportsVideoTool(a) && typeof a.metadata?.productId === "string" && (
                   <Link href={workspaceSectionHref("studio/media-tools", workspace, {
                     campaign: typeof a.metadata.campaignId === "string" ? a.metadata.campaignId : undefined,

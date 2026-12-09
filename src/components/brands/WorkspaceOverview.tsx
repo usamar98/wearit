@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clapperboard, FileImage, FolderOpen, Image as ImageIcon, Layers3, NotebookPen, Radar, TrendingUp } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clapperboard, FileImage, FolderOpen, Image as ImageIcon, Layers3, Link2, NotebookPen, Radar, TrendingUp, Upload } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 import { assetUrl, type Asset, type Kit } from "@/lib/brands/content";
 import type { CampaignPackage } from "@/lib/brands/campaign-package";
@@ -18,6 +18,7 @@ type Props = {
   record: CampaignPackage | null;
   canExport: boolean;
   assets: Asset[];
+  examples: Asset[];
   jobs: Promise<{ id: string; operation: string; state: string; created_at: string }[] | null>;
   references: { id: string; ad: { advertiser?: string } | null }[];
   wallet: { complimentary: boolean; generation: number; research: number };
@@ -51,8 +52,9 @@ async function WorkspaceHistory({ result }: { result: Props["jobs"] }) {
   </details>;
 }
 
-export default function WorkspaceOverview({ workspace, canEdit, campaigns, activeCampaignId, workflowFirst, record, canExport, assets, jobs, references, wallet, kit, products, saved, setup }: Props) {
+export default function WorkspaceOverview({ workspace, canEdit, campaigns, activeCampaignId, workflowFirst, record, canExport, assets, examples, jobs, references, wallet, kit, products, saved, setup }: Props) {
   const href = (path: string) => workspaceHref(path, workspace);
+  const campaignOpen = workflowFirst && Boolean(activeCampaignId);
   const profile = [kit.name, kit.businessType, kit.website, kit.voice, kit.audience, kit.logo_id, kit.platforms.length];
   const filled = profile.filter(Boolean).length;
   const balances = [
@@ -94,6 +96,21 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, activ
   );
 
   return <div className={styles.overview}>
+    {!campaignOpen && canEdit && <section className={styles.launch} aria-labelledby="start-from-product">
+      <div className={styles.launchCopy}>
+        <h2 id="start-from-product">Start with <em>your product.</em></h2>
+        <p>Bring in a garment from your store or upload a photo. Approve the look, then turn it into a campaign.</p>
+        <div className={styles.launchActions}>
+          <Link href={workspaceHref("dashboard", workspace, { new: "1", entry: "url", format: "image" })}><Link2 size={16} aria-hidden="true" />Import product URL</Link>
+          <Link href={workspaceHref("dashboard", workspace, { new: "1", entry: "upload", format: "image" })}><Upload size={16} aria-hidden="true" />Upload product</Link>
+        </div>
+      </div>
+      <figure className={styles.launchArt}>
+        <Image unoptimized src="/home-studio/ivory-blazer-model.webp" alt="Studio sample of the belted ivory blazer on a model" fill sizes="(max-width: 640px) 100vw, 34vw" />
+        <span className={styles.launchOriginal}><Image unoptimized src="/home-studio/ivory-blazer-upload.webp" alt="Original blazer on its hanger" fill sizes="90px" /></span>
+      </figure>
+    </section>}
+    {!campaignOpen && <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} assets={examples} canEdit={canEdit} />}
     {!workflowFirst && recentCampaigns}
     <CampaignWorkflow workspace={workspace} campaign={campaigns.find(item => item.id === activeCampaignId)}
       record={record} canEdit={canEdit} canExport={canExport} setup={setup} />
@@ -101,11 +118,11 @@ export default function WorkspaceOverview({ workspace, canEdit, campaigns, activ
       {products > 0 && <Link href={href("campaigns")}>Choose an existing product instead <ArrowRight size={14} aria-hidden="true" /></Link>}
     </div>}
     {workflowFirst && recentCampaigns}
-    <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} />
+    {campaignOpen && <WorkspaceToolGallery workspace={workspace} campaign={activeCampaignId} assets={examples} canEdit={canEdit} />}
     <section className={styles.research} aria-labelledby="research-tools">
       <h2 id="research-tools">Research &amp; planning</h2>
       <div className={styles.toolRow}>{planningTools.map(({ path, name, detail, icon: Icon }) => (
-        <Link key={path} href={href(path)} className={styles.researchLink}>
+        <Link key={path} href={workspaceHref(path, workspace, activeCampaignId ? { campaign: activeCampaignId } : {})} className={styles.researchLink}>
           <span className={styles.toolIcon}><Icon aria-hidden="true" size={19} strokeWidth={1.65} /></span>
           <span><strong>{name}</strong><small>{detail}</small></span>
           <ArrowUpRight size={15} aria-hidden="true" />

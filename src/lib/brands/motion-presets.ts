@@ -29,6 +29,7 @@ export const motionLibrary = [
 ] as const satisfies readonly Reference[];
 
 export const motionNames = motionLibrary.map(item => item.name);
+export type MotionName = (typeof motionLibrary)[number]["name"];
 export function getMotionPreset(name: string) {
   return motionLibrary.find(item => item.name === name) ?? motionLibrary[0];
 }

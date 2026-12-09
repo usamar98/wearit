@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
+export async function startMerchantFixture({mockProviders=false,mockMerchantPage=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -376,6 +376,7 @@ export async function startMerchantFixture({mockProviders=false,mockCopy=false,f
     process.execPath,
     [
       ...(mockProviders ? ["--import","./tests/fixtures/brand-provider-transport.mjs"] : []),
+      ...(mockMerchantPage ? ["--import","./tests/fixtures/merchant-product-transport.mjs"] : []),
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",

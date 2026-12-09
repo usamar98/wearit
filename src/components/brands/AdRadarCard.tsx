@@ -26,6 +26,8 @@ export const observedDate = (v: string | null) =>
 export function AdRadarCard({
   refData: r,
   workspaceId,
+  campaignId,
+  canEdit,
   researchCost,
   busy,
   preparingCampaign,
@@ -38,6 +40,8 @@ export function AdRadarCard({
 }: {
   refData: RadarReference;
   workspaceId: string;
+  campaignId?: string;
+  canEdit: boolean;
   researchCost: string;
   busy: boolean;
   preparingCampaign: boolean;
@@ -55,6 +59,7 @@ export function AdRadarCard({
     "/brands/intelligence/ads?" +
     new URLSearchParams({
       workspace: workspaceId,
+      ...(campaignId ? { campaign: campaignId } : {}),
       platform: a.platform,
       ad: a.id,
     });
@@ -114,16 +119,16 @@ export function AdRadarCard({
           </a>
         )}
         {!detail && <Link href={url}>Research details</Link>}
-        {r.saved && <Link href={"/brands/campaigns/planner?"+new URLSearchParams({workspace:workspaceId,reference:r.id})}>Plan from this saved ad</Link>}
+        {r.saved && <Link href={"/brands/campaigns/planner?"+new URLSearchParams({workspace:workspaceId,reference:r.id,...(campaignId ? {campaign:campaignId} : {})})}>Plan from this saved ad</Link>}
       </div>
       <div className={css.tools}>
         <button
           type="button"
           className={css.primary}
-          disabled={busy}
+          disabled={busy || !canEdit}
           onClick={() => actions.campaign(r)}
         >
-          {preparingCampaign ? "Saving reference…" : "Create My Campaign"}
+          {preparingCampaign ? "Saving reference…" : campaignId ? "Add to this campaign" : "Create My Campaign"}
         </button>
         <button
           type="button"

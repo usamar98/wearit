@@ -2,6 +2,7 @@ import {
   isAdvancedModel,
   isFashionFilmModel,
   isImageUtility,
+  supportsPhotoReference,
   modelKeys,
   type GenerationInput,
   type ModelKey,
@@ -305,7 +306,8 @@ export function submissionIssue(
     return "Choose an authorized model reference.";
   if (quote.mode === "video" && input.modelAssetId)
     return "Video uses the subject in the approved still.";
-  if (quote.mode !== "video" && input.sourceAssetId && input.model !== "reframe" && !isImageUtility(input.model))
+  if (quote.mode !== "video" && input.sourceAssetId && input.model !== "reframe" && !isImageUtility(input.model) &&
+      (!supportsPhotoReference(input.model) || input.batch))
     return "Photography uses the product's original photo.";
   return null;
 }
@@ -355,12 +357,21 @@ export function providerInput(
   if (isFashionFilmModel(input.model)) {
     if (!input.filmDirection || (input.filmDirection === "product-intro") !== (input.model === "video-fashion-film-audio"))
       throw new Error("The film direction must match the confirmed audio price.");
+    const shots = buildFashionFilmShots(input.filmDirection, product.name, input.filmScript);
+    const spokenBrief = brief?.desk?.format === "talking-creator" ? brief.desk : undefined;
+    if (spokenBrief) {
+      shots[0].prompt += [
+        spokenBrief.hook && "Opening hook: " + spokenBrief.hook,
+        spokenBrief.location && "Campaign setting: " + spokenBrief.location,
+        spokenBrief.prompt && "Creative direction: " + spokenBrief.prompt,
+      ].filter(Boolean).map(line => " " + line).join("");
+    }
     return {
       start_image_url: imageUrl,
       duration: String(fashionFilmDuration),
       generate_audio: input.model === "video-fashion-film-audio",
       shot_type: "customize",
-      multi_prompt: buildFashionFilmShots(input.filmDirection, product.name, input.filmScript),
+      multi_prompt: shots,
       negative_prompt: "sliding feet, mannequin poses, broken anatomy, duplicate limbs, identity drift, fabric flicker, shifting prints, invented garment details, added text, watermarks",
     };
   }

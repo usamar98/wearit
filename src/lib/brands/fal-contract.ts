@@ -51,6 +51,9 @@ export type ImageUtility = "background-remove" | "image-upscale";
 export function isImageUtility(model: string): model is ImageUtility {
   return model === "background-remove" || model === "image-upscale";
 }
+export function supportsPhotoReference(model: string) {
+  return model === "standard" || model === "advanced" || model === "editorial";
+}
 export function isAdvancedModel(key: string | undefined): key is AdvancedModelKey {
   return advancedModelKeys.some((model) => model === key);
 }

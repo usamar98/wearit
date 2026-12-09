@@ -1,91 +1,75 @@
 import Image from "next/image";
-import { ArrowUpRight, Film, Layers3, Mic, Scan, UserRound } from "lucide-react";
-import { workspaceHref } from "@/lib/brands/merchant-journey";
+import { ArrowUpRight, Clapperboard, GalleryHorizontalEnd, Mic, Scan } from "lucide-react";
+import { assetUrl, type Asset } from "@/lib/brands/content";
+import { workspaceSectionHref, type WorkspacePath } from "@/lib/brands/workspace-sections";
 import WorkspaceNavLink from "./WorkspaceNavLink";
 import styles from "./workspace-tool-gallery.module.css";
 
-const cardSizes = "(max-width: 760px) 46vw, (max-width: 1060px) 38vw, (max-width: 1800px) 20vw, 370px";
-
-function PhotographyPreview() {
-  return (
-    <div className={`${styles.preview} ${styles.photography}`}>
-      <Image src="/home-studio/ivory-blazer-model.webp" alt="" fill sizes={cardSizes} />
-      <span className={styles.garmentInset}>
-        <Image src="/home-studio/ivory-blazer-upload.webp" alt="" fill sizes="112px" />
-      </span>
-    </div>
-  );
-}
-
-function AdPreview() {
-  return (
-    <div className={`${styles.preview} ${styles.ad}`}>
-      <Image src="/editorial/winter-edit.webp" alt="" fill sizes={cardSizes} />
-      <span className={styles.print}>
-        <Image src="/home-studio/winter-campaign.webp" alt="" fill sizes="180px" />
-      </span>
-    </div>
-  );
-}
-
-function CarouselPreview() {
-  return (
-    <div className={`${styles.preview} ${styles.carousel}`}>
-      <span className={styles.backSlide}>
-        <Image src="/studio-scroll/knit-street.webp" alt="" fill sizes="170px" />
-      </span>
-      <span className={styles.frontSlide}>
-        <Image src="/studio-scroll/knit-interior.webp" alt="" fill sizes="190px" />
-      </span>
-    </div>
-  );
-}
-
-function VideoPreview() {
-  return (
-    <div className={`${styles.preview} ${styles.video}`}>
-      <Image src="/home-studio/motion-poster.webp" alt="" fill sizes={cardSizes} />
-      <span className={styles.filmLength} aria-hidden="true"><Film size={13} />5–30s</span>
-    </div>
-  );
-}
-
-const tools = [
-  { title: "Product photography", action: "Create product photography", path: "studio/photography", description: "Turn a garment photo into an on-model shot.", preview: PhotographyPreview },
-  { title: "Image ad", action: "Create an image ad", path: "studio/image-ads", description: "Add your headline, offer and brand styling.", preview: AdPreview },
-  { title: "Carousel", action: "Create a carousel", path: "studio/carousel-ads", description: "Tell a product story across a set of slides.", preview: CarouselPreview },
-  { title: "Video ad", action: "Create a video ad", path: "studio/video-ads", description: "Write a prompt for a 5–30 second ad, or direct a runway walk or spoken introduction.", preview: VideoPreview },
-];
+// These are the bundled studio walkthrough photographs and the actual Winter Edition
+// export used on the public showcase. A workspace's approved fal output takes priority.
+const cards = [
+  { title: "AI UGC Studio", path: "ugc-studio", description: "Direct a creator try-on with your garment, model and opening hook.",
+    image: "/studio-scroll/knit-interior.webp", alt: "The striped knit styled in a sunlit interior", caption: "Creator scene reference" },
+  { title: "AI Photography", path: "studio/photography", description: "Turn a product photograph into an on-model or studio image.",
+    image: "/studio-scroll/shirt-studio.webp", alt: "An Oxford shirt styled on a studio model", caption: "Studio photograph" },
+  { title: "Ad Studio", path: "studio/image-ads", description: "Build image ads, carousels and video from an approved photo.",
+    image: "/home-studio/winter-campaign.webp", alt: "Exported Winter Edition outerwear ad", caption: "Exported image ad" },
+  { title: "Collection Studio", path: "studio/outfit-photos", description: "Style several pieces together in one outfit photograph.",
+    image: "/studio-scroll/jacket-studio.webp", alt: "Quilted jacket worn as part of a styled look", caption: "Outfit reference" },
+] as const;
 
 const shortcuts = [
+  { title: "Create a carousel", path: "studio/carousel-ads", icon: GalleryHorizontalEnd },
+  { title: "Create a video ad", path: "studio/video-ads", icon: Clapperboard },
   { title: "Make a talking ad", path: "studio/talking-ads", icon: Mic },
-  { title: "Create a brand model", path: "studio/brand-models", icon: UserRound },
-  { title: "Style an outfit", path: "studio/outfit-photos", icon: Layers3 },
   { title: "Edit photos and videos", path: "studio/media-tools", icon: Scan },
-];
+] as const;
 
-export default function WorkspaceToolGallery({ workspace, campaign }: { workspace: string; campaign?: string }) {
-  const href = (path: string) => workspaceHref(path, workspace, campaign && path !== "studio/brand-models" ? { campaign } : {});
+function exampleFor(path: WorkspacePath, assets: Asset[]) {
+  return assets.find(asset => {
+    if (!asset.approved) return false;
+    if (path === "studio/image-ads" && asset.kind === "design" && asset.mime.startsWith("image/")) return true;
+    if (!asset.metadata?.jobId || asset.metadata.provider !== "fal") return false;
+    const model = String(asset.metadata.model);
+    if (path === "studio/image-ads") return asset.kind === "video" && asset.mime.startsWith("video/");
+    const creatorFormat = ["creator", "talking-creator", "styling-demo", "outfit-reveal"].includes(String(asset.metadata.campaignFormat));
+    if (path === "ugc-studio") return asset.kind === "video" && asset.mime.startsWith("video/") &&
+      (model === "talking-ad" || model === "video-fashion-film-audio" || (model === "video-minimax" && creatorFormat));
+    if (asset.kind !== "image" || !asset.mime.startsWith("image/")) return false;
+    return path === "studio/outfit-photos" ? model === "outfit" : model !== "outfit";
+  });
+}
+
+export default function WorkspaceToolGallery({ workspace, campaign, assets, canEdit }: {
+  workspace: string; campaign?: string; assets: Asset[]; canEdit: boolean;
+}) {
+  const href = (path: WorkspacePath) => workspaceSectionHref(path, workspace, { campaign });
   return (
     <section className={styles.gallery} aria-labelledby="creative-studio-heading">
       <h2 id="creative-studio-heading" className={styles.heading}>Creative studio</h2>
       <div className={styles.cards}>
-        {tools.map(({ title, action, path, description, preview: Preview }) => (
-          <WorkspaceNavLink key={path} className={styles.card} href={href(path)}
-            aria-label={action} aria-describedby={`tool-help-${path.split("/")[1]}`}>
-            <Preview />
-            <div className={styles.info}>
-              <span className={styles.title}>{title}<ArrowUpRight aria-hidden="true" size={17} /></span>
-              <span className={styles.description} id={`tool-help-${path.split("/")[1]}`}>{description}</span>
+        {cards.map(card => {
+          const asset = exampleFor(card.path, assets);
+          return <WorkspaceNavLink key={card.path} className={styles.card}
+            href={href(card.path === "ugc-studio" && !canEdit ? "studio/talking-ads" : card.path)}
+            aria-label={card.title} aria-describedby={"help-" + card.path.split("/").pop()}>
+            <div className={styles.preview}>
+              {asset?.kind === "video" ?
+                <video src={assetUrl(workspace, asset.id) + "#t=0.05"} aria-label={asset.name} muted playsInline preload="metadata" /> :
+                <Image src={asset ? assetUrl(workspace, asset.id) : card.image} unoptimized
+                  alt={asset?.name ?? card.alt} fill sizes="(max-width: 600px) 46vw, (max-width: 1100px) 34vw, 22vw" />}
+              <small className={styles.caption}>{asset ? "From your workspace" : card.caption}</small>
             </div>
-          </WorkspaceNavLink>
-        ))}
+            <span className={styles.info}>
+              <span className={styles.title}>{card.title}<ArrowUpRight aria-hidden="true" size={17} /></span>
+              <span className={styles.description} id={"help-" + card.path.split("/").pop()}>{card.description}</span>
+            </span>
+          </WorkspaceNavLink>;
+        })}
       </div>
       <nav className={styles.shortcuts} aria-label="More creative tools">
         {shortcuts.map(({ title, path, icon: Icon }) => (
-          <WorkspaceNavLink key={path} href={href(path)}>
-            <Icon size={16} aria-hidden="true" />{title}
-          </WorkspaceNavLink>
+          <WorkspaceNavLink key={path} href={href(path)}><Icon size={16} aria-hidden="true" />{title}</WorkspaceNavLink>
         ))}
       </nav>
     </section>

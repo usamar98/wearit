@@ -47,7 +47,7 @@ test("Create campaign opens from the public header without waiting for workspace
     await expect(page.getByRole("heading", { name: "Create campaign", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Studio tools" }).getByRole("link", { name: "Create campaign", exact: true })).toBeVisible();
     if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
-    await expect(page.getByRole("navigation", { name: "Business workspace" }).getByRole("link")).toHaveCount(6);
+    await expect(page.getByRole("navigation", { name: "Business workspace" }).getByRole("link")).toHaveCount(10);
     activity.release();
     await page.goBack();
     await expect(page).toHaveURL(fixture.origin + "/account");
@@ -109,7 +109,7 @@ test("Create campaign follows the visitor’s current session across login and r
       await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?new=1");
       await page.getByLabel("Brand or studio name").fill("Navigation Studio");
       await page.getByRole("button", { name: "Create workspace", exact: true }).click();
-      const overview = page.getByRole("heading", { name: "My campaigns", exact: true, level: 1 });
+      const overview = page.getByRole("heading", { name: "Overview", exact: true, level: 1 });
       await expect(page.getByRole("heading", { name: "Create campaign", exact: true, level: 1 })).toBeVisible();
       await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1" && Boolean(url.searchParams.get("workspace")));
 
@@ -132,7 +132,7 @@ test("Create campaign follows the visitor’s current session across login and r
       await expect(shortcuts.getByRole("link", { name: /Saved looks/ })).toHaveAttribute("href", "/saved");
       await shortcuts.getByRole("link", { name: /Brand workspace/ }).click();
       await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard");
-      await expect(page.getByRole("heading", { name: "My campaigns", exact: true, level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Overview", exact: true, level: 1 })).toBeVisible();
     });
 
     await test.step("a revoked session sees the public page and must log in for the workspace", async () => {

@@ -11,10 +11,14 @@ import {
   type RadarReference,
 } from "@/lib/brands/radar";
 import { AdRadarCard, type CardActions } from "./AdRadarCard";
+import Link from "./WorkspaceNavLink";
+import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 import css from "./AdRadar.module.css";
 
 type Props = {
   workspaceId: string;
+  campaign?: { id: string; name: string };
+  canEdit?: boolean;
   complimentary?: boolean;
   view: "ads" | "saved" | "competitors";
   adId?: string;
@@ -241,6 +245,11 @@ function WorkspaceRadar(props: Props) {
             }),
           );
         }
+        if (props.campaign) {
+          await saveWorkspace({ action: "attachResearch", workspace: workspaceId, campaign: props.campaign.id, reference: r.id });
+          navigate(workspaceHref("campaigns", workspaceId, { campaign: props.campaign.id }));
+          return;
+        }
         navigate(
           "/brands/campaigns?" +
             new URLSearchParams({ workspace: workspaceId, reference: r.id }),
@@ -278,6 +287,9 @@ function WorkspaceRadar(props: Props) {
   return (
     <section className={css.radar} aria-label="AdRadar research">
       <header>
+        {props.campaign && <Link href={workspaceHref("campaigns", workspaceId, { campaign: props.campaign.id })}>
+          Back to {props.campaign.name}
+        </Link>}
         <p className={css.overline}>AdRadar</p>
         <h2>
           {adId
@@ -717,6 +729,8 @@ function WorkspaceRadar(props: Props) {
           .filter((r) => !board || r.collection === board)
           .map((r) => (
             <AdRadarCard
+              campaignId={props.campaign?.id}
+              canEdit={props.canEdit !== false}
               researchCost={researchCost}
               key={r.id}
               refData={r}

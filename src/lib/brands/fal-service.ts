@@ -334,7 +334,7 @@ export async function submitGeneration(
         "The batch changed. Start a new batch to choose different products.",
       );
   }
-  const useSelection = video || input.model === "reframe" || isImageUtility(input.model);
+  const useSelection = video || Boolean(input.sourceAssetId) || input.model === "reframe" || isImageUtility(input.model);
   const sourceKind = input.model === "video-upscale" ? "clip" : useSelection ? "still" : "product";
   const [source, model, garments, motion, endFrame] = await Promise.all([
     garment ? reference(context, useSelection ? input.sourceAssetId : garment.asset_id, sourceKind) : null,
@@ -387,6 +387,7 @@ export async function submitGeneration(
   const payload = {
     ...input,
     ...videoSettings,
+    ...(desk && { campaignFormat: desk.format }),
     ...(!video && desk?.location && models[input.model].kind === "edit" && { campaignLocation: desk.location }),
     requestKey: reservationKey,
     title: garment?.name ?? input.modelTraits?.name,
@@ -602,6 +603,7 @@ export async function refreshGeneration(job: BrandJob) {
         jobId: job.id,
         productId: job.payload.productId,
         campaignId: job.payload.campaignId ?? null,
+        ...(typeof job.payload.campaignFormat === "string" && { campaignFormat: job.payload.campaignFormat }),
         sourceId: job.payload.sourceId,
         model: key,
         provider: "fal",

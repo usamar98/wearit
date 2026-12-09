@@ -90,6 +90,7 @@ export default async function BrandWorkspace({
     "campaign",
     "variant",
     "new",
+    "entry",
     "source",
     "format",
     "setup",
@@ -181,7 +182,8 @@ export default async function BrandWorkspace({
   const creating = view === "dashboard" && get("new") === "1" && !get("campaign") && !get("source") && membership.role !== "viewer";
   const title = creating ? "Create campaign" : pageInfo?.title || "Advertisement details";
   const accountPage = view === "billing" || view === "settings";
-  const breadcrumb = accountPage ? "Workspace settings" : section?.label === title ? "Brand Studio" : section?.label;
+  const breadcrumb = creating ? (get("format") === "creator" || get("format") === "talking-creator" ? "AI UGC Studio" : "Product to Ads")
+    : accountPage ? "Workspace settings" : section?.label === title ? "Brand Studio" : section?.label;
   const validId = (key: string) => z.uuid().safeParse(get(key)).data;
   const context: WorkspaceNavContext = {
     campaign: validId("campaign"),
@@ -189,7 +191,10 @@ export default async function BrandWorkspace({
     source: validId("source"),
     sourceKind: view === "studio/media-tools" && ["upscale", "video-upscale"].includes(get("tool")) ? "video" : "photo",
   };
-  const content = creating ? <NewCampaignDesk workspace={id} name={membership.brand_workspaces.name} /> :
+  const entry = get("entry");
+  const content = creating ? <NewCampaignDesk workspace={id} membership={membership} user={user}
+    entry={entry === "url" || entry === "upload" ? entry : undefined}
+    format={campaignDeskSchema.shape.format.safeParse(get("format")).data} /> :
     workspaceContent({ db, view, membership, memberships, user, get, assetFilters, libraryParams });
   // Only the ordinary overview can stream. Verify query-specific resources before sending headers.
   const stream = view === "dashboard" && !get("campaign") && !get("source");
@@ -198,7 +203,7 @@ export default async function BrandWorkspace({
       <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
       <div className={styles.frame}>
         <WorkspaceNavigation workspace={id} name={membership.brand_workspaces.name} view={view}
-          canCreate={membership.role !== "viewer"} creating={creating} context={context} key={id + "/" + view} />
+          canCreate={membership.role !== "viewer"} creating={creating} creatingFormat={get("format")} context={context} key={id + "/" + view} />
         <WorkspacePanel className={"brand-work " + styles.content}>
           <header className={styles.pageHeader} id="workspace-content" tabIndex={-1}>
             <div>
@@ -211,7 +216,7 @@ export default async function BrandWorkspace({
               </a>
             }
           </header>
-          {section && !creating && <nav className={styles.sectionNav} aria-label={section.label + " tools"}>
+          {section && section.pages.length > 1 && !creating && !accountPage && <nav className={styles.sectionNav} aria-label={section.label + " tools"}>
             {section.pages.map(([path, label]) => {
               const active = path === view || (path === "intelligence/ads" && view.startsWith("intelligence/ads/"));
               return <Link key={path} href={workspaceSectionHref(path, id, context)}
@@ -231,17 +236,23 @@ export default async function BrandWorkspace({
   );
 }
 
-async function NewCampaignDesk({ workspace, name }: { workspace: string; name: string }) {
+async function NewCampaignDesk({ workspace, membership, user, entry, format }: {
+  workspace: string; membership: Membership; user: Awaited<ReturnType<typeof requireUser>>;
+  entry?: "url" | "upload"; format?: keyof typeof deskFormatLabels;
+}) {
   const db = adminDb();
-  const [kit, products, assets] = await Promise.all([
+  const { name, owner_id } = membership.brand_workspaces;
+  const [kit, products, assets, wallet] = await Promise.all([
     db.from("brand_kits").select("data").eq("workspace_id", workspace).maybeSingle(),
     db.from("brand_products").select("id,name,asset_id").eq("workspace_id", workspace)
       .order("created_at", { ascending: false }).limit(1000),
     db.from("brand_assets").select("id,name,kind,approved,mime,metadata").eq("workspace_id", workspace)
       .eq("approved", true).in("kind", ["product", "model", "image"]).order("created_at", { ascending: false }).limit(1000),
+    readMemberWallet(owner_id, membership.role, user),
   ]);
   if (kit.error || products.error || assets.error) throw new Error("Could not load your campaign library.");
-  return <CampaignDesk key={workspace} workspace={workspace} kit={{ ...defaultKit, name, ...kit.data?.data }}
+  return <CampaignDesk key={[workspace, entry, format].join("/")} workspace={workspace} entry={entry} initialFormat={format}
+    pricing={memberStudioPricing(process.env, membership.role, wallet)} kit={{ ...defaultKit, name, ...kit.data?.data }}
     products={products.data ?? []} assets={assets.data ?? []} />;
 }
 
@@ -359,7 +370,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     const paginated = view === "assets";
     if (!dashboard && !inStudio && !paginated && view !== "products" && view !== "brand-kit" && !campaignListView) return empty;
     const table = db.from("brand_assets");
-    const rows = paginated || inStudio
+    const rows = paginated || inStudio || dashboard
       ? table.select("id,name,kind,approved,mime,metadata", paginated ? { count: "exact" } : {})
       : table.select("id,name,kind,approved,mime");
     let query = rows.eq("workspace_id", id);
@@ -392,7 +403,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
       .eq("workspace_id", id).order("created_at", { ascending: false }).limit(12);
     return history.error ? null : history.data;
   }
-  const [wallet, k, p, a, c, s, slot, campaignPackage] = await Promise.all([
+  const [wallet, k, p, a, c, s, slot, campaignPackage, approvedExamples] = await Promise.all([
     walletRead,
     needsKit ? db.from("brand_kits").select("data").eq("workspace_id", id).maybeSingle() : { data: null, error: null },
     readProducts(), readAssets(), campaignRows,
@@ -405,6 +416,9 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
       .limit(3) : empty,
     readEditorSlot(),
     readPackage(),
+    dashboard ? db.from("brand_assets").select("id,name,kind,approved,mime,metadata")
+      .eq("workspace_id", id).eq("approved", true).in("kind", ["design", "image", "video"])
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(60) : empty,
   ]);
   const library = view === "assets" ? a : view === "products" ? p : campaignListView ? c : null;
   if (library && page > 1 && (library.error?.code === "PGRST103" || (!library.error && !library.data?.length))) {
@@ -564,7 +578,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
           {view === "dashboard" && wallet && (
             <WorkspaceOverview workspace={id} canEdit={canEdit} campaigns={campaigns} activeCampaignId={campaign?.id}
               workflowFirst={Boolean(selectedId) || campaigns.length === 0}
-              record={campaignPackage} canExport={extended && canEdit} assets={assets} jobs={readHistory()}
+              record={campaignPackage} canExport={extended && canEdit} assets={assets} examples={(approvedExamples.data ?? []) as Asset[]} jobs={readHistory()}
               references={s.data || []} wallet={wallet} kit={kit} products={p.count ?? 0} saved={s.count ?? 0} setup={setup} />
           )}
           {demand && <DemandRadar key={id} workspace={id} products={products} canEdit={canEdit} complimentary={!!wallet?.complimentary}/>}
@@ -576,6 +590,8 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
             quotes={wallet ? memberStudioPricing(process.env,role,wallet).quotes.filter(q=>q.key==="standard" || q.key==="video-fashion-film") : []}/>}
           {view.startsWith("intelligence") && !demand && (
             <AdRadar
+              campaign={selectedId && campaign ? { id: campaign.id, name: campaign.name } : undefined}
+              canEdit={canEdit}
               complimentary={wallet?.complimentary}
               initialQuery={get("q").slice(0, 100)}
               initialCountry={get("country")}

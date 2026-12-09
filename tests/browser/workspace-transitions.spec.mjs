@@ -92,7 +92,7 @@ test("sidebar navigation highlights the destination and the latest click wins on
   try {
     const { workspace } = await openImageEditor(page, fixture);
     let nav = await openTools(page, isMobile);
-    const photography = nav.getByRole("link", { name: "Photography", exact: true });
+    const photography = nav.getByRole("link", { name: "AI Photography", exact: true });
     if (isMobile) await photography.tap();
     else await photography.click();
     await expect(page.getByRole("status", { name: "Opening Photography", exact: true })).toBeVisible();
@@ -101,7 +101,7 @@ test("sidebar navigation highlights the destination and the latest click wins on
     await expect(photography).toHaveAttribute("aria-current", "page");
     await expect.poll(first.reads).toBeGreaterThan(0);
 
-    const products = nav.getByRole("link", { name: "Library", exact: true });
+    const products = nav.getByRole("link", { name: "Brand & Assets", exact: true });
     if (isMobile) await products.tap();
     else await products.click();
     await expect(page.getByRole("status", { name: "Opening Products", exact: true })).toBeVisible();
@@ -115,7 +115,7 @@ test("sidebar navigation highlights the destination and the latest click wins on
     await expect(page).toHaveURL(fixture.origin + "/brands/products?workspace=" + workspace);
     await expect(page.getByRole("status", { name: /^Opening / })).toHaveCount(0);
     nav = await openTools(page, isMobile);
-    await expect(nav.getByRole("link", { name: "Library", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Brand & Assets", exact: true })).toHaveAttribute("aria-current", "page");
     expect(fixture.errors).toEqual([]);
   } finally {
     first.release();

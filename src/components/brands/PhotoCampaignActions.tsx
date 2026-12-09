@@ -5,7 +5,7 @@ import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useState } from "react";
 import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 import { advancedTools } from "@/lib/brands/advanced-tools";
-import { deskFormatLabels, isDeskVideo, type CampaignDeskChoices } from "@/lib/brands/campaign-desk-options";
+import { deskFormatLabels, deskVideoStudioFormat, isDeskVideo, type CampaignDeskChoices } from "@/lib/brands/campaign-desk-options";
 import styles from "./GenerationStudio.module.css";
 
 const outputs = [
@@ -61,13 +61,14 @@ export function PhotoCampaignActions({ workspace, photo, campaign, format }: {
     <div>
       {nextStudio && format && campaign ? <>
         <Link className={styles.primary} href={workspaceHref(nextStudio, workspace, {
-          campaign, source: photo, ...(isDeskVideo(format) && { format: "minimax" }),
+          campaign, source: photo, ...(isDeskVideo(format) && { format: deskVideoStudioFormat(format) }),
         })}>Continue to {deskFormatLabels[format].toLowerCase()}</Link>
         <details><summary>Other ad formats</summary>{otherOutputs}</details>
       </> : otherOutputs}
       <details>
         <summary>Photo tools</summary>
         <div className="brand-toolbar">
+          {action("studio/photography", "Use as photography reference")}
           {photoTools.map(({ path, label, key }) => action(path, label, key))}
         </div>
       </details>

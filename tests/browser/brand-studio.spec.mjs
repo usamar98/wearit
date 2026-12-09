@@ -6,7 +6,7 @@ import sharp from "sharp";
 import { strFromU8, unzipSync } from "fflate";
 import { require as loadTypeScript } from "tsx/cjs/api";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
-import { schema } from "../platform-fixture.mjs";
+import { bob, schema } from "../platform-fixture.mjs";
 const { carouselDesign, defaultBrief, defaultKit, firstDesign } = loadTypeScript("../../src/lib/brands/content.ts", import.meta.url);
 const { inspectStudioVideo } = loadTypeScript("../../src/lib/brands/video-media.ts", import.meta.url);
 
@@ -76,6 +76,40 @@ async function merchant(page, fixture) {
   expect(add.status()).toBe(200);
   return workspace;
 }
+test("a saved AdRadar reference stays with its campaign and rejects another workspace's reference", async ({page}) => {
+  const fixture = await startMerchantFixture();
+  try {
+    const workspace = await merchant(page, fixture);
+    const [{ id: product }] = (await fixture.db.query("select id from brand_products where workspace_id=$1", [workspace])).rows;
+    const campaign = randomUUID(), reference = randomUUID(), otherRef = randomUUID();
+    const endpoint = fixture.origin + "/api/brands/workspace";
+    const create = await page.request.post(endpoint, {data: {action:"campaign", workspace, id:campaign, product, name:"Winter launch", brief:defaultBrief}});
+    expect(create.status()).toBe(200);
+    const [{ id: other }] = (await fixture.db.query("select brand_create_workspace($1,'Other brand') as id", [bob])).rows;
+    for (const [id, owner] of [[reference, workspace], [otherRef, other]]) {
+      const ad = { id:"3100", platform:"meta", advertiser:"Reference atelier", retrieved:new Date().toISOString(), placements:[], source:"https://www.facebook.com/ads/library/?id=3100" };
+      await fixture.db.query("insert into brand_ad_references(id,workspace_id,external_id,platform,ad,saved,retrieved_at) values($1,$2,'3100','meta',$3,true,now())", [id,owner,JSON.stringify(ad)]);
+    }
+    const attach = ref => page.request.post(endpoint, {data:{action:"attachResearch", workspace,campaign,reference:ref}});
+    expect((await attach(otherRef)).status()).toBe(404);
+    await page.goto(fixture.origin + "/brands/intelligence/saved?" + new URLSearchParams({workspace,campaign}));
+    await page.getByRole("button", {name:"Add to this campaign"}).click();
+    const references = page.getByRole("region", {name:"Campaign research"});
+    const saved = references.getByRole("link", {name:"Reference atelier · Meta"});
+    await expect(saved).toBeVisible();
+    await saved.click();
+    await expect(page.getByRole("heading", {name:"Advertisement research"})).toBeVisible();
+    await expect(page.getByRole("link", {name:"Back to Winter launch"})).toBeVisible();
+    expect((await attach(reference)).status()).toBe(200);
+    const [{ brief }] = (await fixture.db.query("select brief from brand_campaigns where id=$1", [campaign])).rows;
+    expect(brief.researchReferences.map(item=>item.id)).toEqual([reference]);
+    expect((await fixture.db.query("select count(*)::int as n from brand_jobs")).rows[0].n).toBe(0);
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 async function refreshResult(page) {
   await expect(
     page.getByRole("button", { name: "Check status" }),
@@ -359,7 +393,7 @@ test("a photo handoff that finishes late respects a newer sidebar selection", as
     await page.getByRole("button", { name: "Create image ad", exact: true }).click();
     await expect(page.getByRole("button", { name: "Preparing campaign…" })).toBeDisabled();
     if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
-    await page.getByRole("complementary", { name: "Studio tools" }).getByRole("link", { name: "Workspace settings", exact: true }).click();
+    await page.getByRole("complementary", { name: "Studio tools" }).getByRole("link", { name: "Settings", exact: true }).click();
     const pending = page.getByRole("status", { name: "Opening Settings" });
     await expect(pending).toBeVisible();
     finishSave.resolve();
@@ -465,6 +499,10 @@ test("one approved photograph becomes an image ad, carousel and film in one camp
     const approvedPhoto = page.getByRole("listitem").filter({
       has: page.getByRole("img", { name: "Velvet evening dress photograph", exact: true }),
     });
+    await approvedPhoto.getByText("Photo tools", {exact:true}).click();
+    await approvedPhoto.getByRole("link", {name:"Use as photography reference"}).click();
+    await expect(page.getByRole("combobox", {name:"Starting photograph", exact:true})).toHaveValue(photo);
+    await page.goto(overview);
     await approvedPhoto.getByRole("link", { name: "Build carousel", exact: true }).click();
     await expect(page).toHaveURL(/\/brands\/studio\/carousel-ads\?/);
     expect(new URL(page.url()).searchParams.get("source")).toBe(photo);
@@ -824,6 +862,7 @@ test("photography and video run through persistent queues, fidelity review, appr
       page.goto(f.origin + "/brands/studio/" + path + "?workspace=" + w);
     await goto("photography");
     await page.getByRole("button", { name: "Fabric detail" }).click();
+    await page.getByText("Adjust art direction", {exact:true}).click();
     await expect(page.getByLabel("Photography style")).toHaveValue("Product close-up");
     await expect(page.getByLabel("Composition")).toHaveValue("Detail crop");
     await expect(page.getByLabel("Lighting")).toHaveValue("Window light");

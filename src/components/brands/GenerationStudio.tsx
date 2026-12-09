@@ -18,6 +18,7 @@ import {
   isFashionFilmModel,
   findStudioQuote,
   photoStyles,
+  supportsPhotoReference,
   ratios,
   reviewCategories,
   type GarmentReview,
@@ -101,6 +102,12 @@ const setups = [
   { name: "Fabric detail", talent: "Garment only", settings: { style: "Product close-up", background: "Warm ivory seamless", lighting: "Window light", composition: "Detail crop", ratio: "4:5" } },
   { name: "Campaign hero", talent: "Synthetic adult model", settings: { style: "Website hero", background: "Indoor daylight", lighting: "Window light", composition: "Full-length portrait", ratio: "16:9" } },
 ] as const satisfies readonly { name: string; talent: string; settings: ShotSettings }[];
+const setupExamples = {
+  "Catalog flat lay": "/studio-scroll/knit-flat.webp",
+  "On-model lookbook": "/studio-scroll/knit-studio.webp",
+  "Fabric detail": "/home-studio/garment-detail.webp",
+  "Campaign hero": "/studio-scroll/knit-street.webp",
+};
 
 function openingShot(style?: string): ShotSettings {
   const preset = setups.find(setup => setup.settings.style === style && style !== "Catalog");
@@ -136,10 +143,12 @@ export default function GenerationStudio({
   const [motionName, setMotionName] = useState("Slow camera push-in");
   const motion = getMotionPreset(motionName);
   const suggestedMotion = motionRecommendation(motionName);
-  const initialVideoModel = videoDesk || initialVideoFormat === "minimax" ? "video-minimax"
+  const speakingDesk = videoDesk?.format === "talking-creator";
+  const initialVideoModel = speakingDesk || initialVideoFormat === "product-intro" ? "video-fashion-film-audio"
+    : videoDesk || initialVideoFormat === "minimax" ? "video-minimax"
     : initialVideoFormat === "clip" ? "video-standard" : "video-fashion-film";
   const [modelKey, setModel] = useState<ModelKey>(video ? initialVideoModel : "standard");
-  const [filmDirection, setFilmDirection] = useState<FashionFilmDirection>("runway");
+  const [filmDirection, setFilmDirection] = useState<FashionFilmDirection>(initialVideoModel === "video-fashion-film-audio" ? "product-intro" : "runway");
   const [spokenCopy, setSpokenCopy] = useState<string | null>(null);
   const [adPrompt, setAdPrompt] = useState(videoDesk ? videoDesk.prompt || "Use the campaign direction and finish with a clear view of the garment." : "");
   const [adDuration, setAdDuration] = useState(videoDesk?.duration ?? 15);
@@ -174,9 +183,10 @@ export default function GenerationStudio({
   const quote = findStudioQuote(history.quotes, modelKey, customAd ? adDuration : undefined);
   const needsModel = !video && (!!quote?.requiresModel || talent === "My reference model");
   const stills = product ? assets.filter(item => isCampaignPhoto(item, product, campaignId) && (!(professional || customAd) || item.kind !== "design")) : [];
+  const editablePhoto = !video && !batch && supportsPhotoReference(modelKey);
   const sourceId = video
     ? source ? stills.find(s => s.id === source)?.id : stills[0]?.id
-    : product?.asset_id;
+    : (editablePhoto && stills.find(item => item.id === source)?.id) || product?.asset_id;
   const sourcePhoto = stills.find(item => item.id === sourceId);
   const flatLay = professional && sourcePhoto?.metadata?.composition === "Flat lay";
   const photoStudio = workspaceHref("studio/photography", workspaceId, {
@@ -318,7 +328,7 @@ export default function GenerationStudio({
       batch: batch ?? undefined,
       model: modelKey,
       quantity: 1,
-      sourceAssetId: video ? sourceId : undefined,
+      sourceAssetId: video || (editablePhoto && sourceId !== product?.asset_id) ? sourceId : undefined,
       endAssetId: modelKey === "video-pro" ? value("endAssetId") || undefined : undefined,
       modelAssetId: !video && needsModel ? value("modelAsset") : undefined,
       style: value("style") || undefined,
@@ -446,9 +456,10 @@ export default function GenerationStudio({
           {desk && <section className={styles.campaignBrief} aria-label="Campaign brief">
             <h3>{deskFormatLabels[desk.format]}</h3>
             <dl>
-              <dt>Campaign framing</dt><dd>{desk.ratio}</dd>
+              <dt>Campaign framing</dt><dd>{video && speakingDesk ? "Follows the approved photograph" : desk.ratio}</dd>
               {desk.hook && <><dt>Opening hook</dt><dd>{desk.hook}</dd></>}
               {desk.location && <><dt>Location</dt><dd>{desk.location}</dd></>}
+              {desk.motion && video && <><dt>Motion</dt><dd>{desk.motion}</dd></>}
               {!video && desk.prompt && <><dt>Direction</dt><dd>{desk.prompt}</dd></>}
             </dl>
           </section>}
@@ -468,7 +479,7 @@ export default function GenerationStudio({
           {!video && !quote?.requiresModel && (
             <fieldset className={styles.presets}>
               <legend>Shot setup</legend>
-              <div>
+              <div className={styles.photoLooks}>
                 {setups.map(setup => (
                   <button key={setup.name} type="button"
                     aria-pressed={Object.entries(setup.settings).every(([field, value]) =>
@@ -478,7 +489,8 @@ export default function GenerationStudio({
                       setSettings(desk ? { ...setup.settings, ratio: desk.ratio } : setup.settings);
                       setTalent(setup.talent === "Synthetic adult model" && talent === "My reference model" ? talent : setup.talent);
                     }}>
-                    {setup.name}
+                    <Image src={setupExamples[setup.name]} alt="" width={180} height={128} sizes="(max-width: 700px) 35vw, 12vw" />
+                    <span>{setup.name}</span>
                   </button>
                 ))}
               </div>
@@ -511,6 +523,14 @@ export default function GenerationStudio({
                 ))}
               </select>
             </label>
+            {editablePhoto && stills.some(item => item.id !== product?.asset_id) && <label>
+              Starting photograph
+              <select value={sourceId || ""} onChange={e => setSource(e.target.value)}>
+                {product?.asset_id && <option value={product.asset_id}>Original product photo</option>}
+                {stills.filter(item => item.id !== product?.asset_id).map(item =>
+                  <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>}
             {(!video || quickClip) && <label>
               Generation model
               <select
@@ -572,7 +592,6 @@ export default function GenerationStudio({
               <>
                 {!quote?.requiresModel && (
                   <>
-                    {shotControl("Photography style", "style", photoStyles)}
                     <label>
                       Subject
                       <select
@@ -588,10 +607,16 @@ export default function GenerationStudio({
                         ))}
                       </select>
                     </label>
-                    {!desk?.location && shotControl("Background", "background", backdrops)}
-                    {shotControl("Lighting", "lighting", lights)}
-                    {shotControl("Composition", "composition", compositions)}
                     {shotControl("Aspect ratio", "ratio", ratios)}
+                    <details className={styles.artDirection}>
+                      <summary>Adjust art direction</summary>
+                      <div className={styles.fields}>
+                        {shotControl("Photography style", "style", photoStyles)}
+                        {!desk?.location && shotControl("Background", "background", backdrops)}
+                        {shotControl("Lighting", "lighting", lights)}
+                        {shotControl("Composition", "composition", compositions)}
+                      </div>
+                    </details>
                   </>
                 )}
                 {needsModel && (

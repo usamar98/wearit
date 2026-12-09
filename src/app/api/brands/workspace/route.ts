@@ -29,6 +29,7 @@ import { campaignDeskSchema } from "@/lib/brands/campaign-desk-options";
 import { profileSchema } from "@/lib/brands/fal-contract";
 import { designKind, formatConflictMessage, readDesignSlot, readLegacyDesign } from "@/lib/brands/design-storage";
 
+const newBrief = briefSchema.omit({ sourceAssetId: true, researchReferences: true });
 const command = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("export"),
@@ -43,9 +44,10 @@ const command = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("deskCampaign"), workspace: z.uuid(), campaign: z.uuid(), product: z.uuid(), asset: z.uuid(),
     name: z.string().trim().min(1).max(120), existingProduct: z.boolean(),
-    brief: briefSchema.omit({ sourceAssetId: true }).extend({ desk: campaignDeskSchema }),
+    brief: newBrief.extend({ desk: campaignDeskSchema }),
   }),
   z.object({ action: z.literal("selectCampaignPhoto"), workspace: z.uuid(), campaign: z.uuid(), asset: z.uuid() }),
+  z.object({ action: z.literal("attachResearch"), workspace: z.uuid(), campaign: z.uuid(), reference: z.uuid() }),
   z.object({
     action: z.literal("create"),
     name: z.string().trim().min(1).max(100),
@@ -64,7 +66,7 @@ const command = z.discriminatedUnion("action", [
     product: z.uuid(),
     asset: z.uuid(),
     name: z.string().trim().min(1).max(120),
-    brief: briefSchema.omit({ sourceAssetId: true }),
+    brief: newBrief,
   }),
   z.object({ action: z.literal("kit"), workspace: z.uuid(), data: kitSchema }),
   z.object({
@@ -85,7 +87,7 @@ const command = z.discriminatedUnion("action", [
     id: z.uuid(),
     name: z.string().trim().min(1).max(140),
     product: z.uuid(),
-    brief: briefSchema.omit({ sourceAssetId: true }),
+    brief: newBrief,
   }),
   z.object({
     action: z.literal("design"),
@@ -172,6 +174,31 @@ export async function POST(req: Request) {
     const { db, user, workspace, role } = await requireBrandWriter(input.workspace);
     const workspaceId = input.workspace;
     await limitBrandWrite(db, input.workspace, user.id);
+    if (input.action === "attachResearch") {
+      const [campaign, reference] = await Promise.all([
+        db.from("brand_campaigns").select("brief,updated_at")
+          .eq("workspace_id", workspaceId).eq("id", input.campaign).maybeSingle(),
+        db.from("brand_ad_references").select("id,ad")
+          .eq("workspace_id", workspaceId).eq("id", input.reference).eq("saved", true).maybeSingle(),
+      ]);
+      if (campaign.error || reference.error) throw campaign.error || reference.error;
+      if (!campaign.data || !reference.data) throw new PlatformError(404, "Choose a saved reference and campaign from this workspace.");
+      const brief = campaign.data.brief;
+      const references = briefSchema.shape.researchReferences.parse(brief.researchReferences) ?? [];
+      if (!references.some(ref => ref.id === input.reference)) {
+        if (references.length >= 24) throw new PlatformError(409, "This campaign already has 24 research references.");
+        const ad = reference.data.ad;
+        const researchReferences = briefSchema.shape.researchReferences.parse([
+          ...references, { id: input.reference, platform: ad.platform, adId: ad.id, advertiser: (ad.advertiser || "").slice(0, 200) },
+        ]);
+        const saved = await db.from("brand_campaigns").update({ brief: { ...brief, researchReferences }, updated_at: new Date().toISOString() })
+          .eq("workspace_id", workspaceId).eq("id", input.campaign).eq("updated_at", campaign.data.updated_at)
+          .select("id").maybeSingle();
+        if (saved.error) throw saved.error;
+        if (!saved.data) throw new PlatformError(409, "The campaign changed. Try adding this reference again.");
+      }
+      return Response.json({ id: input.campaign });
+    }
     if (input.action === "selectCampaignPhoto") {
       const [campaignRow, assetRow] = await Promise.all([
         db.from("brand_campaigns").select("brief,updated_at,product:brand_products(id,asset_id)")
