@@ -531,19 +531,7 @@ export async function refreshGeneration(job: BrandJob) {
     if (miniMax) {
       if (job.result.miniMaxReview) return settle("requires_reconciliation", job.result);
       const step = await advanceMiniMax(job, {
-        poll, result: readResult, latest, save: saveProgress, now: Date.now(),
-        canSubmit: process.env.BRAND_PROVIDER_PAUSED !== "true" && process.env.ENABLE_BRAND_GENERATION === "true" &&
-          process.env.ENABLE_VIDEO_GENERATION === "true",
-        submit: (stageEndpoint, body) => dispatch(stageEndpoint, body, job.id),
-        source: async () => {
-          const asset = await db.from("brand_assets").select("storage_path").eq("workspace_id", job.workspace_id)
-            .eq("id", job.payload.sourceId).eq("approved", true).maybeSingle();
-          if (asset.error || !asset.data?.storage_path?.startsWith(job.workspace_id + "/")) throw databaseError();
-          if (videoRatio) return framedSource(db, asset.data.storage_path, videoRatio);
-          const signed = await db.storage.from(BUCKET).createSignedUrl(asset.data.storage_path, 3600);
-          if (signed.error || !signed.data?.signedUrl) throw databaseError();
-          return signed.data.signedUrl;
-        },
+        settleOnly: true, poll, latest, save: saveProgress, now: Date.now(),
       });
       if (step.kind === "working") return presentJob(step.job);
       if (step.kind === "review") return settle("requires_reconciliation", step.job.result);

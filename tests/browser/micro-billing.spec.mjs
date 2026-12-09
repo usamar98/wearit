@@ -10,11 +10,11 @@ test("a first-time brand owner can sign in from pricing and manage billing for t
     // The public offer window is fixed in the product. Keep its link testable after the cutoff.
     await page.clock.setFixedTime(new Date("2026-12-09T12:00:00Z"));
     await page.goto(fixture.origin + "/brands/pricing");
-    await expect(page.getByRole("heading", { name: "Choose your studio access." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Business pricing" })).toBeVisible();
     const lifetime = page.getByRole("link", { name: "Choose lifetime access" });
     await expect(lifetime).toHaveAttribute("href", "/brands/billing?plan=lifetime#offer-lifetime");
     await lifetime.click();
-    await expect(page.getByRole("heading", { name: "Sign in to your brand workspace" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     const destination = "/brands/billing?plan=lifetime";
     expect(new URL(page.url()).searchParams.get("next")).toBe(destination);
     await page.clock.setFixedTime(new Date());
@@ -30,7 +30,7 @@ test("a first-time brand owner can sign in from pricing and manage billing for t
       "select workspace_id, user_id, role from brand_members where workspace_id=$1", [workspace],
     );
     expect(rows).toEqual([{ workspace_id: workspace, user_id: alice, role: "owner" }]);
-    await expect(page.getByRole("heading", { name: "Pricing & billing" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Business billing", exact: true })).toBeVisible();
     await expect(page.getByText("No purchases recorded.")).toBeVisible();
     // The fixture explicitly disables Stripe. Availability should reflect that configuration.
     await expect(page.locator('form[action="/api/brands/billing/checkout"]')).toHaveCount(0);

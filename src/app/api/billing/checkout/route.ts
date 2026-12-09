@@ -9,14 +9,14 @@ import {
   adminDb,
 } from "@/lib/platform/server";
 import { customerFor, stripeClient } from "@/lib/platform/billing";
-import { purchases } from "@/lib/platform/plans";
+import { membershipPurchases } from "@/lib/platform/plans";
 import { memberGrowth } from "@/lib/growth/server";
 export async function POST(request: Request) {
   try {
     verifyOrigin(request);
     const user = await requireUser();
     const input = await request.formData();
-    const plan = purchases().find((p) => p.id === input.get("plan"));
+    const plan = membershipPurchases().find((p) => p.id === input.get("plan"));
     if (!plan) throw new PlatformError(400, "This purchase is unavailable.");
     const requestKey = z.uuid().safeParse(input.get("requestKey"));
     if (!requestKey.success)

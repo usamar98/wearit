@@ -91,3 +91,8 @@ export function purchases(): Purchase[] {
   }
   return enabled;
 }
+
+// Historical add-on prices remain available to the webhook for payments already in flight.
+export function membershipPurchases(): Purchase[] {
+  return purchases().filter(purchase => !purchase.id.startsWith("pack_"));
+}

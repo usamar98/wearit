@@ -2,6 +2,16 @@ import { defineConfig } from "@playwright/test";
 const baseURL = process.env.WEARIT_TEST_URL || "http://127.0.0.1:3000";
 export default defineConfig({
   testDir: "./tests/browser",
+  // Historical product journeys. Keep new browser specs discoverable by default.
+  testIgnore: [
+    "acquisition", "brand-advanced-controls", "brand-navigation", "brand-onboarding",
+    "brand-studio", "brand-tools", "brands-merchant", "brands", "campaign-planner-ai",
+    "campaign-planner", "complete-look", "fitting-pair", "garment-crop", "growth-admin",
+    "growth", "hero-shopping-links", "home-occasions", "home-studio", "merchant-product-import",
+    "micro-campaign", "outfit-watches", "personal-closet", "pill-header", "product-photo-cleanup",
+    "public-adradar", "public-navigation", "seasonal-calendar", "share-report", "shop-hero-look",
+    "storefront", "studio-scroll", "workspace-dashboard", "workspace-navigation-data", "workspace-transitions",
+  ].map(name => `**/${name}.spec.*`),
   workers: 1,
   timeout: 60_000,
   reporter: "list",

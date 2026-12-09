@@ -94,11 +94,9 @@ export default async function Settings({
         <details>
           <summary>Delete account</summary>
           <p>
-            Deleting a personal account cancels its WearBrief subscriptions and
-            removes private photos, saved looks and shared links. Financial
-            records are retained for accounting. If this account has business
-            records, your confirmation opens a private erasure request so WearBrief
-            can review workspace ownership, files and billing together.
+            Deleting your account cancels personal subscriptions and removes private
+            account data. WearBrief retains financial records for accounting. If you
+            have business records, WearBrief will review your request before deletion.
           </p>
           <form
             className="member-form"

@@ -18,14 +18,15 @@ const progressSchema = z.object({
 type Progress = z.infer<typeof progressSchema>;
 type WorkflowIO = {
   poll: (endpoint: string, id: string) => Promise<QueueOutput>;
+  save: (expected: BrandJob, result: Record<string, unknown>) => Promise<BrandJob | null>;
+  latest: () => Promise<BrandJob>;
+  now: number;
+} & ({ settleOnly: true } | {
   result: (endpoint: string, id: string) => Promise<unknown>;
   submit: (endpoint: string, body: object) => Promise<string>;
   source: () => Promise<string>;
-  save: (expected: BrandJob, result: Record<string, unknown>) => Promise<BrandJob | null>;
-  latest: () => Promise<BrandJob>;
   canSubmit: boolean;
-  now: number;
-};
+});
 type Next = { kind: "working"; job: BrandJob } | { kind: "failed"; job: BrandJob } | { kind: "review"; job: BrandJob }
   | { kind: "ready"; data: unknown; requestIds: string[] };
 
@@ -66,8 +67,11 @@ export async function advanceMiniMax(job: BrandJob, io: WorkflowIO): Promise<Nex
     return { kind: "ready", data: { video: { url: data.video_url } }, requestIds: [...progress.completedShots, activeId] };
   }
 
-  const clipUrl = outputLocation(current.data, true).href;
   const completedShots = [...progress.completedShots, activeId];
+  if ("settleOnly" in io) {
+    return hold(job, completedShots, "A previously submitted shot finished after campaign generation closed. Review the recorded requests and reservation.");
+  }
+  const clipUrl = outputLocation(current.data, true).href;
   const stage = completedShots.length;
   const nextIsAssembly = stage === plan.shotSeconds.length;
   // A pause after reservation must stop any further billable submissions.

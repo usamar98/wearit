@@ -80,6 +80,25 @@ test("a five-second job trims its native take and only publishes the composited 
   assert.equal((await advanceMiniMax(f.row(), f.io)).kind, "ready");
 });
 
+test("retirement settles existing renders without ordering another take or composition", async () => {
+  for (const seconds of [5, 30]) {
+    const f = fixture(seconds);
+    const { poll, latest, save, now } = f.io;
+    const io = { settleOnly: true, poll, latest, save, now } as const;
+    assert.equal((await advanceMiniMax(f.row(), io)).kind, "review");
+    const progress = f.row().result.miniMax as { completedShots: string[]; active: {phase: string} };
+    assert.deepEqual(progress.completedShots, [f.first]);
+    assert.equal(progress.active.phase, "hold");
+    assert.equal((await advanceMiniMax(f.row(), io)).kind, "review");
+    assert.deepEqual(f.posts, []);
+  }
+  const f = fixture(5);
+  await advanceMiniMax(f.row(), f.io); // The fixture already submitted its final assembly before retirement.
+  const { poll, latest, save, now } = f.io;
+  assert.equal((await advanceMiniMax(f.row(), { settleOnly: true, poll, latest, save, now })).kind, "ready");
+  assert.equal(f.posts.length, 1);
+});
+
 test("a lost paid-stage acknowledgement goes on hold and repeated polls do not submit it again", async () => {
   const f = fixture();
   const oldSubmit = f.io.submit;

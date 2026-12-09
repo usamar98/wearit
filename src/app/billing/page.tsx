@@ -8,7 +8,7 @@ import {
   pageUser,
 } from "@/lib/platform/account-ui";
 import { userDb } from "@/lib/platform/server";
-import { purchases, plans } from "@/lib/platform/plans";
+import { membershipPurchases, plans } from "@/lib/platform/plans";
 export const metadata = { ...PrivateMetadata, title: "Membership and billing" };
 export const dynamic = "force-dynamic";
 export default async function Billing({
@@ -17,9 +17,10 @@ export default async function Billing({
   searchParams: Promise<{ plan?: string; payment?: string; notice?: string }>;
 }) {
   const { plan: requested, payment, notice } = await searchParams;
-  const user = await pageUser(
-    requested ? `/billing?plan=${encodeURIComponent(requested)}` : "/billing",
-  );
+  const params = new URLSearchParams();
+  if (typeof requested === "string") params.set("plan", requested);
+  if (payment === "received" || payment === "cancelled") params.set("payment", payment);
+  const user = await pageUser("/billing" + (params.size ? "?" + params : ""));
   if (!user)
     return (
       <AccountShell label="Your account" title="Membership & billing">
@@ -48,12 +49,13 @@ export default async function Billing({
     ]);
   if (profile.error || history.error || subs.error)
     throw new Error("Billing history unavailable");
-  const options = purchases(),
+  const options = membershipPurchases(),
     sub = subs.data[0],
     billingReady = Boolean(process.env.STRIPE_SECRET_KEY);
   return (
     <AccountShell label="Your account" title="Membership & billing">
       <AccountNav />
+      <div className="member-links"><Link href="/brands/billing">Business billing</Link></div>
       {notice && (
         <p role="status" className="member-note">
           {notice}
@@ -61,8 +63,7 @@ export default async function Billing({
       )}
       {payment === "received" && (
         <p role="status" className="member-note">
-          Checkout finished. Your credits will appear once Stripe confirms
-          payment.
+          Checkout finished. Your payment history updates after Stripe confirms payment.
         </p>
       )}
       {payment === "cancelled" && (
@@ -78,8 +79,8 @@ export default async function Billing({
         </h2>
         <p>
           {sub
-            ? `Subscription status: ${sub.status}.`
-            : "Browse plans, add credits, and view your payment history."}
+            ? `Your subscription is ${sub.status}.`
+            : "You have no subscription on record."}
         </p>
         {profile.data.stripe_customer_id &&
           process.env.STRIPE_PORTAL_CONFIGURATION_ID && (
@@ -107,11 +108,7 @@ export default async function Billing({
                   ${p.price}{" "}
                   {p.recurring
                     ? `per ${p.term}, automatically renewed until cancellation.`
-                    : "once."}{" "}
-                  {p.search} search credits and {p.tryon} fitting credits{" "}
-                  {p.recurring
-                    ? "each month. Unused monthly credits expire."
-                    : "with no scheduled expiry."}
+                    : "once."}
                 </p>
                 <input type="hidden" name="plan" value={p.id} />
                 <input type="hidden" name="requestKey" value={randomUUID()} />
@@ -120,7 +117,7 @@ export default async function Billing({
             ))
         ) : (
           <p className="member-note">
-            Checkout will open once Stripe test prices are configured.
+            No personal payment options are currently available.
           </p>
         )}
         {requested && !options.some((p) => p.id === requested) && (

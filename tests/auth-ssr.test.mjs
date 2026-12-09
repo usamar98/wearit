@@ -8,9 +8,11 @@ import { test } from "node:test";
 import { sameOrigin } from "../src/lib/platform/origin.ts";
 import { safeNext } from "../src/lib/platform/auth-navigation.ts";
 
-test("account returns keep same-site queries and fall back for other destinations", () => {
-  assert.equal(safeNext("/brands/campaigns?campaign=winter%20coat#editor"), "/brands/campaigns?campaign=winter%20coat#editor");
-  for (const value of [null, "https://example.com", "//example.com", "/.//example.com", "/\\example.com", "/signup", "/login?next=/login", "/auth/callback"]) {
+test("account returns keep billing selections and replace retired or external destinations", () => {
+  for (const destination of ["/account/settings", "/pricing", "/billing", "/brands/pricing", "/brands/billing?plan=yearly#checkout"]) {
+    assert.equal(safeNext(destination), destination);
+  }
+  for (const value of [null, "https://example.com", "//example.com", "/.//example.com", "/\\example.com", "/signup", "/login?next=/login", "/auth/callback", "/saved", "/brands/campaigns?campaign=winter%20coat#editor", "/api/billing/checkout"]) {
     assert.equal(safeNext(value), "/account");
   }
 });
@@ -144,6 +146,15 @@ function localAuthFixture({ googleEnabled = false } = {}) {
       challenge = payload.code_challenge;
       return send(200, user);
     }
+    if (url.pathname === "/auth/v1/recover") {
+      if (payload.email !== email || url.searchParams.get("redirect_to") !== appOrigin + "/auth/callback?next=%2Faccount%2Fsettings") {
+        return send(400, { message: "Invalid recovery request" });
+      }
+      return send(200, {});
+    }
+    if (url.pathname === "/auth/v1/verify" && payload.token_hash === "test-recovery" && payload.type === "recovery") {
+      return send(200, session());
+    }
     if (url.pathname === "/auth/v1/token") {
       if (url.searchParams.get("grant_type") === "pkce") {
         const verifierMatches =
@@ -241,7 +252,7 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
       dispatch("/auth/" + action, body, (request) =>
         POST(request, params(action)),
       );
-    const next = "/saved";
+    const next = "/account";
     const rejected = await post("signup", { email, password, next });
     assert.equal(rejected.status, 303);
     assert.match(
@@ -286,7 +297,7 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
       /password/,
     );
     assert.equal(browser.size, 0);
-    const login = await post("login", { email, password, next });
+    const login = await post("login", { email, password, next: "/brands/dashboard" });
     assert.equal(login.headers.get("location"), appOrigin + next);
     assert.equal((await dispatch("/account", null, requireUser)).id, user.id);
     await post("logout", {});
@@ -312,6 +323,12 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
     assert.equal(fallback.searchParams.get("next"), next);
     assert.match(fallback.searchParams.get("notice"), /continue with email/);
     assert.equal(browser.size, 0);
+
+    const reset = await post("reset", { email });
+    assert.match(new URL(reset.headers.get("location")).searchParams.get("notice"), /reset link/);
+    const recovery = await dispatch("/auth/confirm?token_hash=test-recovery&type=recovery", null, r => GET(r, params("confirm")));
+    assert.equal(recovery.headers.get("location"), appOrigin + "/account/settings");
+    assert.equal((await dispatch("/account/settings", null, requireUser)).id, user.id);
   } finally {
     for (const [name, value] of Object.entries(original)) {
       if (value === undefined) delete process.env[name];
@@ -321,7 +338,7 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
   }
 });
 
-test("Google OAuth uses the SSR verifier, records the signup confirmation and resumes the original workspace", async () => {
+test("Google OAuth uses the SSR verifier, records the signup confirmation and resumes billing", async () => {
   const fixture = localAuthFixture({ googleEnabled: true });
   fixture.server.listen(0, "127.0.0.1");
   await once(fixture.server, "listening");
@@ -336,7 +353,7 @@ test("Google OAuth uses the SSR verifier, records the signup confirmation and re
     const { POST, GET } = await import("../src/app/auth/[action]/route.ts");
     const { requireUser } = await import("../src/lib/platform/server.ts");
     const { browser, dispatch } = requestHarness();
-    const next = "/brands/campaigns?campaign=winter%20coat";
+    const next = "/brands/billing?plan=monthly";
     const start = (fields) => dispatch(
       "/auth/google?entry=signup&next=" + encodeURIComponent(next),
       fields, (request) => POST(request, { params: Promise.resolve({ action: "google" }) }),

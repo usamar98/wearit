@@ -1,7 +1,7 @@
 export const policies = {
   privacy: {
     title: "Privacy policy",
-    lead: "How WearBrief uses your photos, searches and account details.",
+    lead: "How WearBrief handles account details, payments and records from earlier features.",
     sections: [
       [
         "Who operates WearBrief",
@@ -9,31 +9,31 @@ export const policies = {
       ],
       [
         "Accounts and billing",
-        "Supabase manages account authentication and private application records. Stripe processes payments. WearBrief stores identifiers, fulfillment records, billing status and usage needed to provide your membership.",
+        "Supabase manages account authentication and private application records, including email verification and password recovery. If you choose Google sign-in, Google verifies your identity. Stripe processes payments. WearBrief stores identifiers, fulfillment records, billing status and usage needed to manage your membership.",
       ],
       [
         "Photos and fitting results",
-        "When you agree to a fitting, WearBrief sends the selected portrait and garment photo to fal to generate a preview with the FASHN model. WearBrief keeps your photos and finished previews in private storage. You can delete uploaded photos in the fitting room and remove previews from Saved Looks.",
+        "If you previously requested a fitting, WearBrief sent the selected portrait and garment photo to fal to generate a preview. Photos and finished previews were stored privately. You can request account deletion in Settings or contact support about previously uploaded material.",
       ],
       [
         "Personal closet",
-        "WearBrief stores garment names, categories and optional photos in your private closet. You choose which pieces to pin to a saved outfit. Shared looks include the selected shopping products and fittings. Closet pins and their photos stay private. You can remove a garment from My closet.",
+        "Private closet records from earlier use may contain garment names, categories, photos and saved outfit choices.",
       ],
       [
         "Provider retention",
-        "WearBrief asks fal to return the preview directly to our server and to exclude the photos and preview from its request history. fal may retain request metadata, and the model operator manages its own logs. Deleting a photo or preview in WearBrief removes the copy in your library.",
+        "WearBrief asked fal to return fitting previews directly to its server and to exclude the photos and preview from request history. fal may retain request metadata, and the model operator manages its own logs.",
       ],
       [
         "Visual search and styling",
-        "An image search sends the selected inspiration image to the configured search provider for Google image matching. AI styling sends the preferences and any inspiration image you explicitly choose to Gemini. The fitting-room portrait is used for the fitting you select.",
+        "Earlier image searches sent the selected inspiration image to the configured search provider for Google image matching. Styling requests sent the preferences and inspiration images you chose to Gemini.",
       ],
       [
         "Sharing",
-        "Anyone with an active share link can view the selected material and may save a copy. Revoking a link ends access through WearBrief. Previously exported or downloaded copies remain with their recipients.",
+        "The public sharing pages have closed. Previously exported or downloaded copies remain with their recipients.",
       ],
       [
         "Cookies and usage",
-        "WearBrief uses session cookies, voting controls and operational records for credit accounting and abuse prevention. Optional measurement starts when you allow it in Privacy choices. It connects a random visitor identifier and the first public landing page with tool use, registration and verified membership payments. If configured, Google Analytics receives anonymous event names and public page labels. You can turn measurement off and erase the first-party visit history in the footer. Account deletion is available in Settings.",
+        "WearBrief uses cookies for sign-in and operational records for billing and abuse prevention. Contact support about earlier optional measurement data. Account deletion is available in Settings.",
       ],
       [
         "Your questions and rights",
@@ -43,7 +43,7 @@ export const policies = {
   },
   terms: {
     title: "Terms of service",
-    lead: "Terms for using the WearBrief fitting room and shopping tools.",
+    lead: "Terms for using a WearBrief account and managing a membership.",
     sections: [
       [
         "Agreement and eligibility",
@@ -55,11 +55,11 @@ export const policies = {
       ],
       [
         "Retailer purchases",
-        "WearBrief helps you discover products from supported stores. Merchants set final prices, stock levels, delivery terms, size charts and returns. Complete and verify your order directly with the merchant.",
+        "For purchases made through previously listed retailers, the merchant sets prices, delivery terms and returns. Contact the merchant about your order.",
       ],
       [
         "Fitting and styling",
-        "AI fitting results simulate the appearance of a single garment. Pattern details and proportions may differ from the item. Select your size using retailer measurements and check event delivery dates at checkout.",
+        "Previously generated fitting results simulate the appearance of a garment. Pattern details and proportions may differ from the item.",
       ],
       [
         "Plans, renewals and credits",
@@ -73,7 +73,7 @@ export const policies = {
   },
   refunds: {
     title: "Refund policy",
-    lead: "Membership billing, failed operations and retailer returns.",
+    lead: "Help with membership payments, previous orders and refund requests.",
     sections: [
       [
         "Requests for WearBrief payments",
@@ -81,7 +81,7 @@ export const policies = {
       ],
       [
         "Failed generations and searches",
-        "WearBrief reserves a credit before an eligible provider request. A confirmed failed operation releases its reservation. A request with an uncertain submission can remain pending while the provider result is reconciled. Review the transaction in Usage.",
+        "A confirmed failed operation releases its credit reservation. A request already submitted to a provider can remain pending while its result is reconciled. Contact support with your account email and the date of the request.",
       ],
       [
         "Subscriptions and one-time purchases",

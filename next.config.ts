@@ -4,31 +4,8 @@ import { canonicalOrigin, migratedHosts, searchSite } from "./src/lib/seo/enviro
 const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
 // Chrome includes the origin on native POSTs from these first-party forms.
 // Cross-origin links still receive no referrer.
-const privateFormPages = new Set(["login", "signup", "account", "billing", "admin", "brands/billing"]);
-const privateAreas = [
-  "account",
-  ...["dashboard","intelligence","studio","campaigns","products","brand-kit","assets","billing","settings"].map(p=>"brands/"+p),
-  "admin",
-  "api",
-  "auth",
-  "billing",
-  "builder",
-  "closet",
-  "discover",
-  "demo",
-  "privacy",
-  "refunds",
-  "terms",
-  "login",
-  "saved",
-  "search",
-  "share",
-  "signup",
-  "stylist",
-  "try-on",
-  "usage",
-  "vote",
-];
+const privateFormPages = new Set(["login", "signup", "account", "billing", "brands/billing"]);
+const privateAreas = ["account", "api", "auth", "billing", "brands/billing", "login", "signup", "privacy", "refunds", "terms"];
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -39,24 +16,7 @@ const config: NextConfig = {
   devIndicators: false,
   experimental: { inlineCss: true },
   async redirects() {
-    const aliases = Object.entries({
-      "/compare-clothing-prices": "/clothing-price-comparison",
-      "/affordable-designer-alternatives": "/designer-alternatives",
-      "/christmas-party-outfits": "/occasions/christmas-party-outfits",
-      "/new-years-eve-outfits": "/occasions/new-years-eve-outfits",
-      "/winter-wedding-outfits": "/occasions/winter-wedding-guest-outfits",
-      "/old-money-outfits": "/styles/old-money",
-      "/streetwear-outfits": "/styles/streetwear",
-      "/outfits-under-100": "/outfits/under-100",
-      "/outfits-under-150": "/outfits/under-150",
-    }).map(([source, destination]) => ({
-      source,
-      destination: searchSite.origin === canonicalOrigin && searchSite.indexable
-        ? canonicalOrigin + destination
-        : destination,
-      permanent: true,
-    }));
-    return [{ source: "/pricing", destination: "/brands/pricing", permanent: true }, ...aliases, ...migratedHosts.map(host => ({
+    return [{ source: "/pricing", destination: "/brands/pricing", permanent: true }, ...migratedHosts.map(host => ({
       // Keep signed webhooks, in-flight Auth callbacks and deployment assets on their original host.
       source: "/:path((?!api(?:/|$)|auth(?:/|$)|_next(?:/|$)).*)",
       has: [{ type: "host" as const, value: host.replaceAll(".", "\\.") }],

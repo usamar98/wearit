@@ -53,6 +53,8 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
     "brand_members",
     "brand_account_closures",
     "profiles",
+    "payment_fulfillments",
+    "subscriptions",
     "share_links",
     "usage_events",
     "brand_workspaces",
@@ -126,11 +128,19 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
           user,
         });
       }
+      if (path === "/auth/v1/recover" && method === "POST" && req.headers.apikey === publicKey)
+        return json({});
+      if (path === "/auth/v1/logout" && method === "POST" && activeSession && req.headers.authorization === "Bearer " + token) {
+        activeSession = false;
+        return json({});
+      }
       if (path === "/auth/v1/user")
         return activeSession && req.headers.authorization === "Bearer " + token
           ? json(user)
           : json({}, 401);
-      const ownSettingsRead=method==="GET" && req.headers.authorization==="Bearer "+token && ["/rest/v1/profiles","/rest/v1/brand_account_closures"].includes(path) && url.searchParams.get("user_id")==="eq."+alice;
+      const ownSettingsRead = method === "GET" && activeSession && req.headers.authorization === "Bearer " + token &&
+        ["/rest/v1/profiles", "/rest/v1/brand_account_closures", "/rest/v1/payment_fulfillments", "/rest/v1/subscriptions"].includes(path) &&
+        url.searchParams.get("user_id") === "eq." + alice;
       const reportWorkspace = url.searchParams.get("workspace_id")?.slice(3);
       const memberDemandRead = method==="GET" && activeSession && req.headers.authorization==="Bearer "+token && path==="/rest/v1/brand_jobs"
         && url.searchParams.get("provider")==="eq.dataforseo" && reportWorkspace && /^[a-f0-9-]{36}$/i.test(reportWorkspace)

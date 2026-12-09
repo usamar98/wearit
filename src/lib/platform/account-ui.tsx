@@ -32,7 +32,6 @@ export function AccountNav() {
   return (
     <nav aria-label="Your account" className="member-nav">
       <Link href="/account">Profile</Link>
-      <Link href="/usage">Credits &amp; usage</Link>
       <Link href="/billing">Billing</Link>
       <Link href="/account/settings">Settings</Link>
     </nav>
@@ -51,8 +50,7 @@ export async function pageUser(next: string) {
 export function SetupNote() {
   return (
     <p className="member-note" role="status">
-      WearBrief accounts are awaiting setup. You can explore the seasonal edits
-      while account access is being configured.
+      Account access is temporarily unavailable. Please try again later.
     </p>
   );
 }
@@ -63,8 +61,7 @@ export async function LoginForm({
   signup: boolean;
   query: Record<string, string | string[] | undefined>;
 }) {
-  const next = safeNext(query.next ?? "/brands/dashboard");
-  const business = /^\/brands(?:[/?]|$)/.test(next);
+  const next = safeNext(query.next);
   const configured = authConfigured();
   const recovery = query.mode === "reset" && !signup;
   if (configured && !recovery) {
@@ -78,12 +75,10 @@ export async function LoginForm({
   const action = signup ? "signup" : recovery ? "reset" : "login";
   const nextParam = "next=" + encodeURIComponent(next);
   const heading = recovery ? "Reset your password"
-    : signup ? (business ? "Create your brand account" : "Create your account")
-    : business ? "Sign in to your brand workspace" : "Welcome back";
+    : signup ? "Create your account" : "Welcome back";
   const description = recovery ? "Enter your email and we’ll send you a reset link."
-    : business ? "Approve your on-model look and download your campaign files."
-    : signup ? "Save your looks, build your closet and pick up your campaigns from any device."
-    : "Sign in to your closet, saved looks and campaign workspace.";
+    : signup ? "Register with Google or your email address."
+    : "Sign in to manage your WearBrief account and billing.";
 
   return (
     <section className={styles.page} aria-labelledby="account-heading">
@@ -92,7 +87,6 @@ export async function LoginForm({
       </div>
       <div className={styles.formColumn}>
         <div className={styles.formInner}>
-          {business && <p className={styles.kicker}>WearBrief for Brands</p>}
           <h1 id="account-heading">{heading}</h1>
           <p className={styles.description}>{description}</p>
           {typeof query.notice === "string" && (
@@ -100,10 +94,7 @@ export async function LoginForm({
           )}
           {!configured && (
             <p className={styles.notice} role="status">
-              Account access is awaiting setup.{" "}
-              <Link href={business ? "/brands/fashion-campaign-generator" : "/discover"}>
-                {business ? "Read the fashion campaign guide" : "Explore WearBrief as a guest"}
-              </Link>
+              Account access is temporarily unavailable. Please try again later.
             </p>
           )}
           {!recovery && (

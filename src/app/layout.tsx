@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import localFont from "next/font/local";
 import "./globals.css";
-import { SiteFooter, SiteHeader } from "@/components/site-header";
+import styles from "./service-shell.module.css";
 import { VerificationHead } from "./verification-head";
 import { brand, description } from "@/lib/site";
 import { searchSite } from "@/lib/seo/environment";
-import { getCampaign } from "@/lib/platform/campaign";
-import { campaigns } from "@/lib/campaigns";
 
 const bodyFont = localFont({
   src: [
@@ -52,33 +51,40 @@ export const metadata: Metadata = {
       : {},
   },
   title: {
-    default: `${brand} | AI Fashion Photography & Campaign Builder`,
+    default: `${brand} | Your account`,
     template: `%s | ${brand}`,
   },
   description,
   openGraph: {
     siteName: brand,
     type: "website",
-    images: searchSite.origin
-      ? [searchSite.origin + "/editorial-cards/social/home.jpg"]
-      : [],
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary" },
 };
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const campaign = campaigns[await getCampaign()];
   return (
     <html lang="en" className={bodyFont.variable + " " + headlineFont.variable}>
       <VerificationHead />
       <body>
-        <SiteHeader
-          campaign={campaign}
-          demo={process.env.DEMO_MODE === "true"}
-        />
+        <a className="skip-link" href="#main">Skip to content</a>
+        <header className={styles.header}>
+          <Link className="wordmark" href="/" aria-label="WearBrief home">Wear<i>Brief</i><span>.</span></Link>
+          <nav aria-label="Main navigation">
+            <Link href="/brands/pricing">Pricing</Link>
+            <Link href="/account">Account</Link>
+          </nav>
+        </header>
         <main id="main">{children}</main>
-        <SiteFooter />
+        <footer className={styles.footer}>
+          <nav aria-label="Support and policies">
+            <Link href="/contact">Support</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/refunds">Refunds</Link>
+          </nav>
+        </footer>
       </body>
     </html>
   );

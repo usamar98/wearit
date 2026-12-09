@@ -4,8 +4,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/api/shares/"],
-      disallow: ["/api/"],
+      disallow: ["/api/", "/auth/", "/account", "/billing", "/brands/billing"],
     },
     sitemap: searchSite.indexable
       ? searchSite.origin + "/sitemap.xml"

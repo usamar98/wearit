@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { safeNext } from "@/lib/platform/auth-navigation";
-import { memberGrowth } from "@/lib/growth/server";
 import {
   appUrl,
   userDb,
@@ -135,8 +134,6 @@ export async function POST(request: NextRequest, { params }: Params) {
           formPath,
           "We could not create an account with these details. Check your email or try signing in.",
         );
-      if (data.user?.identities?.length && data.user.id)
-        await memberGrowth("registration", data.user.id, data.user.id);
       return data.session
         ? go(next)
         : go(formPath, "Check your inbox for a confirmation link.");
@@ -166,7 +163,8 @@ export async function GET(request: NextRequest, { params }: Params) {
       : undefined;
     const saved = new URLSearchParams(intent);
     const entry = saved.get("entry") === "/signup" ? "/signup" : "/login";
-    const next = safeNext(intent ? saved.get("next") : query.get("next"));
+    const recovering = query.get("type") === "recovery";
+    const next = recovering ? "/account/settings" : safeNext(intent ? saved.get("next") : query.get("next"));
     const returnToForm = entry + "?next=" + encodeURIComponent(next);
     if (intent) jar.set(oauthCookie, "", { path: oauthPath, maxAge: 0 });
     if (query.has("error") || query.has("error_code")) {
@@ -198,7 +196,6 @@ export async function GET(request: NextRequest, { params }: Params) {
         await db.auth.signOut({ scope: "local" });
         return go(returnToForm, "We could not finish setting up your account. Please try again.");
       }
-      await memberGrowth("registration", user.id, user.id);
     }
     return go(next);
   } catch (error) {

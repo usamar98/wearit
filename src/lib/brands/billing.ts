@@ -143,7 +143,7 @@ export async function brandCheckout(
       success_url: appUrl(
         "/brands/billing?checkout=returned&workspace=" + workspaceId,
       ).href,
-      cancel_url: appUrl("/brands/billing?workspace=" + workspaceId).href,
+      cancel_url: appUrl("/brands/billing?checkout=cancelled&workspace=" + workspaceId).href,
       client_reference_id: order.id,
     },
     { idempotencyKey: "wearit-brands:checkout:" + order.id },
