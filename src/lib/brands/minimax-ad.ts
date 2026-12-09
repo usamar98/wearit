@@ -19,8 +19,9 @@ export function planMiniMaxAd(durationSeconds: number) {
   return { shotSeconds, needsComposition: true, expectedMicros, estimateMicros };
 }
 
-export function miniMaxShotInput({ productName, adPrompt, imageUrl, index, shotCount, durationSeconds }: {
+export function miniMaxShotInput({ productName, adPrompt, campaignDirection, imageUrl, index, shotCount, durationSeconds }: {
   productName: string; adPrompt: string; imageUrl: string; index: number; shotCount: number; durationSeconds: number;
+  campaignDirection?: string;
 }) {
   if (shotCount !== 1 && shotCount !== 2 || !Number.isInteger(index) || index < 0 || index >= shotCount)
     throw new Error("Invalid MiniMax take.");
@@ -38,11 +39,12 @@ export function miniMaxShotInput({ productName, adPrompt, imageUrl, index, shotC
     prompt_expansion_mode: "quality",
     enable_safety_checker: true,
     prompt: [
+      campaignDirection,
       `Brand’s creative brief: ${brief}`,
       `Product: ${productName.trim().slice(0, 160)}.`,
       framing,
       "Use the reference photograph for the garment, styling and subject. Match the color, fabric, seams, pattern and existing labels throughout. Follow the requested camera, setting and action. Avoid invented garment lettering and watermarks.",
-    ].join("\n"),
+    ].filter(Boolean).join("\n"),
   };
 }
 

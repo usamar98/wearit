@@ -1,7 +1,7 @@
 import type { AdvancedTool } from "./advanced-tools";
 
 export const studioSections = [
-  { label: "Campaigns", path: "dashboard", pages: [
+  { label: "My campaigns", path: "dashboard", pages: [
     ["dashboard", "Campaign workflow"], ["campaigns", "Campaign Builder"], ["campaigns/planner", "Campaign Planner"],
   ] },
   { label: "Photography", path: "studio/photography", pages: [

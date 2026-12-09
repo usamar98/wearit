@@ -86,6 +86,64 @@ async function refreshResult(page) {
   ).toBeVisible();
 }
 
+test("approved desk photography carries the selected model and brief into the campaign video", async ({ page }) => {
+  test.setTimeout(150000);
+  const fixture = await startMerchantFixture({ mockProviders: true, fixtureFalBudget: "10" });
+  try {
+    const workspace = await merchant(page, fixture);
+    const product = (await fixture.db.query("select id,asset_id from brand_products where workspace_id=$1", [workspace])).rows[0];
+    const upload = await page.request.post(fixture.origin + "/api/brands/assets?workspace=" + workspace, {
+      multipart: { kind: "model", name: "Reference model", permission: "yes", file: {
+        name: "model.webp", mimeType: "image/webp", buffer: await readFile("public/home-studio/ivory-blazer-model.webp"),
+      } },
+    });
+    expect(upload.status()).toBe(201);
+    const campaign = randomUUID();
+    const desk = { format: "runway", modelId: (await upload.json()).id, hook: "Start on the embroidered cuff.",
+      location: "A daylight studio.", prompt: "Follow the garment as the model turns.", ratio: "9:16", duration: 19 };
+    const create = await page.request.post(fixture.origin + "/api/brands/workspace", { data: {
+      action: "deskCampaign", workspace, campaign, product: product.id, asset: product.asset_id, name: "Velvet evening dress",
+      existingProduct: true, brief: { ...defaultBrief, desk, outputs: ["Video"], format: "Stories & Reels" },
+    } });
+    expect(create.ok()).toBeTruthy();
+    await page.goto(fixture.origin + "/brands/studio/photography?" + new URLSearchParams({ workspace, campaign }));
+    await expect(page.getByLabel("Authorized model reference")).toHaveValue(desk.modelId);
+    await expect(page.getByRole("combobox", { name: "Aspect ratio", exact: true })).toHaveValue(desk.ratio);
+    await page.getByRole("checkbox", { name: /I have permission to send/ }).check();
+    await page.getByRole("button", { name: "Generate photograph" }).click();
+    await page.getByRole("button", { name: "Check status" }).click();
+    await page.getByRole("button", { name: "Approve and use as campaign photo" }).click();
+    const onward = page.getByRole("link", { name: "Continue to runway walk" });
+    await expect(onward).toBeVisible();
+    const photo = new URL(await onward.getAttribute("href"), fixture.origin).searchParams.get("source");
+    expect(photo).not.toBe(product.asset_id);
+    await expect.poll(async () => (await fixture.db.query("select brief from brand_campaigns where id=$1", [campaign])).rows[0].brief.sourceAssetId).toBe(photo);
+    await onward.click();
+    await expect(page.getByLabel("Approved starting image")).toHaveValue(photo);
+    await expect(page.getByLabel("Ad prompt", { exact: true })).toHaveValue(desk.prompt);
+    await expect(page.getByLabel("Ad duration")).toHaveValue("19");
+    await page.getByRole("checkbox", { name: /I have permission to send/ }).check();
+    await page.getByRole("checkbox", { name: /I confirm the premium/ }).check();
+    await page.getByRole("checkbox", { name: /Generate one 19-second ad/ }).check();
+    await page.getByRole("button", { name: "Generate 19-second custom ad" }).click();
+    const approve = page.getByRole("button", { name: "Approve for publication" });
+    const check = page.getByRole("button", { name: "Check status" });
+    await expect.poll(async () => {
+      if (await check.isVisible() && await check.isEnabled()) await check.click();
+      return approve.isVisible();
+    }, { timeout: 45000 }).toBe(true);
+    const [job] = (await fixture.db.query("select payload,result from brand_jobs where workspace_id=$1 and operation='product-video'", [workspace])).rows;
+    expect(job.payload).toMatchObject({ campaignId: campaign, sourceId: photo, videoRatio: "9:16", durationSeconds: 19, adPrompt: desk.prompt });
+    expect(job.payload.videoDirection).toContain(desk.location);
+    expect(job.payload.videoDirection).toContain(desk.hook);
+    const [video] = (await fixture.db.query("select metadata from brand_assets where id=$1", [job.result.assetId])).rows;
+    expect(video.metadata).toMatchObject({ sourceId: photo, campaignId: campaign, ratio: "9:16", width: 1080, height: 1920 });
+    expect(fixture.errors).toEqual([]);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("private cutouts and photo upscales reserve credits, require approval and download verified pixels",async({page})=>{
   test.setTimeout(120000);
   const fixture=await startMerchantFixture({mockProviders:true});

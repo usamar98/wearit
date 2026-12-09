@@ -12,6 +12,7 @@ import { getMotionPreset } from "./motion-presets";
 import { buildFashionFilmShots, fashionFilmDuration } from "./fashion-film";
 import { miniMaxEndpoint, miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxShotInput, planMiniMaxAd } from "./minimax-ad";
 import type { Brief, Product } from "./content";
+import { deskFormatLabels } from "./campaign-desk-options";
 import type { BrandPlan } from "./plans";
 
 type Definition = {
@@ -323,14 +324,14 @@ const photoDirection: Record<GenerationInput["style"], string> = {
 };
 
 type Garment = Pick<Product, "name" | "category"> & Partial<Pick<Product, "colors" | "materials" | "details">>;
-type CreativeBrief = Partial<Pick<Brief, "platform" | "objective" | "style" | "direction">>;
+type CreativeBrief = Partial<Pick<Brief, "platform" | "objective" | "style" | "direction" | "desk">>;
 
 function field(value: unknown, limit: number) {
   return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, limit) : "";
 }
 
 export function providerInput(
-  input: GenerationInput,
+  input: GenerationInput & { videoDirection?: string },
   product: Garment | null | undefined,
   imageUrl?: string,
   modelUrl?: string,
@@ -347,7 +348,7 @@ export function providerInput(
     if (!input.adPrompt || !input.durationSeconds) throw new Error("Supply an ad brief and its duration.");
     const { shotSeconds } = planMiniMaxAd(input.durationSeconds);
     return miniMaxShotInput({
-      productName: product.name, adPrompt: input.adPrompt, imageUrl, index: 0,
+      productName: product.name, adPrompt: input.adPrompt, campaignDirection: input.videoDirection, imageUrl, index: 0,
       shotCount: shotSeconds.length, durationSeconds: shotSeconds[0],
     });
   }
@@ -384,7 +385,9 @@ export function providerInput(
     field(product.name, 160), field(product.category, 80), field(product.colors, 120),
     field(product.materials, 160), field(product.details, 220),
   ].filter(Boolean).join(" / ");
-  const campaign = [field(brief?.platform, 35), field(brief?.objective, 70), field(brief?.style, 80), field(brief?.direction, 260)]
+  const desk = brief?.desk;
+  const campaign = [field(brief?.platform, 35), field(brief?.objective, 70), field(brief?.style, 80),
+    (!desk || models[input.model].kind === "video") && field(brief?.direction, 260)]
     .filter(Boolean).join(" / ");
   const fidelity = "Use the photographed garment as the source of truth. Preserve color, cut, seam positions, closures, print scale and existing lettering. Keep real texture visible. Add no new lettering, logos or sales graphics.";
   if (models[input.model].kind === "video") {
@@ -410,7 +413,10 @@ export function providerInput(
     "Produce one " + input.style + " fashion photograph. The first image is the merchant's garment. " + subject,
     "Product reference: " + garment + ".",
     campaign && "Campaign direction (visual mood only): " + campaign + ".",
-    "Background: " + input.background + ".",
+    "Background: " + (desk?.location || input.background) + ".",
+    desk && "Prepare this photograph for the campaign format: " + deskFormatLabels[desk.format] + ".",
+    desk?.hook && "Frame the product for this opening hook: " + desk.hook,
+    desk?.prompt && "Merchant's creative direction for the photograph: " + desk.prompt,
     "Lighting: " + input.lighting + ". Composition: " + input.composition + " in " + input.ratio + ".",
     photoDirection[input.style],
     fidelity,

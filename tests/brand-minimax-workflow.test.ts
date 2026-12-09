@@ -12,6 +12,8 @@ test("a composed MP4 must have sound and match the chosen duration in picture an
   assert.equal(matchesMiniMaxOutput({ ...correct, durationSeconds: 30.7 }, 30), false);
   assert.equal(matchesMiniMaxOutput({ ...correct, pictureDurationSeconds: 29.1 }, 30), false);
   assert.equal(matchesMiniMaxOutput(undefined, 30), false);
+  assert.equal(matchesMiniMaxOutput(correct, 30, "9:16"), true);
+  assert.equal(matchesMiniMaxOutput(correct, 30, "16:9"), false);
 });
 
 function fixture(seconds = 30) {
@@ -46,6 +48,7 @@ function fixture(seconds = 30) {
 
 test("concurrent refresh and cron advance a 30-second job once per paid stage and preserve clip order", async () => {
   const f = fixture();
+  f.row().payload.videoDirection = "Track the runway walk in the daylight studio.";
   for (const endpoint of [miniMaxEndpoint, miniMaxComposeEndpoint]) {
     const before = f.row();
     await Promise.all([advanceMiniMax(before, f.io), advanceMiniMax(before, f.io), advanceMiniMax(before, f.io)]);
@@ -55,6 +58,7 @@ test("concurrent refresh and cron advance a 30-second job once per paid stage an
   assert.equal(shot.duration, 15);
   assert.equal(shot.image_url, "https://private.storage.example/product");
   assert.match(shot.prompt, /lapel/);
+  assert.match(shot.prompt, /runway walk in the daylight studio/);
   const mix = f.posts[1].body as {tracks:{keyframes:unknown[]}[]};
   assert.deepEqual(mix.tracks[0].keyframes, [
     { url: "https://fal.media/minimax-take-1.mp4", timestamp: 0, duration: 15000 },

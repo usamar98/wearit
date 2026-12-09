@@ -50,11 +50,13 @@ const tools: Tool[] = [
   { path: "billing", label: "Billing", keywords: "credits plan subscription invoices" },
 ];
 
-export default function WorkspaceNavigation({ workspace, name, view, canCreate, context }: {
-  workspace: string; name: string; view: string; canCreate: boolean; context: WorkspaceNavContext;
+export default function WorkspaceNavigation({ workspace, name, view, canCreate, creating, context }: {
+  workspace: string; name: string; view: string; canCreate: boolean; creating: boolean; context: WorkspaceNavContext;
 }) {
   const transition = useWorkspaceTransition();
   const currentView = transition?.pending?.view ?? view;
+  const onCreate = transition?.pending ? transition.pending.view === "dashboard" &&
+    new URLSearchParams(transition.pending.href.split("?")[1]).get("new") === "1" : creating;
   const selected = workspaceSectionFor(currentView);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -134,12 +136,12 @@ export default function WorkspaceNavigation({ workspace, name, view, canCreate, 
         </button>
       </div>
       {canCreate && <WorkspaceNavLink className={styles.create} href={"/brands/dashboard?" + new URLSearchParams({ workspace, new: "1" })}
-        onFollow={closeMenu}><Plus size={17} strokeWidth={1.8} aria-hidden="true" /><span>Create campaign</span></WorkspaceNavLink>}
+        aria-current={onCreate ? "page" : undefined} onFollow={closeMenu}><Plus size={17} strokeWidth={1.8} aria-hidden="true" /><span>Create campaign</span></WorkspaceNavLink>}
       <div id="workspace-menu-panel" className={styles.panel}>
         <nav aria-label="Business workspace" className={styles.links}>
           {studioSections.map(section => {
             const Icon = section.path === "dashboard" ? PanelsTopLeft : section.path === "products" ? FolderOpen : icons[section.path];
-            const isCurrent = selected?.path === section.path;
+            const isCurrent = !onCreate && selected?.path === section.path;
             return <WorkspaceNavLink key={section.path} className={styles.navItem}
               href={workspaceSectionHref(section.path, workspace, context)} onFollow={closeMenu}
               aria-current={isCurrent ? (currentView === section.path ? "page" : "location") : undefined}>

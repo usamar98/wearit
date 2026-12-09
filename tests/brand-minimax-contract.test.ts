@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import sharp from "sharp";
+import { deskVideoDirection, type CampaignDeskChoices } from "../src/lib/brands/campaign-desk-options";
+import { miniMaxStartingFrame } from "../src/lib/brands/minimax-frame";
 import { findStudioQuote, generationRequest } from "../src/lib/brands/fal-contract";
 import { memberStudioPricing, providerInput, studioQuotes, submissionIssue } from "../src/lib/brands/fal-registry";
 import { matchesMiniMaxDuration, miniMaxComposeInput, miniMaxEndpoint, miniMaxShotInput, planMiniMaxAd } from "../src/lib/brands/minimax-ad";
@@ -90,4 +93,35 @@ test("native H3 overshoot is allowed on intake and rejected in the final cut", (
   assert.equal(matchesMiniMaxDuration(29.98, 30, true), true);
   assert.equal(matchesMiniMaxDuration(27, 30, true), false);
   assert.equal(matchesMiniMaxDuration(undefined, 15, false), false);
+});
+
+test("desk video presets send distinct directions and retain the complete merchant brief", () => {
+  const parsed = generationRequest.parse(input);
+  const directions = new Set<string>();
+  for (const format of ["creator", "runway", "editorial", "intro"] as const) {
+    const desk: CampaignDeskChoices = {
+      format, hook: "Open on a cuff.", location: "The fitting room.", prompt: parsed.adPrompt!,
+      ratio: "9:16", duration: parsed.durationSeconds!,
+    };
+    const videoDirection = deskVideoDirection(desk)!;
+    const body = providerInput({ ...parsed, videoDirection }, { name: "Jacket", category: "Outerwear" }, "starting-photo");
+    const prompt = String(body.prompt);
+    for (const value of [videoDirection, desk.hook, desk.location, desk.prompt]) assert.ok(prompt.includes(value));
+    directions.add(videoDirection);
+    if (format === "intro") assert.match(prompt, /spoken introduction/);
+  }
+  assert.equal(directions.size, 4);
+});
+
+test("both landscape and portrait desk frames fit the full approved photo into the chosen canvas", async () => {
+  const source = await sharp({ create: { width: 100, height: 100, channels: 3, background: "#111111" } }).png().toBuffer();
+  for (const [ratio, width, height] of [["9:16", 1080, 1920], ["16:9", 1920, 1080], ["1:1", 1080, 1080], ["4:5", 1080, 1350]] as const) {
+    const frame = await miniMaxStartingFrame(source, ratio);
+    assert.ok(frame.startsWith("data:image/jpeg;base64,"));
+    const { data, info } = await sharp(Buffer.from(frame.split(",")[1], "base64")).raw().toBuffer({ resolveWithObject: true });
+    assert.equal(info.width, width);
+    assert.equal(info.height, height);
+    assert.ok(data[(Math.floor(height / 2) * width + Math.floor(width / 2)) * info.channels] < 30);
+    if (width !== height) assert.ok(data[0] > 200);
+  }
 });

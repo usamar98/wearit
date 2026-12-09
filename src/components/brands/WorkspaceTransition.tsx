@@ -28,7 +28,7 @@ export function WorkspaceTransition({ children }: { children: ReactNode }) {
   const navigate = useCallback((href: string, options: Options = {}) => {
     intent.current += 1;
     const target = new URL(href, window.location.href);
-    const page = workspaceDestination(target.pathname) ?? (target.pathname === "/account"
+    const page = workspaceDestination(target.pathname, target.searchParams) ?? (target.pathname === "/account"
       ? { view: "account", title: "Personal account", section: "Account" } : null);
     const samePage = target.pathname === window.location.pathname && target.search === window.location.search;
     startTransition(() => {

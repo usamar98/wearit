@@ -26,7 +26,7 @@ test("merchant signs in, uploads a garment, imports products and exports a campa
     await page.getByLabel("Brand or studio name").fill("Test atelier");
     await page.getByRole("button", { name: "Create workspace" }).click();
     await expect(
-      page.getByRole("heading", { name: "Campaigns", exact: true, level: 1 }),
+      page.getByRole("heading", { name: "My campaigns", exact: true, level: 1 }),
     ).toBeVisible();
     await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && Boolean(url.searchParams.get("workspace")));
     const workspace = new URL(page.url()).searchParams.get("workspace");

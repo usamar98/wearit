@@ -5,6 +5,8 @@ import { limitBrandWrite, requireBrandWorkspace } from "./server";
 import { inspectStudioVideo, matchesFashionFilmOutput, matchesMiniMaxOutput, usableClipLength } from "./video-media";
 import { fashionFilmDuration, fashionFilmPresets, isFashionFilmDirection } from "./fashion-film";
 import { planMiniMaxAd } from "./minimax-ad";
+import { miniMaxStartingFrame } from "./minimax-frame";
+import { campaignDeskSchema, deskVideoDirection, isDeskVideo, type CampaignDeskChoices } from "./campaign-desk-options";
 import { advanceMiniMax, type QueueOutput } from "./minimax-workflow";
 import { inspectUtilitySource, utilityFileLimit, type UtilitySource } from "./image-utility";
 import {
@@ -224,6 +226,14 @@ async function outfitReferences(context: Context, ids: string[]) {
   return Promise.all(ids.map(id => reference(context, assets.get(id), "product")));
 }
 
+async function framedSource(db: Context["db"], path: string, ratio: CampaignDeskChoices["ratio"]) {
+  const original = await db.storage.from(BUCKET).download(path);
+  if (original.error || !original.data) throw databaseError();
+  if (original.data.size > 12 * 1024 * 1024)
+    throw new PlatformError(400, "Choose an approved photograph up to 12 MB for this video.");
+  return miniMaxStartingFrame(Buffer.from(await original.data.arrayBuffer()), ratio);
+}
+
 async function dispatch(endpoint: string, body: object, jobId: string) {
   const queue = queueClient(process.env.FAL_KEY!);
   const ack = await queue.submit(endpoint, {
@@ -359,12 +369,16 @@ export async function submitGeneration(
         : "Choose a readable, single-frame photo up to 4 megapixels for background removal.");
     }
   }
+  const parsedDesk = campaignDeskSchema.safeParse(campaign?.data?.brief?.desk);
+  const desk = parsedDesk.success ? parsedDesk.data : undefined;
+  const videoDesk = input.model === "video-minimax" && desk && isDeskVideo(desk.format) ? desk : undefined;
+  const videoSettings = videoDesk ? { videoDirection: deskVideoDirection(videoDesk), videoRatio: videoDesk.ratio } : {};
   const providerBody = providerInput(
-    input,
+    { ...input, ...videoSettings },
     garment,
-    source?.url,
+    videoDesk && source ? await framedSource(context.db, source.path, videoDesk.ratio) : source?.url,
     model?.url,
-    campaign?.data?.brief,
+    campaign?.data ? { ...campaign.data.brief, desk } : undefined,
     { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url },
   );
   const reservationKey = input.batch
@@ -372,6 +386,8 @@ export async function submitGeneration(
     : input.requestKey;
   const payload = {
     ...input,
+    ...videoSettings,
+    ...(!video && desk?.location && models[input.model].kind === "edit" && { campaignLocation: desk.location }),
     requestKey: reservationKey,
     title: garment?.name ?? input.modelTraits?.name,
     sourceId: source?.id ?? null,
@@ -504,6 +520,7 @@ export async function refreshGeneration(job: BrandJob) {
     }
   }
   const video = models[key].kind === "video";
+  const videoRatio = campaignDeskSchema.shape.ratio.optional().parse(job.payload.videoRatio);
   try {
     let data: unknown;
     let renderRequestIds: string[] | undefined;
@@ -519,6 +536,7 @@ export async function refreshGeneration(job: BrandJob) {
           const asset = await db.from("brand_assets").select("storage_path").eq("workspace_id", job.workspace_id)
             .eq("id", job.payload.sourceId).eq("approved", true).maybeSingle();
           if (asset.error || !asset.data?.storage_path?.startsWith(job.workspace_id + "/")) throw databaseError();
+          if (videoRatio) return framedSource(db, asset.data.storage_path, videoRatio);
           const signed = await db.storage.from(BUCKET).createSignedUrl(asset.data.storage_path, 3600);
           if (signed.error || !signed.data?.signedUrl) throw databaseError();
           return signed.data.signedUrl;
@@ -536,9 +554,9 @@ export async function refreshGeneration(job: BrandJob) {
       data = output.data;
     }
     const file = await importFalMedia(data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
-    if (miniMax && !matchesMiniMaxOutput(file.videoInfo, Number(job.payload.durationSeconds))) {
+    if (miniMax && !matchesMiniMaxOutput(file.videoInfo, Number(job.payload.durationSeconds), videoRatio)) {
       return settle("requires_reconciliation", {
-        ...job.result, message: "The assembled MP4 needs a duration or audio review. The existing provider requests are retained.",
+        ...job.result, message: "The assembled MP4 needs a framing, duration or audio review. The existing provider requests are retained.",
       });
     }
     if (isFashionFilmModel(key) && !matchesFashionFilmOutput(file.videoInfo, key === "video-fashion-film-audio")) {
@@ -569,7 +587,7 @@ export async function refreshGeneration(job: BrandJob) {
     const portrait = key === "brand-model";
     const direction = {
       style: job.payload.style,
-      background: job.payload.background,
+      background: job.payload.campaignLocation ?? job.payload.background,
       lighting: job.payload.lighting,
       composition: job.payload.composition,
       // Professional films inherit their framing from the actual source.
@@ -598,6 +616,7 @@ export async function refreshGeneration(job: BrandJob) {
         }),
         ...talkingScript(key, job.payload),
         ...(miniMax && { requestedDurationSeconds: job.payload.durationSeconds, adPrompt: job.payload.adPrompt, renderRequestIds }),
+        ...(videoRatio && { ratio: videoRatio }),
         ...file.videoInfo,
         ...(portrait && {
           modelProfile: { name: job.payload.title, ...direction },

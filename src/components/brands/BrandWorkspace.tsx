@@ -26,6 +26,8 @@ import { designKind, formatConflictMessage, readDesignSlot } from "@/lib/brands/
 import type { StoredPlan } from "@/lib/brands/campaign-planner";
 import WorkspaceTools from "./WorkspaceTools";
 import BrandQuickStart from "./BrandQuickStart";
+import CampaignDesk from "./CampaignDesk";
+import { campaignDeskSchema, deskFormatLabels } from "@/lib/brands/campaign-desk-options";
 import BrandEditor from "./BrandEditor";
 import CampaignOverview from "./CampaignOverview";
 import GenerationStudio from "./GenerationStudio";
@@ -176,7 +178,8 @@ export default async function BrandWorkspace({
   if (!membership) notFound();
   const pageInfo = workspacePage(view);
   const section = workspaceSectionFor(view);
-  const title = pageInfo?.title || "Advertisement details";
+  const creating = view === "dashboard" && get("new") === "1" && !get("campaign") && !get("source") && membership.role !== "viewer";
+  const title = creating ? "Create campaign" : pageInfo?.title || "Advertisement details";
   const accountPage = view === "billing" || view === "settings";
   const breadcrumb = accountPage ? "Workspace settings" : section?.label === title ? "Brand Studio" : section?.label;
   const validId = (key: string) => z.uuid().safeParse(get(key)).data;
@@ -186,7 +189,8 @@ export default async function BrandWorkspace({
     source: validId("source"),
     sourceKind: view === "studio/media-tools" && ["upscale", "video-upscale"].includes(get("tool")) ? "video" : "photo",
   };
-  const content = workspaceContent({ db, view, membership, memberships, user, get, assetFilters, libraryParams });
+  const content = creating ? <NewCampaignDesk workspace={id} name={membership.brand_workspaces.name} /> :
+    workspaceContent({ db, view, membership, memberships, user, get, assetFilters, libraryParams });
   // Only the ordinary overview can stream. Verify query-specific resources before sending headers.
   const stream = view === "dashboard" && !get("campaign") && !get("source");
   return (
@@ -194,20 +198,20 @@ export default async function BrandWorkspace({
       <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
       <div className={styles.frame}>
         <WorkspaceNavigation workspace={id} name={membership.brand_workspaces.name} view={view}
-          canCreate={membership.role !== "viewer"} context={context} key={id + "/" + view} />
+          canCreate={membership.role !== "viewer"} creating={creating} context={context} key={id + "/" + view} />
         <WorkspacePanel className={"brand-work " + styles.content}>
           <header className={styles.pageHeader} id="workspace-content" tabIndex={-1}>
             <div>
               <p className={styles.breadcrumb}>{membership.brand_workspaces.name}<span aria-hidden="true">/</span>{breadcrumb}</p>
               <h1>{title}</h1>
             </div>
-            {view === "dashboard" &&
+            {view === "dashboard" && !creating &&
               <a className={styles.recentShortcut} href="#campaign-desk" aria-label="Jump to recent campaigns" title="Recent campaigns">
                 <History size={16} aria-hidden="true" /><span>Recent campaigns</span>
               </a>
             }
           </header>
-          {section && <nav className={styles.sectionNav} aria-label={section.label + " tools"}>
+          {section && !creating && <nav className={styles.sectionNav} aria-label={section.label + " tools"}>
             {section.pages.map(([path, label]) => {
               const active = path === view || (path === "intelligence/ads" && view.startsWith("intelligence/ads/"));
               return <Link key={path} href={workspaceSectionHref(path, id, context)}
@@ -219,12 +223,26 @@ export default async function BrandWorkspace({
             <Link href={workspaceSectionHref("billing", id)} aria-current={view === "billing" ? "page" : undefined}>Billing</Link>
           </nav>}
           {view === "dashboard" ? <div>
-            {stream ? <Suspense fallback={<p className={styles.activityLoading} role="status">Loading workspace activity…</p>}>{content}</Suspense> : await content}
+            {stream ? <Suspense key={creating ? "create" : "overview"} fallback={<p className={styles.activityLoading} role="status">{creating ? "Loading your product and model library…" : "Loading workspace activity…"}</p>}>{content}</Suspense> : await content}
           </div> : await content}
         </WorkspacePanel>
       </div>
     </section>
   );
+}
+
+async function NewCampaignDesk({ workspace, name }: { workspace: string; name: string }) {
+  const db = adminDb();
+  const [kit, products, assets] = await Promise.all([
+    db.from("brand_kits").select("data").eq("workspace_id", workspace).maybeSingle(),
+    db.from("brand_products").select("id,name,asset_id").eq("workspace_id", workspace)
+      .order("created_at", { ascending: false }).limit(1000),
+    db.from("brand_assets").select("id,name,kind,approved,mime,metadata").eq("workspace_id", workspace)
+      .eq("approved", true).in("kind", ["product", "model", "image"]).order("created_at", { ascending: false }).limit(1000),
+  ]);
+  if (kit.error || products.error || assets.error) throw new Error("Could not load your campaign library.");
+  return <CampaignDesk key={workspace} workspace={workspace} kit={{ ...defaultKit, name, ...kit.data?.data }}
+    products={products.data ?? []} assets={assets.data ?? []} />;
 }
 
 async function workspaceContent({ db, view, membership, memberships, user, get, assetFilters, libraryParams }: {
@@ -268,7 +286,6 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
   if (sourceId && ((!selectedId && !standaloneVideoUpscale) || !inStudio || !z.uuid().safeParse(sourceId).success)) notFound();
   if (selectedId && !z.uuid().safeParse(selectedId).success) notFound();
   const dashboard = view === "dashboard";
-  const startingCampaign = dashboard && get("new") === "1" && !selectedId && role !== "viewer";
   const editing = view === "studio/image-ads" || view === "studio/carousel-ads";
   const campaignProduct = editing || overview || (inStudio && Boolean(selectedId));
   const campaignListView = view === "campaigns" && !overview;
@@ -301,7 +318,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
   const campaignRows = readCampaigns();
 
   async function readPackage() {
-    if (!overview && (!dashboard || startingCampaign)) return null;
+    if (!overview && !dashboard) return null;
     const campaignId = selectedId || ((await campaignRows).data?.[0] as unknown as Campaign | undefined)?.id;
     if (!campaignId) return null;
     try {
@@ -448,10 +465,15 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     const saved = await getAsset(savedSource);
     if (saved && isCampaignPhoto(saved, product, campaign?.id)) studioSource = saved.id;
   }
-  if (modelId) {
-    const model = await getAsset(modelId);
+  const desk = selectedId ? campaignDeskSchema.safeParse(campaign?.brief?.desk).data : undefined;
+  let initialModelId = view === "studio/photography" ? modelId || desk?.modelId : undefined;
+  if (initialModelId) {
+    const model = await getAsset(initialModelId);
     if (!model?.approved || (model.kind !== "model" && !(model.kind === "image" &&
-      model.metadata?.syntheticModel === true && profileSchema.safeParse(model.metadata.modelProfile).success))) notFound();
+      model.metadata?.syntheticModel === true && profileSchema.safeParse(model.metadata.modelProfile).success))) {
+      if (modelId) notFound();
+      initialModelId = undefined;
+    }
   }
   const listCount = library?.count;
   const reference = get("reference");
@@ -517,7 +539,7 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
     );
   const canEdit = role === "owner" || role === "editor";
   const setup =
-    canEdit && (dashboard ? startingCampaign || !campaigns.length : !products.length) ? (
+    canEdit && (dashboard ? !campaigns.length : !products.length) ? (
       <BrandQuickStart
         guided={dashboard}
         workspace={id}
@@ -540,8 +562,8 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
   return (
     <>
           {view === "dashboard" && wallet && (
-            <WorkspaceOverview workspace={id} canEdit={canEdit} campaigns={campaigns} activeCampaignId={startingCampaign ? undefined : campaign?.id}
-              workflowFirst={startingCampaign || Boolean(selectedId) || campaigns.length === 0}
+            <WorkspaceOverview workspace={id} canEdit={canEdit} campaigns={campaigns} activeCampaignId={campaign?.id}
+              workflowFirst={Boolean(selectedId) || campaigns.length === 0}
               record={campaignPackage} canExport={extended && canEdit} assets={assets} jobs={readHistory()}
               references={s.data || []} wallet={wallet} kit={kit} products={p.count ?? 0} saved={s.count ?? 0} setup={setup} />
           )}
@@ -638,13 +660,14 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
                 pricing={wallet ? memberStudioPricing(process.env, role, wallet) : undefined}
                 campaignId={get("campaign") ? campaign?.id : undefined}
                 initialVideoFormat={view === "studio/video-ads" ? get("format") : undefined}
-                initialStyle={view === "studio/photography" && get("setup") === "on-model"
+                initialStyle={view === "studio/photography" && (get("setup") === "on-model" || initialModelId)
                   ? "On-model" : (get("campaign") ? campaign?.brief.style : "") || kit.photography}
                 initialProductId={
                   get("campaign") ? campaign?.product_id : requestedProduct || undefined
                 }
                 initialSourceId={studioSource || undefined}
-                initialModelId={modelId || undefined}
+                initialModelId={initialModelId}
+                desk={desk}
               />
             )}
           {!setup &&
@@ -660,6 +683,15 @@ async function workspaceContent({ db, view, membership, memberships, user, get, 
             ) : conflict && campaign ? (
               <div className="brand-form">
                 <h2>{campaign.name}</h2>
+                {desk && <details className={styles.briefDetails}>
+                  <summary>Creative brief · {deskFormatLabels[desk.format]}</summary>
+                  <dl>
+                    {desk.hook && <><dt>Opening hook</dt><dd>{desk.hook}</dd></>}
+                    {desk.location && <><dt>Location</dt><dd>{desk.location}</dd></>}
+                    {desk.prompt && <><dt>Creative prompt</dt><dd>{desk.prompt}</dd></>}
+                    <dt>Aspect ratio</dt><dd>{desk.ratio}</dd>
+                  </dl>
+                </details>}
                 <p>{formatConflictMessage(conflict)}</p>
                 <p>You can keep both formats in this campaign after the Campaign Builder database update.</p>
                 <Link href={href(conflict === "image" ? "studio/image-ads" : "studio/carousel-ads", { campaign: campaign.id })}>

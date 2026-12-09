@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { campaignDeskSchema } from "./campaign-desk-options";
 import { campaignCopy, initialCopyDirection } from "./copy";
 export const formats = {
   "Square feed": [1080, 1080],
@@ -84,6 +85,7 @@ export const productSchema = z.object({
   asset_id: z.uuid().nullable().default(null),
 });
 export const briefSchema = z.object({
+  desk: campaignDeskSchema.optional(),
   sourceAssetId: z.uuid().optional(),
   objective: z.enum(objectives),
   platform: z.enum(platforms),

@@ -1,5 +1,6 @@
 import { fashionFilmDuration } from "./fashion-film";
 import { matchesMiniMaxDuration } from "./minimax-ad";
+import type { CampaignDeskChoices } from "./campaign-desk-options";
 
 type Box = { type: string; start: number; end: number };
 
@@ -140,7 +141,12 @@ export function matchesFashionFilmOutput(info: ReturnType<typeof inspectStudioVi
   return !!info && Math.abs(info.pictureDurationSeconds - fashionFilmDuration) <= 0.5 && (!withSpeech || info.hasAudio);
 }
 
-export function matchesMiniMaxOutput(info: ReturnType<typeof inspectStudioVideo> | undefined, requestedSeconds: number) {
+export function matchesMiniMaxOutput(info: ReturnType<typeof inspectStudioVideo> | undefined, requestedSeconds: number, ratio?: CampaignDeskChoices["ratio"]) {
+  if (info && ratio) {
+    const [w, h] = ratio.split(":").map(Number);
+    // Native codec dimensions may round to nearby multiples of sixteen.
+    if (Math.abs(info.width / info.height / (w / h) - 1) > 0.02) return false;
+  }
   return !!info?.hasAudio && matchesMiniMaxDuration(info.pictureDurationSeconds, requestedSeconds, true) &&
     matchesMiniMaxDuration(info.durationSeconds, requestedSeconds, true);
 }

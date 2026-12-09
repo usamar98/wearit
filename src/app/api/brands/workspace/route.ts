@@ -25,6 +25,8 @@ import {
 } from "@/lib/brands/content";
 import { readMemberWallet } from "@/lib/brands/credits";
 import { brandBillingLive } from "@/lib/brands/billing-mode";
+import { campaignDeskSchema } from "@/lib/brands/campaign-desk-options";
+import { profileSchema } from "@/lib/brands/fal-contract";
 import { designKind, formatConflictMessage, readDesignSlot, readLegacyDesign } from "@/lib/brands/design-storage";
 
 const command = z.discriminatedUnion("action", [
@@ -38,6 +40,11 @@ const command = z.discriminatedUnion("action", [
     variant: z.number().int().min(1).max(12).optional(),
   }),
   z.object({ action: z.literal("campaignFromPhoto"), workspace: z.uuid(), asset: z.uuid() }),
+  z.object({
+    action: z.literal("deskCampaign"), workspace: z.uuid(), campaign: z.uuid(), product: z.uuid(), asset: z.uuid(),
+    name: z.string().trim().min(1).max(120), existingProduct: z.boolean(),
+    brief: briefSchema.omit({ sourceAssetId: true }).extend({ desk: campaignDeskSchema }),
+  }),
   z.object({ action: z.literal("selectCampaignPhoto"), workspace: z.uuid(), campaign: z.uuid(), asset: z.uuid() }),
   z.object({
     action: z.literal("create"),
@@ -241,7 +248,34 @@ export async function POST(req: Request) {
       }
       return Response.json({ id });
     }
-    if (input.action === "firstCampaign") {
+    if ("brief" in input && input.brief.desk?.modelId) {
+      const { data, error } = await db.from("brand_assets").select("kind,approved,metadata")
+        .eq("workspace_id", workspaceId).eq("id", input.brief.desk.modelId).maybeSingle();
+      if (error) throw error;
+      if (!data?.approved || (data.kind !== "model" && !(data.kind === "image" &&
+        data.metadata?.syntheticModel === true && profileSchema.safeParse(data.metadata.modelProfile).success))) {
+        throw new PlatformError(400, "Choose an approved model from this workspace.");
+      }
+    }
+    if (input.action === "deskCampaign" && input.existingProduct) {
+      await allowedAsset(input.asset, ["product"], true);
+      const product = await db.from("brand_products").select("id,name,asset_id")
+        .eq("workspace_id", workspaceId).eq("id", input.product).maybeSingle();
+      if (product.error) throw product.error;
+      if (!product.data || product.data.asset_id !== input.asset)
+        throw new PlatformError(409, "Choose a saved product with its current photograph.");
+      const saved = await db.from("brand_campaigns").upsert({
+        id: input.campaign, workspace_id: workspaceId, product_id: input.product,
+        name: product.data.name + " campaign", brief: input.brief,
+      }, { onConflict: "id", ignoreDuplicates: true });
+      if (saved.error) throw saved.error;
+      const confirmed = await db.from("brand_campaigns").select("id").eq("workspace_id", workspaceId)
+        .eq("product_id", input.product).eq("id", input.campaign).maybeSingle();
+      if (confirmed.error) throw confirmed.error;
+      if (!confirmed.data) throw new PlatformError(409, "Choose this product again to start a new draft.");
+      return Response.json({ id: confirmed.data.id });
+    }
+    if (input.action === "firstCampaign" || input.action === "deskCampaign") {
       const result = await db.rpc("brand_start_campaign", {
         p_workspace: workspaceId,
         p_user: user.id,

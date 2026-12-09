@@ -33,6 +33,22 @@
   padding: 0;
   border: 0;
 }
+.campaignBrief {
+  margin: 0 0 1rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--mono-200);
+  border-radius: 8px;
+  background: var(--mono-50);
+}
+.campaignBrief dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .35rem .75rem;
+  margin: 0;
+  font-size: .85rem;
+}
+.campaignBrief dt { color: var(--mono-600); }
+.campaignBrief dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

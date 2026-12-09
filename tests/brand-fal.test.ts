@@ -49,6 +49,15 @@ const video = "https://fal.media/files/fixture/video.mp4";
 const mockResponse = (body: unknown) =>
   Response.json(body, { headers: { "x-fal-request-id": "fixture-job-123" } });
 
+test("a campaign desk photo uses the reference model, campaign location, full direction and requested framing", () => {
+  const desk = { format: "creator", ratio: "9:16", duration: 12, prompt: "Keep the embroidery visible.", hook: "Lead with the sleeve.", location: "A boutique dressing room." } as const;
+  const body = providerInput(request({ ratio: desk.ratio, style: "On-model" }), product, "approved-product", "authorized-model", { desk });
+  assert.deepEqual(body.image_urls, ["approved-product", "authorized-model"]);
+  assert.equal(body.aspect_ratio, "9:16");
+  for (const value of ["Creator try-on", desk.location, desk.hook, desk.prompt]) assert.ok(String(body.prompt).includes(value));
+  assert.doesNotMatch(String(body.prompt), /Warm ivory seamless/);
+});
+
 test("fashion motion presets have local framing examples and send an editable direction to the quoted model", () => {
   assert.equal(new Set(motionLibrary.map(item => item.name)).size, 19);
   for (const preset of motionLibrary) {

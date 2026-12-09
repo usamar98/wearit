@@ -29,6 +29,7 @@ import {
   type ModelProfile,
 } from "@/lib/brands/fal-contract";
 import { assetUrl, isCampaignPhoto, type Asset } from "@/lib/brands/content";
+import { deskFormatLabels, isDeskVideo, type CampaignDeskChoices } from "@/lib/brands/campaign-desk-options";
 import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 import { PhotoCampaignActions } from "./PhotoCampaignActions";
 import {
@@ -58,6 +59,7 @@ type Props = {
   assets: Asset[];
   mode?: StudioMode;
   campaignId?: string;
+  desk?: CampaignDeskChoices;
   initialProductId?: string;
   initialSourceId?: string;
   initialModelId?: string;
@@ -114,6 +116,7 @@ export default function GenerationStudio({
   assets,
   mode = "photography",
   campaignId,
+  desk,
   initialProductId,
   initialSourceId,
   initialModelId,
@@ -123,6 +126,8 @@ export default function GenerationStudio({
   pricing,
 }: Props) {
   const video = mode === "video";
+  const videoDesk = desk && isDeskVideo(desk.format) ? desk : undefined;
+  const openingStyle = desk && (initialModelId || videoDesk) ? "On-model" : initialStyle;
   const router = useRouter();
   const [productId, setProduct] = useState(
     initialProductId || products[0]?.id || "",
@@ -131,22 +136,24 @@ export default function GenerationStudio({
   const [motionName, setMotionName] = useState("Slow camera push-in");
   const motion = getMotionPreset(motionName);
   const suggestedMotion = motionRecommendation(motionName);
-  const initialVideoModel = initialVideoFormat === "minimax" ? "video-minimax"
+  const initialVideoModel = videoDesk || initialVideoFormat === "minimax" ? "video-minimax"
     : initialVideoFormat === "clip" ? "video-standard" : "video-fashion-film";
   const [modelKey, setModel] = useState<ModelKey>(video ? initialVideoModel : "standard");
   const [filmDirection, setFilmDirection] = useState<FashionFilmDirection>("runway");
   const [spokenCopy, setSpokenCopy] = useState<string | null>(null);
-  const [adPrompt, setAdPrompt] = useState("");
-  const [adDuration, setAdDuration] = useState(15);
+  const [adPrompt, setAdPrompt] = useState(videoDesk ? videoDesk.prompt || "Use the campaign direction and finish with a clear view of the garment." : "");
+  const [adDuration, setAdDuration] = useState(videoDesk?.duration ?? 15);
   const professional = video && isFashionFilmModel(modelKey);
   const customAd = modelKey === "video-minimax";
   const miniMaxPlan = customAd ? planMiniMaxAd(adDuration) : null;
   const quickClip = video && !professional && !customAd;
   const [talent, setTalent] = useState<string>(
-    initialModelId ? "My reference model" : setups.find(setup => setup.settings.style === initialStyle)?.talent ?? "Garment only",
+    initialModelId ? "My reference model" : setups.find(setup => setup.settings.style === openingStyle)?.talent ?? "Garment only",
   );
-  const [settings, setSettings] = useState<ShotSettings>(() =>
-    getProfile(assets.find(asset => asset.id === initialModelId)) ?? openingShot(initialStyle));
+  const [settings, setSettings] = useState<ShotSettings>(() => ({
+    ...(getProfile(assets.find(asset => asset.id === initialModelId)) ?? openingShot(openingStyle)),
+    ...(desk && { ratio: desk.ratio }),
+  }));
   const [referenceId, setReference] = useState(initialModelId ?? "");
   const [batch, setBatch] = useState<StudioBatch | null>(null);
   const [batchDone, setBatchDone] = useState<string[]>([]);
@@ -165,7 +172,7 @@ export default function GenerationStudio({
   const scriptError = professional ? fashionFilmInputError(filmDirection, intro ? script : undefined) : null;
   const filmLabel = professional ? fashionFilmPresets[filmDirection].label : "";
   const quote = findStudioQuote(history.quotes, modelKey, customAd ? adDuration : undefined);
-  const needsModel = !!quote?.requiresModel || talent === "My reference model";
+  const needsModel = !video && (!!quote?.requiresModel || talent === "My reference model");
   const stills = product ? assets.filter(item => isCampaignPhoto(item, product, campaignId) && (!(professional || customAd) || item.kind !== "design")) : [];
   const sourceId = video
     ? source ? stills.find(s => s.id === source)?.id : stills[0]?.id
@@ -187,7 +194,7 @@ export default function GenerationStudio({
     : needsModel && referenceId && (modelKey === "tryon" || settings.style === "On-model") ? "garment-transfer"
     : !quote?.requiresModel && ["Product close-up", "Luxury editorial", "Website hero"].includes(settings.style) ? "editorial"
     : undefined;
-  const recommended = history.quotes.find(item => item.enabled && item.key === recommendedKey && item.key !== modelKey);
+  const recommended = history.quotes.find(item => item.enabled && item.key === recommendedKey && item.key !== modelKey && (!desk || !item.requiresModel));
   function chooseFormat(format: FilmFormat) {
     if (format === "minimax") setModel("video-minimax");
     else if (format === "clip") setModel("video-standard");
@@ -406,7 +413,6 @@ export default function GenerationStudio({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(command),
       });
-      updateJob({ ...review, ...changed });
       if (!video && changed.approved && campaignId && outputCampaign === campaignId) {
         try {
           await saveWorkspace({ action: "selectCampaignPhoto", workspace: workspaceId, campaign: campaignId, asset: output });
@@ -414,6 +420,7 @@ export default function GenerationStudio({
           setError("Your photo was approved. Select it in the campaign workflow to use it as the campaign photo.");
         }
       }
+      updateJob({ ...review, ...changed });
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Review could not be saved.");
@@ -436,7 +443,16 @@ export default function GenerationStudio({
       <form className={styles.panel} onSubmit={submit} ref={form}>
         <fieldset className={styles.controls} disabled={busy}>
           <h2>{video ? "Create a fashion video ad" : "New product photograph"}</h2>
-          {video && <FilmFormatPicker value={customAd ? "minimax" : professional ? filmDirection : "clip"} onChange={chooseFormat} />}
+          {desk && <section className={styles.campaignBrief} aria-label="Campaign brief">
+            <h3>{deskFormatLabels[desk.format]}</h3>
+            <dl>
+              <dt>Campaign framing</dt><dd>{desk.ratio}</dd>
+              {desk.hook && <><dt>Opening hook</dt><dd>{desk.hook}</dd></>}
+              {desk.location && <><dt>Location</dt><dd>{desk.location}</dd></>}
+              {!video && desk.prompt && <><dt>Direction</dt><dd>{desk.prompt}</dd></>}
+            </dl>
+          </section>}
+          {video && !videoDesk && <FilmFormatPicker value={customAd ? "minimax" : professional ? filmDirection : "clip"} onChange={chooseFormat} />}
           {allowBatch && !video && !campaignId && (
             <ProductBatch
               products={products}
@@ -455,10 +471,11 @@ export default function GenerationStudio({
               <div>
                 {setups.map(setup => (
                   <button key={setup.name} type="button"
-                    aria-pressed={Object.entries(setup.settings).every(([field, value]) => settings[field as keyof ShotSettings] === value) &&
+                    aria-pressed={Object.entries(setup.settings).every(([field, value]) =>
+                      settings[field as keyof ShotSettings] === (desk && field === "ratio" ? desk.ratio : value)) &&
                       (setup.talent === talent || (setup.talent === "Synthetic adult model" && talent === "My reference model"))}
                     onClick={() => {
-                      setSettings(setup.settings);
+                      setSettings(desk ? { ...setup.settings, ratio: desk.ratio } : setup.settings);
                       setTalent(setup.talent === "Synthetic adult model" && talent === "My reference model" ? talent : setup.talent);
                     }}>
                     {setup.name}
@@ -502,7 +519,7 @@ export default function GenerationStudio({
               >
                 {history.quotes
                   .filter(
-                    (item) => item.mode === mode && item.key !== "concept" && item.key !== "video-minimax" && !isAdvancedModel(item.key) && !isFashionFilmModel(item.key),
+                    (item) => item.mode === mode && item.key !== "concept" && item.key !== "video-minimax" && !isAdvancedModel(item.key) && !isFashionFilmModel(item.key) && (!desk || !item.requiresModel),
                   )
                   .map((item) => (
                     <option key={item.key} value={item.key}>
@@ -571,7 +588,7 @@ export default function GenerationStudio({
                         ))}
                       </select>
                     </label>
-                    {shotControl("Background", "background", backdrops)}
+                    {!desk?.location && shotControl("Background", "background", backdrops)}
                     {shotControl("Lighting", "lighting", lights)}
                     {shotControl("Composition", "composition", compositions)}
                     {shotControl("Aspect ratio", "ratio", ratios)}
@@ -587,7 +604,7 @@ export default function GenerationStudio({
                       onChange={(e) => {
                         setReference(e.target.value);
                         const profile = getProfile(models.find(item => item.id === e.target.value));
-                        if (profile) setSettings(profile);
+                        if (profile) setSettings(desk ? { ...profile, ratio: desk.ratio } : profile);
                       }}
                     >
                       <option value="">Select a reference model</option>
@@ -604,6 +621,9 @@ export default function GenerationStudio({
           </div>
           {miniMaxPlan && <MiniMaxBrief prompt={adPrompt} setPrompt={setAdPrompt} seconds={adDuration} setSeconds={setAdDuration}
             shots={miniMaxPlan.shotSeconds.length} />}
+          {customAd && videoDesk && <p className={styles.hint}>
+            The starting photo fits inside a {videoDesk.ratio} frame. Neutral margins preserve the whole garment when the photo has a different shape.
+          </p>}
           {professional && <>
             <div className={styles.sourceAdvice}>
               {sourceId && <Image unoptimized src={refUrl(sourceId)} width={68} height={84} alt="Selected starting photo" />}
@@ -768,7 +788,8 @@ export default function GenerationStudio({
               >
                 Download {video ? "MP4" : "JPEG"}
               </a>
-              {!video && <PhotoCampaignActions workspace={workspaceId} photo={output} campaign={outputCampaign} />}
+              {!video && <PhotoCampaignActions workspace={workspaceId} photo={output} campaign={outputCampaign}
+                format={outputCampaign === campaignId ? desk?.format : undefined} />}
               {outputCampaign && (
                 <Link href={workspaceHref("campaigns", workspaceId, { campaign: outputCampaign })}>
                   Open campaign package

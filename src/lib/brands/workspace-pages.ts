@@ -3,7 +3,7 @@ import { workspaceSectionFor, type WorkspacePath } from "./workspace-sections";
 export type { WorkspacePath } from "./workspace-sections";
 
 const pageTitles: Partial<Record<WorkspacePath, string>> = {
-  dashboard: "Campaigns",
+  dashboard: "My campaigns",
   "studio/image-ads": "Image ads",
   "studio/carousel-ads": "Carousel ads",
   "studio/video-ads": "Video ads",
@@ -18,7 +18,7 @@ export function workspacePage(path: string) {
   if (section && page) return { title: pageTitles[page[0]] ?? page[1], section: section.label };
 }
 
-export function workspaceDestination(pathname: string) {
+export function workspaceDestination(pathname: string, search?: URLSearchParams) {
   if (!pathname.startsWith("/brands/")) return;
   const path = pathname.slice("/brands/".length).replace(/\/$/, "");
   if (/^intelligence\/ads\/[a-zA-Z0-9_-]{1,120}$/.test(path)) {
@@ -26,5 +26,8 @@ export function workspaceDestination(pathname: string) {
   }
   const view = path === "studio" ? "studio/photography" : path === "intelligence" ? "intelligence/ads" : path;
   const page = workspacePage(view);
+  if (view === "dashboard" && search?.get("new") === "1" && !search.get("campaign")) {
+    return { view, title: "Create campaign", section: "Brand Studio" };
+  }
   if (page) return { ...page, view };
 }

@@ -5,6 +5,8 @@ import { useWorkspaceRouter } from "./WorkspaceTransition";
 import { useState } from "react";
 import { saveWorkspace, workspaceHref } from "@/lib/brands/merchant-journey";
 import { advancedTools } from "@/lib/brands/advanced-tools";
+import { deskFormatLabels, isDeskVideo, type CampaignDeskChoices } from "@/lib/brands/campaign-desk-options";
+import styles from "./GenerationStudio.module.css";
 
 const outputs = [
   ["studio/image-ads", "Create image ad"],
@@ -15,8 +17,8 @@ const outputs = [
 
 const photoTools = advancedTools.filter(tool => tool.path === "studio/media-tools" && tool.key !== "video-upscale");
 
-export function PhotoCampaignActions({ workspace, photo, campaign }: {
-  workspace: string; photo: string; campaign?: string;
+export function PhotoCampaignActions({ workspace, photo, campaign, format }: {
+  workspace: string; photo: string; campaign?: string; format?: CampaignDeskChoices["format"];
 }) {
   const router = useWorkspaceRouter();
   const [opening, setOpening] = useState("");
@@ -49,11 +51,20 @@ export function PhotoCampaignActions({ workspace, photo, campaign }: {
     </button>;
   }
 
+  const nextStudio = !format || format === "photography" ? undefined
+    : isDeskVideo(format) ? "studio/video-ads" : format === "image" ? "studio/image-ads" : "studio/carousel-ads";
+  const otherOutputs = <div className="brand-toolbar" aria-label="Use approved photo">
+    {outputs.filter(([studio]) => studio !== nextStudio).map(([studio, label]) => action(studio, label))}
+  </div>;
+
   return (
     <div>
-      <div className="brand-toolbar" aria-label="Use approved photo">
-        {outputs.map(([studio, label]) => action(studio, label))}
-      </div>
+      {nextStudio && format && campaign ? <>
+        <Link className={styles.primary} href={workspaceHref(nextStudio, workspace, {
+          campaign, source: photo, ...(isDeskVideo(format) && { format: "minimax" }),
+        })}>Continue to {deskFormatLabels[format].toLowerCase()}</Link>
+        <details><summary>Other ad formats</summary>{otherOutputs}</details>
+      </> : otherOutputs}
       <details>
         <summary>Photo tools</summary>
         <div className="brand-toolbar">

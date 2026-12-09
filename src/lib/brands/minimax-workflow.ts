@@ -84,6 +84,7 @@ export async function advanceMiniMax(job: BrandJob, io: WorkflowIO): Promise<Nex
     ])
     : miniMaxShotInput({
       productName: String(job.payload.title), adPrompt: String(job.payload.adPrompt), imageUrl: await io.source(),
+      campaignDirection: typeof job.payload.videoDirection === "string" ? job.payload.videoDirection : undefined,
       index: stage, shotCount: plan.shotSeconds.length, durationSeconds: plan.shotSeconds[stage],
     });
   const label = nextIsAssembly ? "Assembling the final ad." : `Rendering shot ${stage+1} of ${plan.shotSeconds.length}.`;
