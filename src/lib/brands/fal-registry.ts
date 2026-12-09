@@ -222,8 +222,10 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
     const reason =
       model.kind === "concept"
         ? "Concept-only endpoint. Product photography requires a garment reference."
-        : env.ENABLE_BRAND_GENERATION !== "true" || !env.FAL_KEY?.trim()
-          ? "Live brand generation is disabled."
+        : env.ENABLE_BRAND_GENERATION !== "true"
+          ? "Campaign generation is turned off in WearBrief."
+          : !env.FAL_KEY?.trim()
+            ? "WearBrief’s campaign generation provider has not been connected."
           : env.BRAND_PROVIDER_PAUSED === "true"
             ? "Provider spending is paused."
             : isImageUtility(key) && env.ENABLE_BRAND_IMAGE_UTILITIES !== "true"
@@ -269,13 +271,13 @@ export function memberStudioPricing(
 ) {
   const quotes = studioQuotes(env).map(quote => {
     if (!quote.enabled) return quote;
-    const reason =
-      role === "viewer" ? "Editing access is required to generate."
-        : !wallet.plan ? "Choose a business package to generate."
+    if (role === "viewer") return { ...quote, enabled: false, reason: "Editing access is required to generate." };
+    const billingReason =
+      !wallet.plan ? "Choose a business package to generate."
         : quote.minimumPlan === "pro" && wallet.plan === "starter" ? "This model requires Brand Pro or Max."
         : !wallet.complimentary && quote.credits != null && quote.credits > wallet.generation
           ? "This model needs more generation credits than this workspace has." : null;
-    return reason ? { ...quote, enabled: false, reason } : quote;
+    return billingReason ? { ...quote, enabled: false, reason: billingReason, billingRequired: true } : quote;
   });
   return { quotes, generationCredits: wallet.generation, complimentary: wallet.complimentary };
 }

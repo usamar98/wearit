@@ -11,6 +11,7 @@ import {
   type GenerationInput,
 } from "../src/lib/brands/fal-contract";
 import {
+  memberStudioPricing,
   models,
   providerInput,
   studioQuotes,
@@ -107,6 +108,32 @@ test("registry rejects missing switches, stale price checks and invalid credit a
       .filter((q) => q.mode === "video")
       .every((q) => !q.enabled),
   );
+});
+
+test("campaign quotes distinguish provider setup from billing and keep complimentary access behind the same gates", () => {
+  const env = { ...allowed, FAL_PRICING_VERIFIED_AT: new Date().toISOString().slice(0, 10) };
+  const complimentary = { plan: "max", complimentary: true, generation: 0 } as const;
+  const standard = (overrides: Record<string, string>) =>
+    memberStudioPricing({ ...env, ...overrides }, "owner", complimentary).quotes.find(q => q.key === "standard")!;
+  const off = standard({ ENABLE_BRAND_GENERATION: "false" });
+  const disconnected = standard({ FAL_KEY: "  " });
+  assert.match(off.reason ?? "", /turned off/);
+  assert.match(disconnected.reason ?? "", /provider has not been connected/);
+  for (const q of [off, disconnected, standard({ BRAND_PROVIDER_PAUSED: "true" }), standard({ BRAND_DAILY_GENERATION_USD: "0" })]) {
+    assert.equal(q.enabled, false);
+    assert.ok(!q.billingRequired);
+  }
+  assert.equal(standard({}).enabled, true);
+  const videoOff = memberStudioPricing({ ...env, ENABLE_VIDEO_GENERATION: "false" }, "owner", complimentary)
+    .quotes.find(q => q.key === "video-standard")!;
+  assert.equal(videoOff.enabled, false);
+  assert.ok(!videoOff.billingRequired);
+  for (const plan of [null, "pro"] as const) {
+    const result = memberStudioPricing(env, "owner", { plan, complimentary: false, generation: 0 });
+    assert.equal(result.quotes.find(q => q.key === "standard")?.billingRequired, true);
+  }
+  const viewer = memberStudioPricing(env, "viewer", { plan: null, complimentary: false, generation: 0 });
+  assert.ok(viewer.quotes.every(q => !q.billingRequired && !q.enabled));
 });
 
 test("professional films reserve the full 15 seconds and bind native audio to its own confirmed quote", () => {

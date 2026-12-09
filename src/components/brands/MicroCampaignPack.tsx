@@ -163,6 +163,7 @@ function PackContents({ workspace, campaign, product, photo, kit, brief }: PackP
           `${charge ?? "—"} generation ${charge === 1 ? "credit" : "credits"}`} · Estimated provider cost {currency.format(quote.estimatedUsd)}</p>
         {!quote.enabled && <p role="status">{quote.reason || "Video generation is unavailable for this workspace."}</p>}
         {quote.enabled && !enoughCredits && <p role="status">Your workspace needs more generation credits to prepare this video.</p>}
+        {(quote.billingRequired || (quote.enabled && !enoughCredits)) && <Link href={workspaceHref("billing", workspace)}>View billing</Link>}
         {quote.enabled && enoughCredits && <label><input type="checkbox" checked={permission}
           onChange={e => setPermission(e.target.checked)} /> I have permission to use this look in the campaign video</label>}
       </div>}
@@ -176,8 +177,9 @@ function PackContents({ workspace, campaign, product, photo, kit, brief }: PackP
           onClick={download}><Download size={16} aria-hidden="true" /> {working === "download" ? "Building ZIP…" : "Download ad pack"}</button>}
         {inReview && job?.review && <button type="button" className={styles.secondary} disabled={busy || Boolean(working)}
           onClick={() => { void review(job, { action: "resolve", reviewId: job.review?.id }); }}>Mark video issue resolved</button>}
-        {(error || jobError || reconciliation || (needVideo && !loading && !quote)) && <button type="button" className={styles.secondary} disabled={busy || Boolean(working)}
-          onClick={() => { void run("reload", async () => { await readStatus(); await refresh(job?.id); }); }}>Refresh pack</button>}
+        {(error || jobError || reconciliation || (needVideo && !loading && !quote?.enabled && !quote?.billingRequired)) &&
+          <button type="button" className={styles.secondary} disabled={busy || Boolean(working)}
+            onClick={() => { void run("reload", async () => { await Promise.all([readStatus(), refresh(pending || reconciliation ? job?.id : undefined)]); }); }}>Refresh pack</button>}
       </div>
       <div className={styles.feedback} aria-live="polite">
         {(!status || loading) && !error && !jobError && <p>Checking saved campaign files…</p>}

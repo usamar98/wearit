@@ -51,6 +51,19 @@ test("product to one approved look and a complete downloadable ad pack", async (
     const workspace = params.get("workspace"), campaign = params.get("campaign");
     const retry = await page.request.post(fixture.origin+"/api/brands/workspace",{data:{action:"ensureFirstWorkspace"}});
     expect((await retry.json()).id).toBe(workspace);
+    const look = page.getByRole("region", { name: "Create your on-model look" });
+    await expect(look.getByRole("link", { name: "View billing" })).toBeVisible();
+    // Replay the complimentary owner's unavailable estimate, then let the next GET read the real fixture quote.
+    await page.route("**/api/brands/generate?**", async route => {
+      const quotes = [{ key: "standard", credits: 1, estimatedUsd: 0.0398, enabled: false, reason: "Campaign generation is turned off in WearBrief." }];
+      await route.fulfill({ json: { jobs: [], quotes, complimentary: true, generationCredits: 0 } });
+    }, { times: 1 });
+    await page.reload();
+    await expect(look.getByText(/0 generation credits/)).toBeVisible();
+    await expect(look.getByRole("link", { name: /pricing|billing/i })).toHaveCount(0);
+    await look.getByRole("button", { name: "Check generation availability" }).click();
+    await expect(look.getByRole("link", { name: "View billing" })).toBeVisible();
+    expect((await fixture.db.query("select id from brand_jobs")).rows).toHaveLength(0);
     const order = randomUUID();
     await fixture.db.query("insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",[order,workspace]);
     await fixture.db.query("select brand_confirm_payment($1,$2,$3,'cus_fixture',29900,$4)",[order,"cs_"+order,"pi_"+order,new Date().toISOString()]);

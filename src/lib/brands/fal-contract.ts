@@ -208,6 +208,7 @@ export type StudioQuote = {
   credits: number | null;
   enabled: boolean;
   reason: string | null;
+  billingRequired?: boolean;
   premium: boolean;
   requiresModel: boolean;
   minimumPlan: "starter" | "pro";

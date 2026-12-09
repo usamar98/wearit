@@ -225,7 +225,12 @@ function Look({ workspace, canEdit, campaign, product, assets = [] }: StartProps
         <label className={styles.check}><input type="checkbox" checked={rights} disabled={locked}
           onChange={e => setRights(e.target.checked)} />I have permission to send this product photo for generation.</label>
         <button type="submit" className={styles.primary} disabled={locked || !rights}>Generate on-model look</button>
-      </> : <p>{quote?.reason || "A generation estimate is currently unavailable."} <Link href={workspaceHref("billing", workspace)}>View pricing</Link></p>}
+      </> : <>
+        <p role="status">{quote?.reason || "A generation estimate is currently unavailable."}</p>
+        {quote?.billingRequired ? <Link href={workspaceHref("billing", workspace)}>View billing</Link> :
+          !studio.error && <button type="button" className={styles.secondary} disabled={locked}
+            onClick={() => void studio.refresh()}>Check generation availability</button>}
+      </>}
     </form>}
     {studio.error && <p role="alert">{studio.error} <button type="button" className={styles.secondary}
       disabled={studio.busy} onClick={() => void studio.refresh()}>Reload details</button></p>}
