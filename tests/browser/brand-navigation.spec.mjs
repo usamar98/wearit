@@ -17,9 +17,6 @@ test("Create campaign opens from the public header without waiting for workspace
   async function selectBrands() {
     if (isMobile) await banner.getByLabel("Open menu", { exact: true }).click();
     const nav = banner.getByRole("navigation", { name: isMobile ? "More navigation" : "Main navigation" });
-    const toggle = nav.locator("summary").filter({ hasText: "Solutions" });
-    if (isMobile) await toggle.tap();
-    else await toggle.press("Enter");
     const link = nav.getByRole("link", { name: "Create campaign", exact: true });
     await expect(link).toHaveAttribute("href", "/brands/dashboard?new=1");
     if (isMobile) await link.tap();
@@ -44,10 +41,8 @@ test("Create campaign opens from the public header without waiting for workspace
     await selectBrands();
     await expect(page.getByText("Opening brand workspace…", { exact: true })).toBeVisible();
     workspaceRoute.release();
-    await expect(page.getByRole("heading", { name: "Create campaign", exact: true, level: 1 })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Studio tools" }).getByRole("link", { name: "Create campaign", exact: true })).toBeVisible();
-    if (isMobile) await page.getByRole("button", { name: "Workspace menu" }).tap();
-    await expect(page.getByRole("navigation", { name: "Business workspace" }).getByRole("link")).toHaveCount(10);
+    await expect(page.getByRole("heading", { name: "Create a campaign", exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link")).toHaveText(["Campaigns", "Pricing", "Account"]);
     activity.release();
     await page.goBack();
     await expect(page).toHaveURL(fixture.origin + "/account");
@@ -70,7 +65,6 @@ test("Create campaign follows the visitor’s current session across login and r
     const mobile = info.project.name === "mobile";
     if (mobile) await banner.getByLabel("Open menu", { exact: true }).click();
     const nav = banner.getByRole("navigation", { name: mobile ? "More navigation" : "Main navigation" });
-    await nav.locator("summary").filter({ hasText: "Solutions" }).click();
     const link = nav.getByRole("link", { name: "Create campaign", exact: true });
     await expect(link).toHaveAttribute("href", "/brands/dashboard?new=1");
     await link.click();
@@ -102,26 +96,20 @@ test("Create campaign follows the visitor’s current session across login and r
       await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?new=1");
       await expectStatus(true);
       await page.goto(fixture.origin);
-      await expect(banner.locator('a[href="/account"]')).toBeVisible();
+      await expect(banner.getByRole('link', { name: 'My campaigns', exact: true })).toBeVisible();
       await expect(login).toHaveCount(0);
       await expect(signup).toHaveCount(0);
       await followBrands();
       await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?new=1");
-      await page.getByLabel("Brand or studio name").fill("Navigation Studio");
-      await page.getByRole("button", { name: "Create workspace", exact: true }).click();
-      const overview = page.getByRole("heading", { name: "Overview", exact: true, level: 1 });
-      await expect(page.getByRole("heading", { name: "Create campaign", exact: true, level: 1 })).toBeVisible();
-      await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard" && url.searchParams.get("new") === "1" && Boolean(url.searchParams.get("workspace")));
+      const heading = page.getByRole("heading", { name: "Create a campaign", exact: true, level: 1 });
+      await expect(heading).toBeVisible();
+      await expect(page.getByRole("list", { name: "Campaign progress" }).getByRole("listitem")).toHaveCount(3);
 
-      // A bookmark or an unpersonalized link reaches the same workspace.
-      const workspace = new URL(page.url()).searchParams.get("workspace");
-      expect(workspace).toBeTruthy();
-      const query = new URLSearchParams({ workspace }).toString();
-      await page.goto(fixture.origin + "/brands?" + query);
-      await expect(page).toHaveURL(fixture.origin + "/brands/dashboard?" + query);
+      // A signed-in bookmark enters the same product workflow.
+      await page.goto(fixture.origin + "/brands");
+      await expect(page).toHaveURL(fixture.origin + "/brands/dashboard");
       await expect(marketingHeading).toHaveCount(0);
-      await expect(overview).toBeVisible();
-      await expect(page.getByRole("main").getByText("Navigation Studio", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await expect(heading).toBeVisible();
     });
 
     await test.step("the personal account opens the signed-in brand dashboard in one click", async () => {
@@ -132,7 +120,7 @@ test("Create campaign follows the visitor’s current session across login and r
       await expect(shortcuts.getByRole("link", { name: /Saved looks/ })).toHaveAttribute("href", "/saved");
       await shortcuts.getByRole("link", { name: /Brand workspace/ }).click();
       await expect(page).toHaveURL(url => url.pathname === "/brands/dashboard");
-      await expect(page.getByRole("heading", { name: "Overview", exact: true, level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Create a campaign", exact: true, level: 1 })).toBeVisible();
     });
 
     await test.step("a revoked session sees the public page and must log in for the workspace", async () => {

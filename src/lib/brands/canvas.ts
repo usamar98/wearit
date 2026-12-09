@@ -228,9 +228,10 @@ export async function cardFile(
   index: number,
   workspace: string,
   type: "png" | "jpeg",
+  cache?: PhotoCache,
 ) {
   const host = document.createElement("div");
-  const stage = await renderCard(host, design, index, workspace);
+  const stage = await renderCard(host, design, index, workspace, cache);
   try {
     const blob = await stage.toBlob({
       mimeType: "image/" + type,

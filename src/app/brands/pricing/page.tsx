@@ -13,13 +13,13 @@ export default function Pricing() {
         <p className="brand-kicker">Business pricing</p>
         <h1>Choose your studio access.</h1>
         <p>
-          Research fashion ads, create campaign assets and export approved work
-          from your own brand workspace.
+          Turn a product photo into an approved on-model look and download an image ad, carousel and short video
+          in one ZIP.
         </p>
         <div className="brand-toolbar">
           <Link
             className="brand-primary"
-            href="/signup?next=%2Fbrands%2Fcampaigns"
+            href="/signup?next=%2Fbrands%2Fdashboard"
           >
             Create a free brand workspace
           </Link>
@@ -29,7 +29,7 @@ export default function Pricing() {
       <p className="brand-footnote">
         {brandBillingLive()
           ? "Prices are in US dollars. The workspace shows the final amount before you pay."
-          : "This environment uses Stripe test checkout for approved testers. You can explore the sample studio for free."}
+          : "This environment uses Stripe test checkout for approved testers. Your workspace shows checkout availability."}
       </p>
       <section className="brand-faq brand-section">
         <h2>Business plan questions</h2>
@@ -44,15 +44,15 @@ export default function Pricing() {
           ],
           [
             "Can I use my outputs commercially?",
-            "Use product images, logos, offers and model references you have commercial rights to use. Review generated garment details before publication and follow the selected model’s terms. AdRadar references link to the original advertiser.",
+            "Use product images, logos, offers and model references you have commercial rights to use. Review generated garment details before publication and follow the selected model’s terms.",
           ],
           [
-            "Are there monitoring or advertising fees?",
-            "Competitors refresh only when requested. The workspace quotes paid research and generation before you confirm. WearBrief does not buy media or publish paid ads for you.",
+            "When can I see the generation cost?",
+            "Your workspace shows the generation estimate before you approve each step.",
           ],
           [
             "Which files will I receive?",
-            "Both plans include editable layouts, PNG and JPEG exports, carousel cards and campaign ZIPs. The video studio quotes each generation, including custom MiniMax ads from 5 to 30 seconds and 15-second runway, editorial and spoken ads.",
+            "Your campaign ZIP includes an image ad, individual carousel cards and a short video made from your approved look.",
           ],
         ].map(([question, answer]) => (
           <details key={question}>

@@ -3,11 +3,8 @@ import { expect, test } from "@playwright/test";
 test("browse an event look, inspect its pieces and start a search", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "A fashion campaign from one photo.",
-  );
-  await expect(page.getByRole("heading", { name: /Outfit ideas for your next event/i, level: 2 })).toBeVisible();
+  await page.goto("/personal");
+  await expect(page.getByRole("heading", { name: /Outfit ideas for your next event/i, level: 1 })).toBeVisible();
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   await carousel.getByRole("button", { name: "Next editorial look" }).click();
   await carousel.getByRole("button", { name: "Previous editorial look" }).click();
@@ -67,7 +64,7 @@ test("browse pricing, seasonal guides, and compact navigation", async ({
   }
   await expect(page).toHaveURL(/\/brands\/pricing$/);
   await expect(page.getByRole("heading", { name: "Lifetime access", exact: true })).toBeVisible();
-  await page.goto("/");
+  await page.goto("/personal");
   const personal = page.getByRole("region", { name: "Personal WearBrief" });
   await personal.locator("summary").filter({ hasText: "Fitting room & shopping guides" }).click();
   await expect(personal.getByRole("link", { name: "View my credits", exact: true })).toHaveAttribute("href", "/usage");

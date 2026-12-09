@@ -1,0 +1,39 @@
+.pack {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #d8d4cc;
+  border-radius: 1rem;
+  background: #fff;
+  color: #24231f;
+}
+.pack h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.08; }
+.pack p { margin: .4rem 0 0; line-height: 1.55; }
+.look { margin: 0; display: flex; align-items: center; gap: .85rem; }
+.look img { width: 4.25rem; height: 5.3rem; border-radius: .5rem; object-fit: contain; background: #f6f5f1; }
+.look strong, .look span { display: block; line-height: 1.45; }
+.look span { color: #55534d; font-size: .9rem; }
+.outputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.outputs li { display: flex; flex-wrap: wrap; align-items: center; align-content: center; column-gap: .7rem; row-gap: .3rem; padding: .85rem; min-height: 4.6rem; background: #f6f5f1; border-radius: .65rem; }
+.outputs li > div { flex: 1; min-width: 6rem; }
+.outputs strong, .outputs small { display: block; line-height: 1.4; }
+.outputs small, .feedback { font-size: .83rem; color: #55534d; }
+.check { display: inline-flex; align-items: center; justify-content: center; padding: .15rem; border: 1px solid #bcb9ae; border-radius: 100%; }
+.confirm { display: grid; gap: .5rem; }
+.confirm p { font-size: .9rem; }
+.confirm label { display: flex; align-items: center; gap: .6rem; width: fit-content; min-height: 2.75rem; font-size: .92rem; cursor: pointer; }
+.confirm input { accent-color: #23231f; width: 1rem; height: 1rem; flex-shrink: 0; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.primary, .secondary { display: inline-flex; justify-content: center; align-items: center; gap: .55rem; width: fit-content; min-height: 2.8rem; padding: .7rem 1.15rem; border: 1px solid #23231f; border-radius: 99rem; font: inherit; font-size: .92rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.primary { background: #23231f; color: white; }
+.secondary { background: white; color: #23231f; }
+.primary:focus-visible, .secondary:focus-visible, .confirm input:focus-visible { outline: 2px solid #24231f; outline-offset: 3px; }
+.primary:disabled, .secondary:disabled { opacity: .48; cursor: default; }
+.preview { display: block; width: min(100%, 30rem); max-height: 24rem; object-fit: contain; background: #1d1d19; border-radius: .65rem; }
+.feedback:empty, .actions:empty { display: none; }
+.feedback p { margin: 0; }
+@media(max-width: 720px) {
+  .outputs { grid-template-columns: 1fr; }
+  .outputs li { min-height: 3.75rem; }
+}

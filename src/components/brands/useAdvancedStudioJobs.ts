@@ -34,7 +34,7 @@ async function signatureOf(payload: object) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key"], campaign?: string, pricing?: StudioPricing) {
+export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key"] | "standard" | "video-standard", campaign?: string, pricing?: StudioPricing, sourceId?: string) {
   const router = useRouter();
   const [history, setHistory] = useState<History>({ quotes: [], ...pricing, jobs: [] });
   const [selectedId, selectJob] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key
   const locked = useRef(false);
   const version = useRef(0);
   const pending = useRef<{ signature: string; key: string } | null>(null);
-  const query = new URLSearchParams({ workspace, model: tool, ...(campaign ? { campaign } : {}) });
+  const query = new URLSearchParams({ workspace, model: tool, ...(campaign ? { campaign } : {}), ...(sourceId ? { source: sourceId } : {}) });
   const endpoint = "/api/brands/generate?" + query;
   const storageKey = "wearbrief:studio-request:" + workspace + ":" + tool + ":" + (campaign ?? "");
 
@@ -80,7 +80,8 @@ export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key
     }
   }, [workspace, rememberJob, load, router]);
 
-  const active = history.jobs.filter(job => job.state === "processing" || job.state === "queued").map(job => job.id).join(",");
+  const active = history.jobs.filter(job => (!sourceId || job.sourceId === sourceId) &&
+    (job.state === "processing" || job.state === "queued")).map(job => job.id).join(",");
   useEffect(() => {
     if (!active) return;
     const ids = active.split(",");
@@ -107,11 +108,13 @@ export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key
     finally { locked.current = false; setBusy(false); }
   }
 
-  async function submit(payload: object) {
+  async function submit(payload: object, requestKey?: string) {
     return action(async () => {
       const signature = await signatureOf(payload);
       try { pending.current ??= JSON.parse(sessionStorage.getItem(storageKey) || "null"); } catch {}
-      if (pending.current?.signature !== signature || !pending.current?.key) {
+      if (requestKey) {
+        pending.current = { signature, key: requestKey };
+      } else if (pending.current?.signature !== signature || !pending.current?.key) {
         pending.current = { signature, key: crypto.randomUUID() };
       }
       try { sessionStorage.setItem(storageKey, JSON.stringify(pending.current)); } catch {}

@@ -63,7 +63,7 @@ export async function LoginForm({
   signup: boolean;
   query: Record<string, string | string[] | undefined>;
 }) {
-  const next = safeNext(query.next);
+  const next = safeNext(query.next ?? "/brands/dashboard");
   const business = /^\/brands(?:[/?]|$)/.test(next);
   const configured = authConfigured();
   const recovery = query.mode === "reset" && !signup;
@@ -81,7 +81,7 @@ export async function LoginForm({
     : signup ? (business ? "Create your brand account" : "Create your account")
     : business ? "Sign in to your brand workspace" : "Welcome back";
   const description = recovery ? "Enter your email and we’ll send you a reset link."
-    : business ? "Open your brand workspace to research ads, save products and create campaigns."
+    : business ? "Approve your on-model look and download your campaign files."
     : signup ? "Save your looks, build your closet and pick up your campaigns from any device."
     : "Sign in to your closet, saved looks and campaign workspace.";
 

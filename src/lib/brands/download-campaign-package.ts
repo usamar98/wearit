@@ -1,6 +1,7 @@
 import { assetUrl, formats } from "./content";
 import { campaignPlacementCsv, campaignReviewPage, type ReviewFile } from "./campaign-review";
 import type { CampaignPackage } from "./campaign-package";
+import type { PhotoCache } from "./canvas";
 import { recordCampaignExport } from "./record-campaign-export";
 
 function fileStem(value: string) {
@@ -17,8 +18,10 @@ function mediaPath(asset: CampaignPackage["assets"][number]) {
   return folder + "/" + fileStem(asset.name) + "-" + asset.id + "." + extension;
 }
 
-export async function downloadCampaignPackage(workspace: string, campaign: string) {
-  const url = "/api/brands/campaign-package?" + new URLSearchParams({ workspace, campaign });
+export async function downloadCampaignPackage(workspace: string, campaign: string, pack?: { photo: string; video: string }) {
+  const url = "/api/brands/campaign-package?" + new URLSearchParams({
+    workspace, campaign, ...(pack && { pack: "complete", ...pack }),
+  });
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error((await response.json()).error || "Campaign export is unavailable.");
   const tag = response.headers.get("x-campaign-revision");
@@ -41,6 +44,7 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
   try {
     const manifest: Record<string, string> = {};
     const review: ReviewFile[] = [];
+    const photos: PhotoCache = new Map();
     for (const asset of record.assets) {
       const path = mediaPath(asset);
       const media = await fetch(assetUrl(workspace, asset.id) + "&download=1", { cache: "no-store" });
@@ -50,11 +54,14 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
       const file = new ZipPassThrough(path);
       zip.add(file);
       const reader = media.body.getReader();
+      let bytes = 0;
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        bytes += value.byteLength;
         file.push(value);
       }
+      if (!bytes) throw new Error(asset.name + " is empty. Please check the campaign file and retry.");
       file.push(new Uint8Array(), true);
     }
     const copy = [record.name];
@@ -74,11 +81,11 @@ export async function downloadCampaignPackage(workspace: string, campaign: strin
     for (const { kind, design, revision, variant=1, label: variantLabel } of record.designs) {
       const prefix = kind === "carousel" ? "carousel" : "image-ad";
       const label = variantLabel || (kind === "carousel" ? "Carousel" : "Image ad");
-      const folder = variant===1 ? prefix : prefix+"-"+variant+"-"+fileStem(label);
+      const folder = pack || variant===1 ? prefix : prefix+"-"+variant+"-"+fileStem(label);
       addFile(folder + "/design.json", strToU8(JSON.stringify({ revision, variant, label, design }, null, 2)));
       copy.push(label, design.copy);
       for (const [index, card] of design.cards.entries()) {
-        const png = await cardFile(design, index, workspace, "png");
+        const png = await cardFile(design, index, workspace, "png", photos);
         const path = folder + "/card-" + (index + 1) + ".png";
         addFile(path, new Uint8Array(await png.arrayBuffer()));
         const caption = [card.title, card.caption, card.offer, card.cta].filter(Boolean).join("\n");

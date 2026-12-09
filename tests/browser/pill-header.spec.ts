@@ -51,12 +51,11 @@ test("the navigation pill stays usable while scrolling public and inner pages", 
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
     }
     const nav = header.getByRole("navigation", { name: mobile ? "More navigation" : "Main navigation" });
-    await nav.locator("summary").filter({ hasText: "Solutions" }).click();
     await expect(nav.getByRole("link", { name: "Create campaign", exact: true })).toHaveAttribute("href", "/brands/dashboard?new=1");
-    const radar = nav.getByRole("link", { name: "AdRadar", exact: true });
-    await expect(radar).toBeInViewport();
-    await radar.click();
-    await expect(page).toHaveURL(url => url.pathname === "/adradar");
+    const pricing = nav.getByRole("link", { name: "Pricing", exact: true });
+    await expect(pricing).toBeInViewport();
+    await pricing.click();
+    await expect(page).toHaveURL(url => url.pathname === "/brands/pricing");
   }
 });
 

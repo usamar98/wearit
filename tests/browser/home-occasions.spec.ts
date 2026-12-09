@@ -18,7 +18,7 @@ test("event looks rotate automatically and the shopper can pause and resume", as
   page,
 }) => {
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/personal");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   const slide = carousel.getByRole("group");
   const pause = carousel.getByRole("button", { name: "Pause slideshow" });
@@ -48,7 +48,7 @@ test("reduced motion keeps the opening look still and every event photo is brows
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
-  await page.goto("/");
+  await page.goto("/personal");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   const slide = carousel.getByRole("group");
   await carousel.scrollIntoViewIfNeeded();
@@ -99,7 +99,7 @@ test("reduced motion keeps the opening look still and every event photo is brows
   for (const name of featuredLooks) expect(visited.has(name), name).toBe(true);
 });
 
-test("start a free outfit plan with the homepage budget", async ({ page }) => {
+test("start a free outfit plan with the personal studio budget", async ({ page }) => {
   const paid: string[] = [];
   page.on("request", (request) => {
     if (
@@ -109,7 +109,7 @@ test("start a free outfit plan with the homepage budget", async ({ page }) => {
       paid.push(request.url());
     }
   });
-  await page.goto("/");
+  await page.goto("/personal");
   await page.getByLabel("My outfit budget (USD)").fill("85.50");
   await page.getByRole("button", { name: "Plan my outfit" }).click();
   await expect(page).toHaveURL(/\/builder\?budget=85\.50$/);
@@ -120,15 +120,14 @@ test("start a free outfit plan with the homepage budget", async ({ page }) => {
   expect(paid).toEqual([]);
 });
 
-test.describe("homepage content without JavaScript", () => {
+test.describe("personal studio content without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
   test("the personal carousel leads with the next calendar occasion and opens its planner without JavaScript", async ({
     page,
   }) => {
-    const response = await page.goto("/");
+    const response = await page.goto("/personal");
     const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
-    await page.locator("summary").filter({ hasText: "Occasion calendar & invitation outfits" }).click();
     const calendar = page.getByRole("region", { name: "Upcoming occasions." });
     const date = await calendar.locator("time").first().getAttribute("datetime");
     await expect(carousel.locator("time")).toHaveAttribute("datetime", date!);
@@ -162,14 +161,11 @@ test.describe("homepage content without JavaScript", () => {
   test("wedding, cocktail and birthday invitations open prefilled outfit plans", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/personal");
     const invitations = page.getByRole("region", {
       name: "For your next invitation.",
     });
     for (const event of ["Wedding guest", "Cocktail party", "Birthday dinner"]) {
-      if (!(await invitations.isVisible())) {
-        await page.locator("summary").filter({ hasText: "Occasion calendar & invitation outfits" }).click();
-      }
       const card = invitations.getByRole("article").filter({
         has: page.getByRole("heading", { name: event + " outfits" }),
       });
@@ -187,9 +183,9 @@ test.describe("homepage content without JavaScript", () => {
   test("upcoming dates, outfit examples and linked FAQ answers are readable", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/personal");
     await expect(page).toHaveTitle(
-      "AI Fashion Photography & Campaign Builder | WearBrief",
+      /Personal WearBrief/,
     );
     await page.getByRole("link", { name: "Browse upcoming occasions" }).click();
     const calendar = page.getByRole("region", { name: "Upcoming occasions." });

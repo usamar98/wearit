@@ -46,7 +46,7 @@ export function Structured({
       "@type": "WebApplication",
       "@id": url + "#app",
       name: path === "/" ? brand : `Personal ${brand}`,
-      applicationCategory: path === "/" ? ["BusinessApplication", "LifestyleApplication"] : "LifestyleApplication",
+      applicationCategory: path === "/" ? "BusinessApplication" : "LifestyleApplication",
       operatingSystem: "Web browser",
       url: origin + path,
       description: page.description,

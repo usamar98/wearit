@@ -6,13 +6,14 @@ import styles from "./merchant-product-import.module.css";
 
 type Props = {
   workspace: string;
+  ensureWorkspace?: () => Promise<string>;
   initialUrl?: string;
   disabled?: boolean;
-  onImport: (asset: Asset, productId: string) => void;
+  onImport: (asset: Asset, productId: string, workspace: string) => void;
   onBusyChange?: (busy: boolean) => void;
 };
 
-export function MerchantProductImport({ workspace, initialUrl = "", disabled, onImport, onBusyChange }: Props) {
+export function MerchantProductImport({ workspace, ensureWorkspace, initialUrl = "", disabled, onImport, onBusyChange }: Props) {
   const [url, setUrl] = useState(initialUrl);
   const [permission, setPermission] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,14 +31,16 @@ export function MerchantProductImport({ workspace, initialUrl = "", disabled, on
     setError("");
     onBusyChange?.(true);
     try {
-      const response = await fetch("/api/brands/products/import?workspace=" + encodeURIComponent(workspace), {
+      const destination = workspace || await ensureWorkspace?.();
+      if (!destination) throw new Error("Sign in to save this product.");
+      const response = await fetch("/api/brands/products/import?workspace=" + encodeURIComponent(destination), {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
         body: JSON.stringify({ url: url.trim(), permission }),
       });
       const result = await response.json();
       if (!response.ok || !result.asset?.approved || !result.productId)
         throw new Error(result.error || "This product could not be imported. Upload your photo instead.");
-      if (!controller.signal.aborted) onImport(result.asset, result.productId);
+      if (!controller.signal.aborted) onImport(result.asset, result.productId, destination);
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The import could not be completed. Upload a photo instead.");
     } finally {

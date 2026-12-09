@@ -17,9 +17,9 @@ test("every public brand resource renders its own title and public page metadata
   await page.goto("/brands");
   await expect(
     page
-      .getByRole("link", { name: "Explore Fashion Ads", exact: true })
+      .getByRole("link", { name: "See pricing", exact: true })
       .first(),
-  ).toHaveAttribute("href", "/adradar");
+  ).toHaveAttribute("href", "/brands/pricing");
   await page.goto("/brands/tools/ad-aspect-ratio-guide");
   await page.getByLabel("Layout").selectOption("Vertical");
   await expect(page.locator("output")).toContainText("1080 × 1920");

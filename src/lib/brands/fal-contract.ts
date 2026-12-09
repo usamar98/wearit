@@ -219,6 +219,7 @@ export function findStudioQuote(quotes: readonly StudioQuote[], key: ModelKey, d
 }
 export type PublicJob = {
   modelKey?: ModelKey;
+  onModelLook?: boolean;
   durationSeconds?: number;
   filmDirection?: FashionFilmDirection;
   script?: string;

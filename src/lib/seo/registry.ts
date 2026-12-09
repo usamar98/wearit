@@ -71,8 +71,8 @@ export const keyPages = {
   },
 } as const;
 export const dates = {
-  "/personal": "2026-12-07",
-  "/": "2026-12-08",
+  "/personal": "2026-12-09",
+  "/": "2026-12-09",
   "/about": "2026-12-08",
   "/methodology": "2026-12-06",
   "/contact": "2026-12-06",

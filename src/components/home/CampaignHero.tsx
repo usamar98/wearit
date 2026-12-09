@@ -19,8 +19,6 @@ type Example = {
   source: Frame;
   result: Frame;
   description: string;
-  href: string;
-  action: string;
   video?: string;
 };
 
@@ -46,25 +44,21 @@ const examples: Example[] = [
       caption: "Winter campaign ad",
       artwork: true,
     },
-    description: "A street-style photograph becomes a portrait ad. Start with your garment and set the headline and crop in your campaign.",
-    href: "/brands/dashboard?new=1",
-    action: "Create campaign",
+    description: "A street-style photograph becomes a portrait ad. The approved look gives the ad its focal point.",
   },
   {
-    title: "The cardigan fitting",
+    title: "The linen blazer",
     source: {
-      src: "/editorial/fitting-before.webp",
-      alt: "Reference portrait of a woman in a white T-shirt and jeans",
-      caption: "Reference portrait",
+      src: "/home-studio/ivory-blazer-upload.webp",
+      alt: "Belted ivory blazer on a wooden hanger",
+      caption: "Blazer on hanger",
     },
     result: {
-      src: "/editorial/fitting-after.webp",
-      alt: "The same woman and pose in an illustrative try-on of a burgundy buttoned cardigan",
-      caption: "Cardigan try-on",
+      src: "/home-studio/ivory-blazer-model.webp",
+      alt: "A model wearing the same ivory blazer and matching trousers",
+      caption: "On-model blazer",
     },
-    description: "Compare the same portrait in a T-shirt and a burgundy cardigan. Open the personal fitting room to try a garment with a photo of your own.",
-    href: "/try-on",
-    action: "Open the fitting room",
+    description: "Compare the belt, lapels and silhouette on the hanger and on the model. Approve the look you want to use across all three ads.",
   },
   {
     title: "The off-duty edit",
@@ -81,8 +75,6 @@ const examples: Example[] = [
       artwork: true,
     },
     description: "The layered street look becomes a collection ad. Use your own approved product photo to build a layout for your collection.",
-    href: "/brands/dashboard?new=1",
-    action: "Create campaign",
   },
   {
     title: "The evening edit",
@@ -93,9 +85,7 @@ const examples: Example[] = [
       caption: "Evening campaign ad",
       artwork: true,
     },
-    description: "A velvet dress sets the palette for this eveningwear ad. In your campaign, pair your approved photo with a headline and brand colors.",
-    href: "/brands/dashboard?new=1",
-    action: "Create campaign",
+    description: "A velvet dress sets the palette for this eveningwear ad. The ad pairs the approved portrait with a headline drawn from the collection.",
   },
   {
     title: "The evening film",
@@ -107,8 +97,6 @@ const examples: Example[] = [
       artwork: true,
     },
     description: "Watch the evening portrait in a five-second vertical motion layout for a social campaign.",
-    href: "/brands/fashion-video-generator",
-    action: "Explore fashion video",
     video: "/brands-examples/motion.webm",
   },
 ];
@@ -219,7 +207,7 @@ export default function CampaignHero() {
                     <Link
                       key={item.title}
                       id={duplicate ? undefined : id}
-                      href={item.href}
+                      href="/brands/dashboard?new=1"
                       className={styles.card}
                       prefetch={false}
                       tabIndex={duplicate ? -1 : undefined}
@@ -254,12 +242,12 @@ export default function CampaignHero() {
     <section className={styles.hero} aria-labelledby="studio-home-title">
       <div className={styles.stage}>
         <div className={styles.copy}>
-          <p className={styles.kicker}>The AI creative and intelligence platform for fashion brands</p>
+          <p className={styles.kicker}>Fashion campaigns for clothing brands</p>
           <h1 id="studio-home-title"><span>A fashion campaign</span> <em>from one photo.</em></h1>
-          <p className={styles.deck}>Research what shoppers search for and how brands advertise. Turn one garment photo into on-model photography, editable ads and short films.</p>
+          <p className={styles.deck}>Paste a product link or upload a photo. Approve the on-model look, then download an image ad, a carousel and a short video together.</p>
           <div className={styles.actions}>
             <Link className={styles.primary} href="/brands/dashboard?new=1" prefetch={false}>Create campaign <ArrowRight size={16} aria-hidden="true" /></Link>
-            <Link className={styles.secondary} href="/adradar" prefetch={false}>Explore AdRadar <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.secondary} href="#campaign-builder">See how it works <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </div>
         </div>
         {wall("source")}
@@ -287,7 +275,7 @@ export default function CampaignHero() {
             <div className={styles.viewerCopy}>
               <h2 id="campaign-study-title">{example.title}</h2>
               <p>{example.description}</p>
-              <Link href={example.href} className={styles.viewerAction} prefetch={false}>{example.action} <ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link href="/brands/dashboard?new=1" className={styles.viewerAction} prefetch={false}>Create campaign <ArrowRight size={16} aria-hidden="true" /></Link>
             </div>
           </div>
         )}

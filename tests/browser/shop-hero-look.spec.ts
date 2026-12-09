@@ -72,7 +72,7 @@ test("sign-in returns to the selected look and retailer searches cover only its 
   const missing = christmas.outfits.men.filter((piece) => !ownPieces.includes(piece));
   expect(missing.map((piece) => piece.id).sort()).toEqual(["shirt", "trousers"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/personal");
   await page.getByLabel("My outfit budget (USD)").fill("54.75");
   const carousel = page.getByRole("region", { name: "Event outfit inspiration" });
   const shop = carousel.getByRole("button", { name: "Shop this look", exact: true });

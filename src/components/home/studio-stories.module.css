@@ -3,9 +3,6 @@
   --line: var(--mono-200);
   color: var(--ink);
   background: var(--paper);
-}
-
-.stories section {
   scroll-margin-top: .5rem;
 }
 

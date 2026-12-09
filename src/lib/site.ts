@@ -1,4 +1,4 @@
 export const brand = "WearBrief";
 export const businessBrand = `${brand} for Brands`;
 export const description =
-  `Research fashion search demand and ad ideas with ${brand}. Turn a garment photo into on-model photography, editable ads, carousels and video in one campaign.`;
+  `Paste a product link or upload a garment photo to ${brand}. Approve the on-model look and download an image ad, carousel and short video in one campaign ZIP.`;

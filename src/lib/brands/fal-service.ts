@@ -95,6 +95,8 @@ export function presentJob(job: BrandJob): PublicJob {
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
     modelKey: model,
+    ...(model === "standard" && { onModelLook: job.payload.composition !== "Flat lay" && (job.payload.style === "On-model" ||
+      job.payload.talent === "Synthetic adult model" || typeof job.payload.modelAssetId === "string") }),
     ...(model === "video-minimax" && typeof job.payload.durationSeconds === "number" && { durationSeconds: job.payload.durationSeconds }),
     ...(isFashionFilmModel(model) && isFashionFilmDirection(job.payload.filmDirection) && {
       filmDirection: job.payload.filmDirection,
@@ -111,12 +113,12 @@ export function presentJob(job: BrandJob): PublicJob {
         ? `Rendering shot 1 of ${planMiniMaxAd(Number(job.payload.durationSeconds)).shotSeconds.length}.` : null,
   };
 }
-export async function studioInfo(context: Context, campaignId?: string, model?: ModelKey) {
+export async function studioInfo(context: Context, campaignId?: string, model?: ModelKey, sourceId?: string) {
   const query = context.db.from("brand_jobs").select("*")
     .eq("workspace_id", context.workspace.id).eq("provider", "fal").eq("kind", "generation");
-  const filters = { ...(campaignId && { campaignId }), ...(model && { model }) };
+  const filters = { ...(campaignId && { campaignId }), ...(model && { model }), ...(sourceId && { sourceId }) };
   const [history, wallet] = await Promise.all([
-    (campaignId || model ? query.contains("payload", filters) : query)
+    (campaignId || model || sourceId ? query.contains("payload", filters) : query)
       .order("created_at", { ascending: false })
       .limit(40),
     readMemberWallet(context.workspace.owner_id, context.role, context.user),
@@ -138,7 +140,7 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
       if (asset) {
         job.approved = asset.approved;
         job.review = asset.fidelity_review;
-      }
+      } else job.assetId = null;
     }
   }
   return {

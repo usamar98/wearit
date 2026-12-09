@@ -26,12 +26,12 @@ const heroName = "A fashion campaign from one photo.";
 const samples = [
   ["Winter campaign ad", "/brands/dashboard?new=1"],
   ["Evening campaign ad", "/brands/dashboard?new=1"],
-  ["Cardigan try-on", "/try-on"],
-  ["Five-second fashion film", "/brands/fashion-video-generator"],
+  ["On-model blazer", "/brands/dashboard?new=1"],
+  ["Five-second fashion film", "/brands/dashboard?new=1"],
   ["Menswear campaign ad", "/brands/dashboard?new=1"],
 ] as const;
 
-test("the commercial hero opens both merchant workflows without requesting paid services on load", async ({ page }) => {
+test("the commercial hero opens the campaign and its walkthrough without requesting paid services on load", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const paidRequests: string[] = [];
   page.on("request", (request) => {
@@ -45,7 +45,7 @@ test("the commercial hero opens both merchant workflows without requesting paid 
   });
   for (const [label, path] of [
     ["Create campaign", "/brands/dashboard?new=1"],
-    ["Explore AdRadar", "/adradar"],
+    ["See how it works", "#campaign-builder"],
   ]) {
     await page.goto("/");
     const hero = page.getByRole("region", { name: heroName });
@@ -59,7 +59,7 @@ test("the commercial hero opens both merchant workflows without requesting paid 
     expect(paidRequests).toEqual([]);
     await action.click();
     await expect(page).toHaveURL((url) =>
-      url.pathname + url.search === path || (url.pathname === "/login" && url.searchParams.get("next") === path),
+      url.hash === path || url.pathname + url.search === path || (url.pathname === "/login" && url.searchParams.get("next") === path),
     );
   }
 });
@@ -222,13 +222,13 @@ test.describe("server-rendered studio", () => {
     const gallery = page.getByRole("region", { name: "Before & after." });
     const knit = gallery.getByRole("radio", { name: "Knitwear" });
     await expect(knit).toBeChecked();
-    await expect(gallery.getByRole("img", { name: /buttoned burgundy cardigan/ })).toBeVisible();
+    await expect(gallery.getByRole("img", { name: /wearing the same striped knit sweater/ })).toBeVisible();
     await knit.focus();
     await knit.press("ArrowRight");
     const coat = gallery.getByRole("radio", { name: "Outerwear" });
     await expect(coat).toBeChecked();
     await expect(gallery.getByRole("img", { name: /finished Winter Edition/ })).toBeVisible();
-    await expect(gallery.getByRole("img", { name: /buttoned burgundy cardigan/ })).toBeHidden();
+    await expect(gallery.getByRole("img", { name: /wearing the same striped knit sweater/ })).toBeHidden();
     await coat.press("ArrowRight");
     await expect(gallery.getByRole("radio", { name: "Eveningwear" })).toBeChecked();
     await expect(gallery.getByRole("img", { name: /finished Evening Edit/ })).toBeVisible();

@@ -81,7 +81,7 @@ test("merchant can open pricing from home, register and retain campaign intent",
     page.getByRole("heading", { name: "Create your brand account" }),
   ).toBeVisible();
   await expect(page.locator('input[name="next"]')).toHaveValue(
-    "/brands/campaigns",
+    "/brands/dashboard",
   );
   await page.getByRole("link", { name: "Already registered? Sign in" }).click();
   await expect(

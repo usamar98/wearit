@@ -414,9 +414,9 @@ const core = [
   },
   {
     path: "/brands",
-    title: "Fashion ad research and campaign production",
+    title: "Fashion ad campaigns from a product photo",
     description:
-      "Research fashion ads with AdRadar, approve your product photography and make branded image ads, carousels and videos in one campaign workspace.",
+      "Paste a product link or upload a garment photo. Approve the on-model look and download your image ad, carousel and short video in one ZIP.",
     image: "/editorial/winter-edit.webp",
   },
   {

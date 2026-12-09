@@ -9,7 +9,6 @@ import { brand } from "@/lib/site";
 import { safeNext } from "@/lib/platform/auth-navigation";
 import styles from "./studio-home.module.css";
 import navStyles from "./public-navigation.module.css";
-import { SolutionsMenu } from "./SolutionsMenu";
 
 function AccountLinks({ path, next }: { path: string; next?: string }) {
   const query = next ? "?next=" + encodeURIComponent(next) : "";
@@ -25,7 +24,7 @@ function AccountLinks({ path, next }: { path: string; next?: string }) {
 
 function AuthPageLinks({ path }: { path: string }) {
   const params = useSearchParams();
-  return <AccountLinks path={path} next={safeNext(params.get("next"))} />;
+  return <AccountLinks path={path} next={safeNext(params.get("next") ?? "/brands/dashboard")} />;
 }
 
 export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
@@ -37,8 +36,7 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
-  const merchant = path.startsWith("/brands") || path === "/adradar";
-  const destination = path === "/adradar" ? "/brands/intelligence/ads" : merchant ? "/brands/campaigns" : undefined;
+  const destination = path === "/personal" ? "/account" : "/brands/dashboard";
   const close = () => {
     if (menu.current) menu.current.open = false;
   };
@@ -51,7 +49,6 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
         <div className={`pill-row ${styles.mastInner}`}>
           {mark}
           <nav aria-label="Main navigation" className={`${styles.desktopLinks} ${navStyles.destinations}`}>
-            <SolutionsMenu path={path} brandEntry={brandEntry} />
             {links.map((link) => (
               <Link key={link.href} href={link.href} {...brandEntry(link.href)} aria-current={path === link.href ? "page" : undefined}>
                 {link.label}
@@ -60,7 +57,7 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
           </nav>
           <div className={`${styles.mastActions} ${navStyles.accountActions}`}>
             {signedIn ? (
-              <Link href="/account" className={styles.brandsLink} prefetch={false}>Account</Link>
+              <Link href={destination} className={styles.brandsLink} prefetch={false}>{path === "/personal" ? "Account" : "My campaigns"}</Link>
             ) : path === "/login" || path === "/signup" ? (
               <Suspense fallback={<AccountLinks path={path} />}>
                 <AuthPageLinks path={path} />
@@ -81,7 +78,6 @@ export function HomeHeader({ mark, path, links, signedIn, brandEntry }: {
                 {open ? <X size={22} /> : <Menu size={22} />}
               </summary>
               <nav aria-label="More navigation" className="pill-menu">
-                <SolutionsMenu path={path} brandEntry={brandEntry} onFollow={close} />
                 {links.map((link) => (
                   <Link
                     href={link.href}
@@ -110,7 +106,6 @@ export function HomeFooter({ mark }: { mark: ReactNode }) {
         {mark}
         <nav aria-label="Footer navigation">
           <Link href="/brands/dashboard?new=1" prefetch={false}>Create campaign</Link>
-          <Link href="/personal">Personal Studio</Link>
           <Link href="/brands/pricing">Pricing</Link>
           <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>

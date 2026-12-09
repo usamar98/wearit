@@ -18,13 +18,13 @@ import { useEffect, useState, useTransition } from "react";
 import { HomeHeader, HomeFooter } from "@/components/home/HomeChrome";
 import { Measurement } from "@/components/seo/Measurement";
 import type { Campaign } from "@/lib/campaigns";
-import { pricingLink, solutions } from "@/lib/public-navigation";
-import { SolutionsMenu } from "./home/SolutionsMenu";
+import { campaignLink, campaignNavigation, pricingLink } from "@/lib/public-navigation";
 import { workspaceDestination } from "@/lib/brands/workspace-pages";
 import { brand } from "@/lib/site";
 import navStyles from "./home/public-navigation.module.css";
 
 const nav = [
+  campaignLink,
   { href: "/discover", label: "Discover" },
   { href: "/try-on", label: "Virtual Try-On" },
   { href: "/builder", label: "Find an Outfit" },
@@ -38,11 +38,9 @@ const mobile = [
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/account", label: "Profile", icon: UserRound },
 ];
-const businessMobile = [
-  { href: "/brands", label: "Brands", icon: Compass }, { href: "/brands/intelligence/ads", label: "AdRadar", icon: Search },
-  { href: "/brands/campaigns", label: "Create", icon: WandSparkles }, { href: "/brands/pricing", label: "Pricing", icon: ShoppingBag },
-  { href: "/brands/dashboard", label: "Workspace", icon: UserRound },
-];
+function campaignSite(path: string) {
+  return path.startsWith("/brands/") || ["/", "/brands", "/login", "/signup", "/about", "/methodology", "/contact", "/privacy", "/terms", "/refunds"].includes(path);
+}
 
 function useSignedIn(path: string) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -108,10 +106,7 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
   const router = useRouter();
   const [opening, startOpening] = useTransition();
   const signedIn = useSignedIn(path);
-  const brandsHref = signedIn ? "/brands/dashboard" : "/brands";
-  const business = path === "/brands" || path.startsWith("/brands/");
-  const publicHeader = ["/", "/login", "/signup", "/brands", pricingLink.href].includes(path) || solutions.some(link => link.href === path);
-  const links = publicHeader || business ? [pricingLink] : nav;
+  const publicHeader = campaignSite(path) || path === "/personal" || path === "/adradar";
   const [expanded, setExpanded] = useState(false);
   function brandEntry(href: string): Pick<LinkProps, "prefetch" | "onNavigate"> {
     if (href.split("?")[0] !== "/brands/dashboard") return { prefetch: false };
@@ -127,13 +122,13 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
     Opening brand workspace…
   </div>;
   if (publicHeader)
-    return <><HomeHeader key={path} mark={<Wordmark />} path={path} links={links} signedIn={signedIn === true} brandEntry={brandEntry} />{progress}</>;
+    return <><HomeHeader key={path} mark={<Wordmark />} path={path} links={campaignNavigation} signedIn={signedIn === true} brandEntry={brandEntry} />{progress}</>;
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      {business ? <div className="announcement"><Link href="/brands/fashion-campaign-generator">How to create a fashion campaign</Link><span className="announcement-divider" /><Link href="/brands/pricing">Business packages</Link></div> : <div className="announcement">
+      <div className="announcement">
         {"announcementIcon" in campaign && campaign.announcementIcon === "snowflake" && (
           <Snowflake size={13} aria-hidden="true" />
         )}
@@ -144,13 +139,12 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
         <Link prefetch={false} href={demo ? "/demo" : campaign.secondaryHref}>
           {demo ? "Explore the fitting demo" : campaign.secondary}
         </Link>
-      </div>}
+      </div>
       <header className="pill-header masthead">
         <div className="pill-row">
           <Wordmark />
           <nav className="desktop-nav" aria-label="Main navigation">
-            <SolutionsMenu path={path} brandEntry={brandEntry} />
-            {links.map((n) => (
+            {nav.map((n) => (
               <Link
                 {...brandEntry(n.href)}
                 key={n.href}
@@ -164,16 +158,16 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
           <div className="header-actions">
             <Link
               prefetch={false}
-              href={business ? "/brands/intelligence/saved" : "/saved"}
-              aria-label={business ? "Saved ad references" : "Saved Looks"}
-              title={business ? "Saved ad references" : "Saved Looks"}
+              href="/saved"
+              aria-label="Saved Looks"
+              title="Saved Looks"
               className="saved-link"
             >
               <Bookmark size={19} />
             </Link>
-            <Link {...brandEntry(business ? "/brands/dashboard" : "/account")} href={business ? "/brands/dashboard" : "/account"} className="account-link" aria-label={business ? "Workspace" : "Account"}>
+            <Link prefetch={false} href="/account" className="account-link" aria-label="Account">
               <UserRound size={16} />
-              <span>{business ? "Workspace" : "Account"}</span>
+              <span>Account</span>
             </Link>
             <button
               className="menu-toggle"
@@ -192,14 +186,11 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
             className="pill-menu mobile-menu"
             aria-label="More navigation"
           >
-            <SolutionsMenu path={path} brandEntry={brandEntry} onFollow={() => setExpanded(false)} />
             {[
-              ...links,
-              ...(business ? [{href:"/brands/dashboard",label:"Workspace"}] : [
+              ...nav,
               { href: "/closet", label: "My closet" },
               { href: "/saved", label: "Saved Looks" },
               { href: "/account", label: "Account" },
-              ]),
             ].map((n) => (
               <Link
                 {...brandEntry(n.href)}
@@ -214,10 +205,10 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
         )}
       </header>
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {(business ? businessMobile : mobile).map(({ href, label, icon: Icon }) => (
+        {mobile.map(({ href, label, icon: Icon }) => (
           <Link
-            {...brandEntry(href === "/brands" ? brandsHref : href)}
-            href={href === "/brands" ? brandsHref : href}
+            prefetch={false}
+            href={href}
             aria-current={path === href ? "page" : undefined}
             key={href}
           >
@@ -232,7 +223,6 @@ function PublicSiteHeader({ campaign, demo, path }: SiteHeaderProps & { path: st
 }
 export function SiteFooter() {
   const path = usePathname();
-  if (path === "/") return <HomeFooter mark={<Wordmark />} />;
   if (workspaceDestination(path)) return (
     <footer className="studio-footer" aria-label="Studio support and privacy">
       <Link href="/contact" prefetch={false}>Support</Link>
@@ -241,6 +231,8 @@ export function SiteFooter() {
       <Measurement />
     </footer>
   );
+  if (campaignSite(path))
+    return <HomeFooter mark={<Wordmark />} />;
   return (
     <footer className="site-footer">
       <div className="wrap">

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("keyword and market load image and playable video ads inline on the homepage", async ({ page }) => {
+test("keyword and market load image and playable video ads on the AdRadar page", async ({ page }) => {
   const searches: unknown[] = [];
   await page.route("**/api/adradar/search", async (route) => {
     searches.push(route.request().postDataJSON());
@@ -12,8 +12,8 @@ test("keyword and market load image and playable video ads inline on the homepag
       { ...shared, id: "13", advertiser: "Text advertiser", source: "https://www.facebook.com/ads/library/?id=13", media: null },
     ] } });
   });
-  await page.goto("/");
-  const section = page.locator("#adradar");
+  await page.goto("/adradar");
+  const section = page.getByRole("region", { name: "AdRadar", exact: true });
   const featured = section.getByRole("list", { name: "Featured advertisements" });
   const cards = featured.getByRole("listitem");
   await expect(cards).toHaveCount(3);
@@ -43,7 +43,7 @@ test("keyword and market load image and playable video ads inline on the homepag
   await video.evaluate(async (el: HTMLVideoElement) => { el.muted = true; await el.play(); });
   await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
   expect(searches).toEqual([{ query: "silk & satin", country: "DE" }]);
-  expect(new URL(page.url()).pathname).toBe("/");
+  await expect(page).toHaveURL(url => url.pathname === "/adradar" && url.searchParams.get("q") === "silk & satin");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
@@ -131,7 +131,7 @@ test("a visitor keeps real source links and editable creative notes in a local n
 test.describe("public ad search without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("the native form opens matching archived ads inside WearBrief", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/adradar");
     const form = page.getByRole("form", { name: "Public ad search" });
     await form.getByLabel("Brand or product keyword").fill("denim");
     await form.getByRole("combobox", { name: "Market", exact: true }).selectOption("US");

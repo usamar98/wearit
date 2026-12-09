@@ -27,12 +27,10 @@ type Props = {
 function Features() {
   return (
     <ul>
-      <li>One brand workspace with a product library and brand kit</li>
-      <li>AdRadar research and saved campaign references</li>
-      <li>Product photography, video ads and editable carousels</li>
-      <li>Reusable brand models and multi-garment outfit shoots</li>
-      <li>Talking ads, photo reframing, motion transfer and video upscaling</li>
-      <li>Campaign ZIPs with approved assets and ad copy</li>
+      <li>Import a product link or upload a product photo</li>
+      <li>Generate and approve an on-model look</li>
+      <li>Download an image ad, carousel and short video in one ZIP</li>
+      <li>Resume saved campaigns in your private workspace</li>
     </ul>
   );
 }

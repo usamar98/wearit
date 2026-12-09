@@ -30,8 +30,9 @@ export async function GET(request: Request) {
     const context = await requireBrandWorkspace(params.get("workspace") ?? "");
     const campaign = z.uuid().nullable().parse(params.get("campaign"));
     const model = z.enum(modelKeys).nullable().parse(params.get("model"));
+    const source = z.uuid().nullable().parse(params.get("source"));
     return json({
-      ...(await studioInfo(context, campaign ?? undefined, model ?? undefined)),
+      ...(await studioInfo(context, campaign ?? undefined, model ?? undefined, source ?? undefined)),
       testBudget: {
         testing: falBudget().testing,
         ceiling: falBudget().testing ? falBudget().ceiling : 0,

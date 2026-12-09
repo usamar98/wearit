@@ -31,6 +31,7 @@ import { designKind, formatConflictMessage, readDesignSlot, readLegacyDesign } f
 
 const newBrief = briefSchema.omit({ sourceAssetId: true, researchReferences: true });
 const command = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("ensureFirstWorkspace") }),
   z.object({
     action: z.literal("export"),
     workspace: z.uuid(),
@@ -47,6 +48,7 @@ const command = z.discriminatedUnion("action", [
     brief: newBrief.extend({ desk: campaignDeskSchema }),
   }),
   z.object({ action: z.literal("selectCampaignPhoto"), workspace: z.uuid(), campaign: z.uuid(), asset: z.uuid() }),
+  z.object({ action: z.literal("attachProductPhoto"), workspace: z.uuid(), campaign: z.uuid(), asset: z.uuid() }),
   z.object({ action: z.literal("attachResearch"), workspace: z.uuid(), campaign: z.uuid(), reference: z.uuid() }),
   z.object({
     action: z.literal("create"),
@@ -147,6 +149,24 @@ export async function POST(req: Request) {
   try {
     verifyOrigin(req);
     const input = command.parse(await readBrandJson(req));
+    if (input.action === "ensureFirstWorkspace") {
+      const user = await requireUser();
+      const db = adminDb();
+      const member = await db.from("brand_members").select("workspace_id,role")
+        .eq("user_id", user.id).order("workspace_id").limit(1).maybeSingle();
+      if (member.error) throw new PlatformError(503, "Your workspace could not be loaded.");
+      if (member.data) {
+        if (member.data.role === "viewer") throw new PlatformError(403, "This workspace is read-only.");
+        return Response.json({ id: member.data.workspace_id });
+      }
+      // The onboarding RPC locks by owner and reuses this key across tabs and retries.
+      const created = await db.rpc("brand_onboard_workspace", {
+        p_user: user.id, p_key: user.id, p_name: "My studio", p_business_type: null,
+        p_output: "Static ad", p_live: brandBillingLive(),
+      });
+      if (created.error) throw new PlatformError(409, "Your studio could not be opened. Please try again.");
+      return Response.json({ id: created.data });
+    }
     if (input.action === "create") {
       const user = await requireUser();
       const db = adminDb();
@@ -197,6 +217,22 @@ export async function POST(req: Request) {
         if (saved.error) throw saved.error;
         if (!saved.data) throw new PlatformError(409, "The campaign changed. Try adding this reference again.");
       }
+      return Response.json({ id: input.campaign });
+    }
+    if (input.action === "attachProductPhoto") {
+      await allowedAsset(input.asset, ["product"], true);
+      const campaign = await db.from("brand_campaigns").select("product_id")
+        .eq("workspace_id", workspaceId).eq("id", input.campaign).maybeSingle();
+      if (campaign.error) throw campaign.error;
+      if (!campaign.data?.product_id) throw new PlatformError(404, "Choose a campaign in this workspace.");
+      const product = await db.from("brand_products").select("asset_id")
+        .eq("workspace_id", workspaceId).eq("id", campaign.data.product_id).maybeSingle();
+      if (product.error) throw product.error;
+      if (product.data?.asset_id === input.asset) return Response.json({ id: input.campaign });
+      const changed = await db.from("brand_products").update({ asset_id: input.asset })
+        .eq("workspace_id", workspaceId).eq("id", campaign.data.product_id).is("asset_id", null).select("id").maybeSingle();
+      if (changed.error) throw changed.error;
+      if (!changed.data) throw new PlatformError(409, "This product already has a photograph. Reload the campaign.");
       return Response.json({ id: input.campaign });
     }
     if (input.action === "selectCampaignPhoto") {

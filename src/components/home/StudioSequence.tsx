@@ -8,7 +8,7 @@ import styles from "./studio-sequence.module.css";
 
 const chapters = [
   { title: "On the model", copy: "Start with a flat lay, a hanger shot or a ghost mannequin. See each garment styled on a model." },
-  { title: "The collection", copy: "Follow a small collection through the studio, from individual product photos to a matching set of catalog images." },
+  { title: "The collection", copy: "Compare the original knit, jacket and shirt with their on-model looks. Each campaign starts from one garment." },
   { title: "Art direction", copy: "Take the same striped knit from a studio portrait to a city street and a sunlit interior. Watch the scene, pose and framing change." },
   { title: "The details", copy: "Look closer at the stripes, stitching and knit texture. Compare the garment with the on-model result before approving a shot." },
 ];
@@ -173,7 +173,7 @@ export default function StudioSequence() {
         </div>
         <div className={styles.actions} data-studio-actions="">
           <Link className={styles.primary} prefetch={false} href="/brands/dashboard?new=1">Create campaign <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          <Link className={styles.secondary} prefetch={false} href="/brands/studio/photography">Open Fashion Studio</Link>
+          <Link className={styles.secondary} prefetch={false} href="/brands/pricing">See pricing</Link>
         </div>
       </div>
     </section>
