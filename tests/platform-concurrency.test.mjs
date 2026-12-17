@@ -109,6 +109,15 @@ test(
       });
       running = true;
       await query(schema + seedUsers);
+      // Race different requests on the same paid pass using independent sessions.
+      const lookPass=await query(`insert into outfit_passes(user_id,customer,id,looks,live,status)
+        values ('${alice}','cus_outfit',gen_random_uuid(),'[{}, {}, {}]',false,'paid') returning id`);
+      const claim=()=>query(`begin;select outfit_preview_claim('${alice}','${lookPass}',gen_random_uuid(),'dress');select pg_sleep(.04);commit;`);
+      const previews=await Promise.all(Array.from({length:5},claim));
+      assert.equal(previews.filter(value=>value==="t").length,2,"A pass can only reserve two previews");
+      const spend=await Promise.all(Array.from({length:5},(_,i)=>
+        query(`begin;select outfit_reserve('visitor-${i}',0.075,0.15,10);select pg_sleep(.04);commit;`)));
+      assert.equal(spend.filter(value=>value==="t").length,2,"Parallel reservations must respect the global dollar limit");
       const attempts = await Promise.allSettled(
         Array.from({ length: 9 }, (_, i) =>
           query(

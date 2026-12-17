@@ -7,7 +7,7 @@ test("business pricing changes the available billing options at the offer deadli
     const beforeCutoff = new Date("2026-12-16T18:59:55Z");
     await page.clock.install({ time: beforeCutoff });
     await page.clock.pauseAt(new Date(beforeCutoff.getTime() + 1000));
-    await page.goto(fixture.origin + "/pricing");
+    await page.goto(fixture.origin + "/brands/pricing");
     await expect(page).toHaveURL(/\/brands\/pricing$/);
     const plans = page.getByRole("region", { name: "Business plans" });
     const lifetime = plans.getByRole("article", { name: "Lifetime access" });

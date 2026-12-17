@@ -1,4 +1,5 @@
 import { stripeClient, handleBillingEvent } from "@/lib/platform/billing";
+import { handleLookPayment } from "@/lib/outfits/payment";
 import { errorResponse, PlatformError } from "@/lib/platform/server";
 export async function POST(request: Request) {
   try {
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     }
     if (event.livemode !== !!process.env.STRIPE_SECRET_KEY?.includes("_live_"))
       throw new PlatformError(400, "Incorrect Stripe environment.");
-    await handleBillingEvent(event, stripe);
+    if (!(await handleLookPayment(event))) await handleBillingEvent(event, stripe);
     return Response.json({ received: true });
   } catch (error) {
     return errorResponse(error);

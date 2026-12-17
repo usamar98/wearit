@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import "./globals.css";
-import styles from "./service-shell.module.css";
+import { OutfitNav } from "@/components/outfits/Nav";
+import "./outfit.css";
+import "./planner.css";
 import { VerificationHead } from "./verification-head";
 import { brand, description } from "@/lib/site";
-import { searchSite } from "@/lib/seo/environment";
+import { canonicalOrigin, searchSite } from "@/lib/seo/environment";
 
 const bodyFont = localFont({
   src: [
@@ -42,7 +44,7 @@ const headlineFont = localFont({
   adjustFontFallback: "Times New Roman",
 });
 export const metadata: Metadata = {
-  metadataBase: searchSite.origin ? new URL(searchSite.origin) : null,
+  metadataBase: new URL(searchSite.origin || canonicalOrigin),
   robots: { index: searchSite.indexable, follow: searchSite.indexable },
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
@@ -51,7 +53,7 @@ export const metadata: Metadata = {
       : {},
   },
   title: {
-    default: `${brand} | Your account`,
+    default: `${brand} | Outfit planner & budget calculator`,
     template: `%s | ${brand}`,
   },
   description,
@@ -69,16 +71,14 @@ export default function RootLayout({
       <VerificationHead />
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
-        <header className={styles.header}>
-          <Link className="wordmark" href="/" aria-label="WearBrief home">Wear<i>Brief</i><span>.</span></Link>
-          <nav aria-label="Main navigation">
-            <Link href="/brands/pricing">Pricing</Link>
-            <Link href="/account">Account</Link>
-          </nav>
-        </header>
+        <OutfitNav />
         <main id="main">{children}</main>
-        <footer className={styles.footer}>
+        <footer className="wb-foot wb-wrap">
+          <Link className="wordmark" href="/">Wear<i>Brief</i>.</Link>
           <nav aria-label="Support and policies">
+            <Link href="/outfit-budget-calculator">Budget calculator</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/account">Account</Link>
             <Link href="/contact">Support</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>

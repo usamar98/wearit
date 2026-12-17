@@ -1,96 +1,85 @@
+export const operator = "Wear Brief";
+export const supportEmail = "team@wearbrief.com";
+const support = [
+  "Contact Wear Brief",
+  "Wear Brief operates www.wearbrief.com. For help with an account, privacy or a payment, contact team@wearbrief.com. Include your receipt reference for payment questions. Never send a password, full card number or personal photo.",
+] as const;
 export const policies = {
   privacy: {
     title: "Privacy policy",
-    lead: "How WearBrief handles account details, payments and records from earlier features.",
+    lead: "You can plan an outfit and use the calculator without an account.",
     sections: [
       [
-        "Who operates WearBrief",
-        "Operator: [legal business name]. Privacy contact: [email and mailing address]. Effective date: [date]. These fields require founder review before launch.",
+        "Your plans and photos",
+        "Device saves use local browser storage. Remove a look under Saved looks or clear site data. A working copy of a plan can stay in this tab until you close it. If you sign in and save a look, Supabase stores the pieces, preferences, prices and product links for your account. Saved plans exclude uploaded photos.",
       ],
       [
-        "Accounts and billing",
-        "Supabase manages account authentication and private application records, including email verification and password recovery. If you choose Google sign-in, Google verifies your identity. Stripe processes payments. WearBrief stores identifiers, fulfillment records, billing status and usage needed to manage your membership.",
+        "Photo analysis",
+        "Your chosen inspiration photo stays in this tab unless you consent to analysis. WearBrief sends a resized copy to Google Gemini to describe the clothing and estimate replacement prices. Remove the local reference with the close button or close the tab. WearBrief does not store this upload on its servers. Google applies its own API data retention terms.",
       ],
       [
-        "Photos and fitting results",
-        "If you previously requested a fitting, WearBrief sent the selected portrait and garment photo to fal to generate a preview. Photos and finished previews were stored privately. You can request account deletion in Settings or contact support about previously uploaded material.",
+        "Try-on previews",
+        "With permission, WearBrief sends your portrait and the garment image to fal. WearBrief does not store those images in the Look Pass database. We request that fal exclude input and output from request history and expire hosted media after one hour. Provider logs may follow other schedules. We keep the job identifier and status to deliver your preview. Remove the preview to clear its reference or contact support about deletion.",
       ],
       [
-        "Personal closet",
-        "Private closet records from earlier use may contain garment names, categories, photos and saved outfit choices.",
+        "Stores and shopping",
+        "Product searches can send clothing descriptions and sizes to DataForSEO or SerpApi. Stores receive your visit when you follow a link and have their own privacy policies.",
       ],
       [
-        "Provider retention",
-        "WearBrief asked fal to return fitting previews directly to its server and to exclude the photos and preview from request history. fal may retain request metadata, and the model operator manages its own logs.",
+        "Accounts and payments",
+        "Supabase manages login and email verification. Google handles Google sign-in and Stripe processes payments. We retain billing references, usage records and order status for account management, support and applicable recordkeeping. Account deletion is available in Settings. Contact us to request access, correction or deletion, including for earlier uploads.",
       ],
       [
-        "Visual search and styling",
-        "Earlier image searches sent the selected inspiration image to the configured search provider for Google image matching. Styling requests sent the preferences and inspiration images you chose to Gemini.",
+        "Usage",
+        "Session cookies support authentication. We use a daily keyed request identifier for spending limits. Optional usage measurement records a random browser identifier and actions such as saving an outfit or visiting a store. It excludes photos, names and product links.",
       ],
-      [
-        "Sharing",
-        "The public sharing pages have closed. Previously exported or downloaded copies remain with their recipients.",
-      ],
-      [
-        "Cookies and usage",
-        "WearBrief uses cookies for sign-in and operational records for billing and abuse prevention. Contact support about earlier optional measurement data. Account deletion is available in Settings.",
-      ],
-      [
-        "Your questions and rights",
-        "Contact [privacy email] to request access, correction or deletion. Founder review: specify the operating jurisdiction, lawful bases, regional rights, international transfers, processor contracts, backup retention and statutory billing retention before publication.",
-      ],
+      support,
     ],
   },
   terms: {
     title: "Terms of service",
-    lead: "Terms for using a WearBrief account and managing a membership.",
+    lead: "WearBrief helps adults aged 18 and over plan outfits. Use only accounts and images you have permission to use.",
     sections: [
       [
-        "Agreement and eligibility",
-        "Operator: [legal business name and address]. Effective date: [date]. WearBrief is intended for adults aged 18 and over. Contact [support email] with questions about an account or payment.",
+        "Using photos",
+        "You authorize the processing needed for the features you request. Do not submit nonconsensual images, sexualized transformations or images that misuse someone’s identity.",
       ],
       [
-        "Using photographs",
-        "Upload only images you have permission to use and share. You grant the permissions needed to process the specific features you select. Nonconsensual imagery, sexualized transformations and misuse of another person’s likeness are prohibited.",
+        "Prices and fit",
+        "Sample prices and AI estimates are illustrative. A try-on is a visual approximation. Check the exact size, price, availability, shipping and delivery date with the store. The retailer handles checkout, delivery and returns.",
       ],
       [
-        "Retailer purchases",
-        "For purchases made through previously listed retailers, the merchant sets prices, delivery terms and returns. Contact the merchant about your order.",
+        "Look Pass",
+        "A Look Pass is a one-time US$7 purchase for one occasion. It covers two additional outfit options and two supported single-garment previews. Taxes may apply. Clothing is separate. Save your temporary preview before closing it.",
       ],
       [
-        "Fitting and styling",
-        "Previously generated fitting results simulate the appearance of a garment. Pattern details and proportions may differ from the item.",
+        "Existing memberships",
+        "Existing subscriptions renew under their original checkout terms until canceled. Use Billing to review payment history or manage renewal. Previously purchased balances remain separate from Look Pass orders.",
       ],
-      [
-        "Plans, renewals and credits",
-        "Paid subscriptions renew at the terms shown at checkout until canceled. Cancel from Billing using the customer portal. Recurring credits refresh monthly. One-time Style Pass and credit packs have no scheduled expiry. A search credit covers one external shopping request.",
-      ],
-      [
-        "Service and disputes",
-        "Founder review: add applicable consumer protections, governing law, dispute process, support response policy and business-specific liability terms. Refer to the refund policy for payment disputes.",
-      ],
+      support,
     ],
   },
   refunds: {
     title: "Refund policy",
-    lead: "Help with membership payments, previous orders and refund requests.",
+    lead: "Look Pass payments are one-time charges. There is no automatic renewal.",
     sections: [
       [
-        "Requests for WearBrief payments",
-        "Contact [billing support email] with your account email and invoice or receipt reference. Keep card numbers and personal photos out of support messages. Operator: [legal business name]. Effective date: [date].",
+        "Delivery",
+        "After Stripe confirms payment, open your pass under Saved looks. If confirmation is delayed, check there before paying again.",
       ],
       [
-        "Failed generations and searches",
-        "A confirmed failed operation releases its credit reservation. A request already submitted to a provider can remain pending while its result is reconciled. Contact support with your account email and the date of the request.",
+        "Preview issues",
+        "Return to the pass to check a pending request. A confirmed failed preview releases its slot for a retry. Download completed images promptly. A deleted or expired delivered image does not restore a slot.",
       ],
       [
-        "Subscriptions and one-time purchases",
-        "You can cancel future renewals in Billing. Cancellation and a refund are separate actions. Founder review: publish the refund window, treatment of used credits and partial refunds, timelines and any mandatory local rights before accepting payments.",
+        "Requesting help",
+        "If you were charged twice, paid for an undelivered pass or cannot complete a preview after a retry, contact us with your receipt reference and payment date. We review the payment and delivery record and reply by email. This does not limit applicable consumer rights.",
       ],
       [
-        "Clothing purchased elsewhere",
-        "For a garment purchased from a retailer, use that retailer’s return or refund process and your original order reference.",
+        "Other purchases",
+        "Cancel recurring memberships through Billing. To request a refund, contact support separately. Retailer orders follow the store’s return and refund policies.",
       ],
+      support,
     ],
   },
 } as const;

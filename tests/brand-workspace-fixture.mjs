@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({mockProviders=false,mockMerchantPage=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
+export async function startMerchantFixture({outfit=false,mockProviders=false,mockMerchantPage=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -50,6 +50,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
     "." +
     createHmac("sha256", randomUUID()).update(unsigned).digest("base64url");
   const tables = new Set([
+    "outfit_saves","outfit_passes","outfit_previews","outfit_meter",
     "brand_members",
     "brand_account_closures",
     "profiles",
@@ -179,6 +180,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
         return json({ Key: key });
       }
       const studioRPCs = ["brand_reserve_job","brand_submit_job","brand_settle_job","brand_record_radar_page","brand_publish_generation","brand_review_output","brand_campaign_package","brand_save_campaign_plan"];
+      if(outfit)studioRPCs.push("outfit_preview_claim","outfit_reserve","outfit_track");
       const rpc=path.slice("/rest/v1/rpc/".length);
       if (adminReporting && path.startsWith("/rest/v1/rpc/")) {
         if (rpc === "wearbrief_daily_visitors" || rpc === "wearit_provider_cost_summary")
@@ -264,6 +266,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
           else if(v.startsWith("cs.")) filters.push(col(k)+" @> "+params(v.slice(3))+"::jsonb");
           else if(v.startsWith("gt.")) filters.push(col(k)+">"+params(v.slice(3)));
           else if(v.startsWith("eq.")) filters.push(col(k) + "=" + params(v.slice(3)));
+          else if(v.startsWith("neq.")) filters.push(col(k) + "<>" + params(v.slice(4)));
           else throw new Error("Unknown fixture filter " + k);
         }
       const where = filters.length ? " where " + filters.join(" and ") : "";
@@ -315,7 +318,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
           batch = Array.isArray(raw) ? raw : [raw];
         const keys = Object.keys(batch[0]);
         const args = batch.map(
-          (r) => "(" + keys.map((k) => params(r[k])).join(",") + ")",
+          (r) => "(" + keys.map((k) => params(table==="outfit_passes"&&k==="looks"?JSON.stringify(r[k]):r[k])).join(",") + ")",
         );
         let conflict = "";
         if (req.headers.prefer?.includes("ignore-duplicates"))
@@ -323,7 +326,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
         else if (req.headers.prefer?.includes("merge-duplicates"))
           conflict =
             " on conflict (" +
-            col(p.get("on_conflict") || "workspace_id") +
+            (table==="outfit_saves"?"user_id,id":col(p.get("on_conflict") || "workspace_id")) +
             ") do update set " +
             keys.map((k) => col(k) + "=excluded." + col(k)).join(",");
         rows = (
@@ -339,6 +342,8 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
             values,
           )
         ).rows;
+      } else if (method === "DELETE" && table==="outfit_saves" && where) {
+        rows=(await db.query("delete from outfit_saves"+where+" returning *",values)).rows;
       } else if (method === "PATCH") {
         const patch = body();
         const assignments = Object.entries(patch).map(
@@ -387,6 +392,7 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
     [
       ...(mockProviders ? ["--import","./tests/fixtures/brand-provider-transport.mjs"] : []),
       ...(mockMerchantPage ? ["--import","./tests/fixtures/merchant-product-transport.mjs"] : []),
+      ...(outfit ? ["--import","./tests/fixtures/outfit-transport.mjs"] : []),
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -410,6 +416,17 @@ export async function startMerchantFixture({mockProviders=false,mockMerchantPage
         SCRAPECREATORS_API_KEY: "",
         STRIPE_SECRET_KEY: "",
         STRIPE_BRANDS_SECRET_KEY: "",
+        OUTFIT_CATALOG_URL: "", OUTFIT_DAILY_BUDGET_USD: "0", OUTFIT_PASS_ENABLED: "false",
+        ...(outfit ? {
+          OUTFIT_CATALOG_URL:"https://catalog.fixture.com/looks",TRUSTED_GARMENT_IMAGE_HOSTS:"catalog.fixture.com",
+          OUTFIT_DAILY_BUDGET_USD:"2", OUTFIT_PASS_ENABLED:"true",
+          STRIPE_SECRET_KEY:"sk_test_offline",STRIPE_WEBHOOK_SECRET:"whsec_offline",
+          GEMINI_API_KEY:"offline-fixture",GEMINI_MODEL:"fixture-model",GEMINI_REQUEST_MAX_USD:"0.02",
+          FAL_KEY:"offline-fixture"
+        } : {}),
+        ...(outfit==="discovery" ? {
+          OUTFIT_CATALOG_URL:"",SHOPPING_PROVIDER:"dataforseo",DATAFORSEO_LOGIN:"offline",DATAFORSEO_PASSWORD:"offline",SHOPPING_REQUEST_MAX_USD:"0.01",
+        } : {}),
         NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: adminReporting ? "true" : "false",
         ...(adminReporting ? { ADMIN_USER_IDS: alice } : {}),
         NEXT_TELEMETRY_DISABLED: "1",

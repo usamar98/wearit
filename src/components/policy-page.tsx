@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { policies } from "@/lib/policies";
+import { operator, policies } from "@/lib/policies";
 export function PolicyPage({ name }: { name: keyof typeof policies }) {
   const page = policies[name];
   return (
     <article className="page-shell policy">
-      <p className="eyebrow">Founder review draft</p>
+      <p className="eyebrow">{operator}</p>
       <h1>{page.title}</h1>
       <p>{page.lead}</p>
       {page.sections.map(([title, body]) => (
@@ -21,6 +21,7 @@ export function PolicyPage({ name }: { name: keyof typeof policies }) {
           <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>
         </section>
       )}
+      <p className="mt-6"><Link href="/contact">Contact support</Link></p>
       <Link href="/account/settings" className="button secondary mt-8">
         Account settings
       </Link>

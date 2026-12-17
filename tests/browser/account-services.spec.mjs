@@ -7,7 +7,7 @@ test("signup, recovery, login and billing work while retired tools cannot start 
   const fixture = await startMerchantFixture({ signup: true });
   const { origin, email, password, db } = fixture;
   try {
-    await page.goto(origin);
+    await page.goto(origin + "/login");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await expect(main.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
@@ -27,6 +27,8 @@ test("signup, recovery, login and billing work while retired tools cannot start 
     await db.query("select brand_create_workspace($1, 'Existing business')", [alice]);
 
     await main.getByRole("button", { name: "Sign out" }).click();
+    await expect(main.getByRole("heading", { name: /Get the look/ })).toBeVisible();
+    await page.getByRole("banner").getByRole("link",{name:"Log in"}).click();
     await expect(main.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await main.getByRole("link", { name: "Forgot password?" }).click();
     await expect(main.getByRole("heading", { name: "Reset your password" })).toBeVisible();
@@ -47,10 +49,10 @@ test("signup, recovery, login and billing work while retired tools cannot start 
     await accountNav.getByRole("link", { name: "Billing" }).click();
     await expect(page).toHaveURL(origin + "/billing");
     await expect(main.getByRole("heading", { name: /billing/i }).first()).toBeVisible();
-    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Pricing" }).click();
-    await expect(page).toHaveURL(origin + "/brands/pricing");
-    await expect(main.getByRole("heading", { name: "Business pricing" })).toBeVisible();
-    await main.getByRole("link", { name: "Manage business billing" }).click();
+    await page.getByRole("navigation", { name: "Support and policies" }).getByRole("link", { name: "Pricing" }).click();
+    await expect(page).toHaveURL(origin + "/pricing");
+    await expect(main.getByRole("heading", { name: "Outfit planner · $0" })).toBeVisible();
+    await main.getByRole("link", { name: "business billing" }).click();
     await expect(page).toHaveURL(/\/brands\/billing(?:\?|$)/);
     await expect(main.getByRole("heading", { name: /billing/i }).first()).toBeVisible();
 

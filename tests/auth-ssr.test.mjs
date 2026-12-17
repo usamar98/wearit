@@ -9,10 +9,10 @@ import { sameOrigin } from "../src/lib/platform/origin.ts";
 import { safeNext } from "../src/lib/platform/auth-navigation.ts";
 
 test("account returns keep billing selections and replace retired or external destinations", () => {
-  for (const destination of ["/account/settings", "/pricing", "/billing", "/brands/pricing", "/brands/billing?plan=yearly#checkout"]) {
+  for (const destination of ["/create?resume=1", "/saved", "/account/settings", "/pricing", "/billing", "/brands/pricing", "/brands/billing?plan=yearly#checkout"]) {
     assert.equal(safeNext(destination), destination);
   }
-  for (const value of [null, "https://example.com", "//example.com", "/.//example.com", "/\\example.com", "/signup", "/login?next=/login", "/auth/callback", "/saved", "/brands/campaigns?campaign=winter%20coat#editor", "/api/billing/checkout"]) {
+  for (const value of [null, "https://example.com", "//example.com", "/.//example.com", "/\\example.com", "/signup", "/login?next=/login", "/auth/callback", "/saved/other", "/brands/campaigns?campaign=winter%20coat#editor", "/api/billing/checkout"]) {
     assert.equal(safeNext(value), "/account");
   }
 });
@@ -281,7 +281,7 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
       (r) => GET(r, params("callback")),
     );
     assert.equal(confirmed.status, 303);
-    assert.equal(confirmed.headers.get("location"), appOrigin + next);
+    assert.equal(confirmed.headers.get("location"), appOrigin + "/saved");
     assert.ok([...browser.keys()].some((name) => name.endsWith("-auth-token")));
     assert.equal((await dispatch("/account", null, requireUser)).id, user.id);
     const logout = await post("logout", {});
@@ -320,7 +320,7 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
       (request) => POST(request, params("google")));
     const fallback = new URL(unavailable.headers.get("location"));
     assert.equal(fallback.pathname, "/signup");
-    assert.equal(fallback.searchParams.get("next"), next);
+    assert.equal(fallback.searchParams.get("next"), "/saved");
     assert.match(fallback.searchParams.get("notice"), /continue with email/);
     assert.equal(browser.size, 0);
 

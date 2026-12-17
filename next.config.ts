@@ -16,13 +16,13 @@ const config: NextConfig = {
   devIndicators: false,
   experimental: { inlineCss: true },
   async redirects() {
-    return [{ source: "/pricing", destination: "/brands/pricing", permanent: true }, ...migratedHosts.map(host => ({
+    return migratedHosts.map(host => ({
       // Keep signed webhooks, in-flight Auth callbacks and deployment assets on their original host.
       source: "/:path((?!api(?:/|$)|auth(?:/|$)|_next(?:/|$)).*)",
       has: [{ type: "host" as const, value: host.replaceAll(".", "\\.") }],
       destination: canonicalOrigin + "/:path",
       permanent: true,
-    }))];
+    }));
   },
   async headers() {
     return [

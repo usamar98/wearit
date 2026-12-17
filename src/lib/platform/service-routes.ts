@@ -1,6 +1,11 @@
 // These services continue to accept requests after the customer-facing product tools close.
 // Each retained handler still enforces its own authentication, signatures and HTTP methods.
 const servicePaths = new Set([
+  "/api/outfits/saved",
+  "/api/outfits/plan",
+  "/api/outfits/pass",
+  "/api/outfits/preview",
+  "/api/outfits/events",
   "/api/health",
   "/api/auth/status",
   "/api/account/profile",
