@@ -273,6 +273,47 @@
   margin: auto;
   padding: clamp(28px, 3.4vw, 60px) var(--inset) 64px;
 }
+.videoModes {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--hair);
+  gap: clamp(15px, 2.1vw, 32px);
+  margin: -5px 0 24px;
+  max-width: 1250px;
+}
+.videoModes a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--quiet);
+  padding: 5px 0 14px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.videoModes a[aria-current],
+.videoModes a:hover {
+  border-color: #191917;
+  color: #191917;
+}
+@media (max-width: 480px) {
+  .videoModes {
+    margin: 0 0 17px;
+    gap: 12px;
+    justify-content: space-evenly;
+  }
+  .videoModes a {
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+@media (max-width: 365px) {
+  .videoModes svg {
+    display: none;
+  }
+}
 .welcome {
   display: flex;
   align-items: center;

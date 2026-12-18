@@ -10,7 +10,7 @@ export async function upload(
   workspace: string,
   file: File,
   name: string,
-  kind: "model" | "product",
+  kind: "model" | "product" | "location",
 ) {
   if (file.size > MAX || !file.size)
     throw new Error("Choose a JPG, PNG or WebP image under 3 MB.");

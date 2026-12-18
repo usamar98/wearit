@@ -11,6 +11,7 @@ import {
   Clapperboard,
   Mic,
   Layers,
+  Film,
   ImagePlus,
   Link2,
   UploadCloud,
@@ -31,6 +32,13 @@ import { Shoot } from "./Shoot";
 import { FrameContext } from "./StudioShell";
 import { StyleSelect, MAX, accept, upload } from "./StyleSelect";
 import s from "./studio.module.css";
+
+const Director = dynamic(
+  () => import("./Director").then((mod) => mod.Director),
+  {
+    loading: () => <p role="status">Opening AI Fashion Director…</p>,
+  },
+);
 
 const Campaign = dynamic(
   () => import("./Campaign").then((module) => module.Campaign),
@@ -63,12 +71,16 @@ function Intake({ session, mode, preset }: Props) {
   );
   const workspace = useRef(session.workspace);
   const video = mode === "video";
+  const director = video && preset === "director";
   const campaign = mode === "campaign" || mode === "ugc";
   const options = video ? motions : photos;
   const [style, choose] = useState(
-    options.find((p) => p.id === (campaign ? "creator" : preset)) || options[0],
+    options.find(
+      (p) => p.id === (director ? "cinema" : campaign ? "creator" : preset),
+    ) || options[0],
   );
-  const next = studioHref(mode, session.workspace, "", style.id);
+  const selectedPreset = director ? "director" : style.id;
+  const next = studioHref(mode, session.workspace, "", selectedPreset);
   const disabled = busy || !session.canEdit;
   useEffect(
     () => () => {
@@ -157,7 +169,7 @@ function Intake({ session, mode, preset }: Props) {
           },
         },
       });
-      router.replace(studioHref(mode, id, result.id, style.id));
+      router.replace(studioHref(mode, id, result.id, selectedPreset));
     } catch (e) {
       setError(
         e instanceof Error
@@ -183,21 +195,39 @@ function Intake({ session, mode, preset }: Props) {
           />
           <div>
             <span>
-              {campaign ? "One product · One project" : "Style reference"}
+              {director
+                ? "AI Fashion Director"
+                : campaign
+                  ? "One product · One project"
+                  : "Style reference"}
             </span>
-            <h2>{mode === "campaign" ? "From photo to ad" : style.label}</h2>
+            <h2>
+              {director
+                ? "Direct your own shoot"
+                : mode === "campaign"
+                  ? "From photo to ad"
+                  : style.label}
+            </h2>
           </div>
         </div>
         <div className={s.form}>
-          <h2>{video ? "Choose a starting frame" : "Add your product"}</h2>
+          <h2>
+            {director
+              ? "Start with a garment"
+              : video
+                ? "Choose a starting frame"
+                : "Add your product"}
+          </h2>
           <p>
-            {mode === "campaign"
-              ? "Upload once. Approve a look, animate it in AI Video or give it a voice in UGC Ads. Open an existing project below to continue."
-              : mode === "ugc"
-                ? "Start with an adult creator wearing your product, or turn a garment photo into a creator portrait first. You’ll choose a script and review the price before rendering."
-                : video
-                  ? "Use a finished photograph or choose a saved project below."
-                  : "Start with a clear photo of one garment. A flat lay or hanger shot works well."}
+            {director
+              ? "Upload a dress or another garment. Choose who wears it, where the shoot takes place and how the camera moves. You’ll approve the opening frame before creating the video."
+              : mode === "campaign"
+                ? "Upload once. Approve a look, animate it in AI Video or give it a voice in UGC Ads. Open an existing project below to continue."
+                : mode === "ugc"
+                  ? "Start with an adult creator wearing your product, or turn a garment photo into a creator portrait first. You’ll choose a script and review the price before rendering."
+                  : video
+                    ? "Use a finished photograph or choose a saved project below."
+                    : "Start with a clear photo of one garment. A flat lay or hanger shot works well."}
           </p>
           {session.signedIn && session.canEdit && (
             <form id="studio-upload" onSubmit={start}>
@@ -299,7 +329,7 @@ function Intake({ session, mode, preset }: Props) {
               )}
             </form>
           )}
-          {!campaign && (
+          {!campaign && !director && (
             <StyleSelect
               mode={video ? "video" : "photo"}
               selected={style.id}
@@ -337,11 +367,13 @@ function Intake({ session, mode, preset }: Props) {
                   >
                     {busy
                       ? "Saving project…"
-                      : mode === "campaign"
-                        ? "Create campaign"
-                        : mode === "ugc"
-                          ? "Continue to UGC Ads"
-                          : "Continue to studio"}{" "}
+                      : director
+                        ? "Set up your scene"
+                        : mode === "campaign"
+                          ? "Create campaign"
+                          : mode === "ugc"
+                            ? "Continue to UGC Ads"
+                            : "Continue to studio"}{" "}
                     <ArrowRight size={16} />
                   </button>
                   <small>Review the settings and cost before generation.</small>
@@ -366,7 +398,7 @@ function Intake({ session, mode, preset }: Props) {
         </div>
       </div>
       {session.projects.length > 0 && (
-        <ProjectShelf session={session} mode={mode} preset={style.id} />
+        <ProjectShelf session={session} mode={mode} preset={selectedPreset} />
       )}
     </>
   );
@@ -374,6 +406,7 @@ function Intake({ session, mode, preset }: Props) {
 
 export function Create(props: Props) {
   const { session, mode, project } = props;
+  const director = mode === "video" && props.preset === "director";
   const { frame, chooseFrame } = useContext(FrameContext)!;
   const link = (target: CreationMode) =>
     studioHref(target, session.workspace, project?.id, "", frame);
@@ -407,7 +440,17 @@ export function Create(props: Props) {
             Photo
           </Link>
           <Link
-            href={link("video")}
+            href={
+              director || (!frame && mode !== "video")
+                ? studioHref(
+                    "video",
+                    session.workspace,
+                    project?.id,
+                    "director",
+                    frame,
+                  )
+                : link("video")
+            }
             aria-current={mode === "video" ? "page" : undefined}
           >
             <Clapperboard size={16} />
@@ -422,9 +465,44 @@ export function Create(props: Props) {
           </Link>
         </nav>
       </div>
+      {mode === "video" && (
+        <nav className={s.videoModes} aria-label="Video workflow">
+          <Link
+            href={studioHref(
+              "video",
+              session.workspace,
+              project?.id,
+              "director",
+              frame,
+            )}
+            aria-current={director ? "page" : undefined}
+          >
+            <Clapperboard size={16} />
+            AI Fashion Director
+          </Link>
+          <Link
+            href={link("video")}
+            aria-current={!director ? "page" : undefined}
+          >
+            <Film size={16} />
+            Animate a photo
+          </Link>
+        </nav>
+      )}
       {project ? (
         project.product?.asset_id ? (
-          mode === "campaign" || mode === "ugc" ? (
+          director ? (
+            <Director
+              key={project.id}
+              session={session}
+              project={project}
+              product={{
+                ...project.product,
+                asset_id: project.product.asset_id,
+              }}
+              chooseFrame={chooseFrame}
+            />
+          ) : mode === "campaign" || mode === "ugc" ? (
             <Campaign
               session={session}
               mode={mode}

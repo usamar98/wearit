@@ -4,7 +4,7 @@ import { PlatformError, type adminDb } from "@/lib/platform/server";
 import { inspectStudioVideo, usableClipLength } from "./video-media";
 
 type Db = ReturnType<typeof adminDb>;
-type UploadKind = "product" | "logo" | "model" | "video";
+type UploadKind = "product" | "logo" | "model" | "video" | "location";
 
 async function prepareMedia(input: Buffer, video: boolean) {
   if (video) {
@@ -39,8 +39,8 @@ export async function storeBrandUpload(db: Db, workspace: string, userId: string
     contentType: media.mime, upsert: false,
   });
   if (stored.error) throw stored.error;
-  const metadata = media.metadata;
-  const asset = { id, name, kind, approved: true, mime: media.mime, metadata };
+  const metadata = kind === "location" ? { purpose: "location-reference" } : media.metadata;
+  const asset = { id, name, kind: kind === "location" ? "image" as const : kind, approved: true, mime: media.mime, metadata };
   const saved = await db.from("brand_assets").insert({
     ...asset, workspace_id: workspace, storage_path: path,
     metadata: { ...metadata, permission_by: userId, permission_at: new Date().toISOString() },

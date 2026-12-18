@@ -320,7 +320,7 @@ function CampaignSteps({
       mode: "video",
       icon: Clapperboard,
       title: "AI Video",
-      detail: "Animate your favorite photo.",
+      detail: "Choose the model, location and motion.",
     },
     {
       mode: "ugc",
@@ -354,7 +354,11 @@ function CampaignSteps({
                 mode,
                 workspace,
                 project.id,
-                mode === "photo" ? "creator" : "",
+                mode === "photo"
+                  ? "creator"
+                  : mode === "video"
+                    ? "director"
+                    : "",
                 frame,
               )}
             >
@@ -362,7 +366,10 @@ function CampaignSteps({
                 <Icon size={20} />
               </span>
               <div>
-                <b>{title}</b>
+                <b>
+                  {title}
+                  {mode === "video" && " · AI Fashion Director"}
+                </b>
                 <small>
                   {awaiting
                     ? "Review your saved takes"

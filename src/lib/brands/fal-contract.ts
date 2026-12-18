@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { directorBriefSchema, directorVideoModel, type DirectorBrief } from "./fashion-director";
 import { motionNames } from "./motion-presets";
 import { fashionFilmDirections, fashionFilmInputError, fashionFilmScriptMaxLength, type FashionFilmDirection } from "./fashion-film";
 import { miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxPromptMaxLength } from "./minimax-ad";
@@ -113,6 +114,7 @@ export const generationRequest = z
     requestKey: z.uuid(),
     productId: z.uuid().optional(),
     campaignId: z.uuid().optional(),
+    director: directorBriefSchema.optional(),
     batch: batchSchema.optional(),
     model: z.enum(modelKeys),
     modelAssetId: z.uuid().optional(),
@@ -153,6 +155,14 @@ export const generationRequest = z
   .superRefine((input, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
+    if (input.director) {
+      const preview = input.model === "standard";
+      if (!input.campaignId || input.batch || input.modelAssetId || input.endAssetId ||
+          input.photoPrompt || input.ratio !== input.director.ratio ||
+          (preview ? !!input.sourceAssetId : !input.sourceAssetId || input.model !== directorVideoModel(input.director)) ||
+          (input.model === "video-minimax" && input.durationSeconds !== input.director.seconds))
+        issue("director", "Choose a campaign, matching preview and supported video length.");
+    }
     if (input.photoPrompt && !supportsPhotoReference(input.model))
       issue("photoPrompt", "Photo direction requires an image edit.");
     if (input.model === "video-minimax") {
@@ -225,6 +235,7 @@ export function findStudioQuote(quotes: readonly StudioQuote[], key: ModelKey, d
     (key !== "video-minimax" || quote.durationSeconds === durationSeconds));
 }
 export type PublicJob = {
+  director?: DirectorBrief;
   modelKey?: ModelKey;
   onModelLook?: boolean;
   durationSeconds?: number;

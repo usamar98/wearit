@@ -55,14 +55,14 @@ function Film({ workspace }: { workspace: string }) {
       />
       <Link
         className={s.story}
-        href={studioHref("video", workspace)}
+        href={studioHref("video", workspace, "", "director")}
         prefetch={false}
       >
         <span className={s.heroIcon}>
           <Clapperboard size={21} />
         </span>
         <h2>AI Video</h2>
-        <p>Give a still photo movement.</p>
+        <p>Direct a fashion shoot or animate a photo.</p>
         <span className={s.heroLink}>
           Create video <ArrowUpRight size={16} />
         </span>

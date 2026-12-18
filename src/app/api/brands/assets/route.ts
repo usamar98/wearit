@@ -26,7 +26,7 @@ export async function POST(req: Request) {
         400,
         "Confirm permission to use this file commercially.",
       );
-    const kind = z.enum(["product", "model"]).parse(form.get("kind"));
+    const kind = z.enum(["product", "model", "location"]).parse(form.get("kind"));
     const name = z.string().trim().min(1).max(160).parse(form.get("name"));
     const file = form.get("file");
     if (!(file instanceof File) || !file.size || file.size > 3 * 1024 * 1024)

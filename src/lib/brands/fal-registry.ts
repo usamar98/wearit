@@ -15,6 +15,8 @@ import { miniMaxEndpoint, miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxShotInput
 import type { Brief, Product } from "./content";
 import { deskFormatLabels } from "./campaign-desk-options";
 import type { BrandPlan } from "./plans";
+import { castMember, previewPrompt, uploadedLocation } from "./fashion-director";
+import { canonicalOrigin } from "../seo/environment";
 
 type Definition = {
   endpoint: string;
@@ -348,6 +350,18 @@ export function providerInput(
   if (input.model === "concept")
     throw new Error("Concept generation is unavailable.");
   if (!product || !imageUrl) throw new Error("A product photo is required.");
+  if (input.director && input.model === "standard") {
+    const preset = castMember(input.director.model);
+    const portrait = preset ? new URL(preset.image, canonicalOrigin).href : modelUrl;
+    const location = uploadedLocation(input.director);
+    if (!portrait || (location && !references?.locationUrl))
+      throw new Error("Select a model and location for the preview.");
+    return {
+      prompt: previewPrompt(input.director, product.name),
+      image_urls: [imageUrl, portrait, ...(location ? [references!.locationUrl] : [])],
+      aspect_ratio: input.director.ratio, output_format: "jpeg", num_images: 1, limit_generations: true,
+    };
+  }
   if (input.model === "video-minimax") {
     if (!input.adPrompt || !input.durationSeconds) throw new Error("Supply an ad brief and its duration.");
     const { shotSeconds } = planMiniMaxAd(input.durationSeconds);

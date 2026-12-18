@@ -31,6 +31,7 @@ import {
   type PublicJob,
 } from "./fal-contract";
 import { isUgcModel } from "./fashion-studio";
+import { castMember, directorBriefSchema, directorVideoFields, matchesDirectorPreview, uploadedLocation } from "./fashion-director";
 import {
   models,
   memberStudioPricing,
@@ -90,7 +91,9 @@ function talkingScript(model: ModelKey, payload: BrandJob["payload"]) {
 
 export function presentJob(job: BrandJob): PublicJob {
   const model = jobModel(job);
+  const director = job.payload.director ? directorBriefSchema.safeParse(job.payload.director).data : undefined;
   return {
+    ...(director ? { director } : {}),
     id: job.id,
     productId: typeof job.payload.productId === "string" ? job.payload.productId : undefined,
     campaignId: typeof job.payload.campaignId === "string" ? job.payload.campaignId : undefined,
@@ -156,7 +159,7 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
 async function reference(
   context: Context,
   assetId: string | undefined | null,
-  kind: "product" | "model" | "still" | "clip" | "motion",
+  kind: "product" | "model" | "location" | "still" | "clip" | "motion",
 ) {
   const isClip = kind === "clip" || kind === "motion";
   if (!assetId) throw new PlatformError(400, isClip ? "Choose a source video." : "Add a source photograph first.");
@@ -176,8 +179,9 @@ async function reference(
     throw new PlatformError(400, "Choose a matching asset from this workspace.");
   const valid =
     isClip ? data.approved && data.kind === "video"
+    : kind === "location" ? data.approved && data.kind === "image" && data.metadata?.purpose === "location-reference"
     : kind === "still"
-      ? data.approved && ["product", "image", "design"].includes(data.kind)
+      ? data.approved && data.metadata?.purpose !== "location-reference" && ["product", "image", "design"].includes(data.kind)
       : kind === "model"
         ? data.kind === "model" ||
           (data.kind === "image" &&
@@ -260,6 +264,18 @@ export async function submitGeneration(
 ) {
   if (!["owner", "editor"].includes(context.role))
     throw new PlatformError(403, "Editing access is required.");
+  const director = input.director;
+  const preview = director && input.model === "standard" ? director : undefined;
+  const locationId = preview && uploadedLocation(preview);
+  if (preview) {
+    const preset = castMember(preview.model);
+    input = { ...input, style:"On-model", composition:"Full-length portrait", ratio:preview.ratio,
+      talent:preset ? "Synthetic adult model" : "My reference model",
+      modelAssetId:preset ? undefined : preview.model };
+  } else if (director) {
+    // Both the video direction and billable duration come from the reviewed brief.
+    input = { ...input, ...directorVideoFields(director) };
+  }
   await limitBrandWrite(context.db, context.workspace.id, context.user.id);
   const quote = findStudioQuote(studioQuotes(process.env), input.model, input.durationSeconds);
   if (!quote) throw new PlatformError(400, "Choose an available model and duration.");
@@ -343,13 +359,17 @@ export async function submitGeneration(
   }
   const useSelection = video || Boolean(input.sourceAssetId) || input.model === "reframe" || isImageUtility(input.model);
   const sourceKind = input.model === "video-upscale" ? "clip" : useSelection ? "still" : "product";
-  const [source, model, garments, motion, endFrame] = await Promise.all([
+  const [source, model, garments, motion, endFrame, location] = await Promise.all([
     garment ? reference(context, useSelection ? input.sourceAssetId : garment.asset_id, sourceKind) : null,
     input.modelAssetId ? reference(context, input.modelAssetId, "model") : null,
     input.model === "outfit" ? outfitReferences(context, input.outfitProductIds ?? []) : [],
     input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
     input.endAssetId ? reference(context, input.endAssetId, "still") : null,
+    locationId ? reference(context, locationId, "location") : null,
   ]);
+  if (director && video && (source?.kind !== "image" || source.metadata?.campaignId !== input.campaignId ||
+      !matchesDirectorPreview(source.metadata?.director, director)))
+    throw new PlatformError(400, "Choose the approved preview for this exact scene and campaign.");
   if ((isFashionFilmModel(input.model) || input.model === "talking-ad") && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
     throw new PlatformError(400, "Choose an approved photograph of the garment on its model.");
   if (isUgcModel(input.model) && source?.kind === "image" && (
@@ -381,16 +401,18 @@ export async function submitGeneration(
     }
   }
   const parsedDesk = campaignDeskSchema.safeParse(campaign?.data?.brief?.desk);
-  const desk = parsedDesk.success ? parsedDesk.data : undefined;
+  const desk = !director && parsedDesk.success ? parsedDesk.data : undefined;
   const videoDesk = input.model === "video-minimax" && desk && isDeskVideo(desk.format) ? desk : undefined;
-  const videoSettings = videoDesk ? { videoDirection: deskVideoDirection(videoDesk), videoRatio: videoDesk.ratio } : {};
+  const videoSettings = videoDesk
+    ? { videoDirection: deskVideoDirection(videoDesk), videoRatio: videoDesk.ratio }
+    : director && video ? { videoRatio: director.ratio } : {};
   const providerBody = providerInput(
     { ...input, ...videoSettings },
     garment,
     videoDesk && source ? await framedSource(context.db, source.path, videoDesk.ratio) : source?.url,
     model?.url,
-    campaign?.data ? { ...campaign.data.brief, desk } : undefined,
-    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url },
+    !director && campaign?.data ? { ...campaign.data.brief, desk } : undefined,
+    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url, locationUrl: location?.url },
   );
   const reservationKey = input.batch
     ? "batch/" + input.batch.id + "/" + input.productId
@@ -555,7 +577,8 @@ export async function refreshGeneration(job: BrandJob) {
             const asset = await db.from("brand_assets").select("storage_path").eq("workspace_id", job.workspace_id)
               .eq("id", job.payload.sourceId).eq("approved", true).maybeSingle();
             if (asset.error || !asset.data?.storage_path?.startsWith(job.workspace_id + "/")) throw databaseError();
-            if (videoRatio) return framedSource(db, asset.data.storage_path, videoRatio);
+            // A Director preview was already composed and approved at the target ratio.
+            if (videoRatio && !job.payload.director) return framedSource(db, asset.data.storage_path, videoRatio);
             const signed = await db.storage.from(BUCKET).createSignedUrl(asset.data.storage_path, 3600);
             if (signed.error || !signed.data?.signedUrl) throw databaseError();
             return signed.data.signedUrl;
@@ -626,6 +649,7 @@ export async function refreshGeneration(job: BrandJob) {
         jobId: job.id,
         productId: job.payload.productId,
         campaignId: job.payload.campaignId ?? null,
+        ...(job.payload.director ? { director: job.payload.director } : {}),
         ...(typeof job.payload.campaignFormat === "string" && { campaignFormat: job.payload.campaignFormat }),
         sourceId: job.payload.sourceId,
         model: key,

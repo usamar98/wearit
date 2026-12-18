@@ -112,7 +112,15 @@ export function StudioShell({
                   prefetch={false}
                   href={
                     i
-                      ? studioHref(key, workspace, projectId, "", frame)
+                      ? studioHref(
+                          key,
+                          workspace,
+                          projectId,
+                          key === "video" && (!frame || preset === "director")
+                            ? "director"
+                            : "",
+                          frame,
+                        )
                       : studioHref(key, workspace)
                   }
                   aria-current={view === key ? "page" : undefined}
@@ -271,6 +279,11 @@ export function StudioShell({
           <li>
             <b>Direct the movement.</b> Pick a motion and review the cost before
             generating. Each generation is priced separately.
+          </li>
+          <li>
+            <b>Direct a fashion film.</b> Open AI Fashion Director in AI Video
+            to select a model and location. Approve the still preview before
+            starting the film.
           </li>
           <li>
             <b>Give it a voice.</b> Open UGC Ads with the same approved

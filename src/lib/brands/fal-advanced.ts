@@ -1,6 +1,7 @@
 import type { AdvancedModelKey, GenerationInput } from "./fal-contract";
 
 export type AdvancedReferences = {
+  locationUrl?: string;
   garmentUrls?: string[];
   motionUrl?: string;
   endFrameUrl?: string;

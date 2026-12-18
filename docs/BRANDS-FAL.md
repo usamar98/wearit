@@ -8,6 +8,17 @@ Studio uses the existing Supabase brand schema, private `brand-media` bucket, re
 
 Check `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` and `BRAND_PROVIDER_PAUSED`. Keep generation paused until pricing and the available balance are verified. Review the actual model rates and set `FAL_PRICING_VERIFIED_AT` to the review date. Keep `FAL_VERIFIED_BALANCE_USD` and `FAL_BALANCE_VERIFIED_AT` current. Check the application budget, minimum reserve, daily generation limits and credit value in `.env.example`. Disabled or unaffordable models stay blocked.
 
+### AI Fashion Director
+
+Open **AI Video → AI Fashion Director** or the AI Video card in **Create campaign**. Start with a product photo or authorized merchant link. Choose a studio model or upload a permitted adult reference. Location presets use written scene directions. A location photo supplies a separate background reference. The editor also accepts a written location, shot style, custom movement and vertical or wide framing.
+
+1. Confirm the still price to generate an opening frame. This uses the standard image edit with the garment first, the model second and any private location photo third. Uploading a product or opening the editor never submits a render.
+2. Compare the still with the garment and approve it to save the campaign photo. Editing the brief requires a new preview. Approving a preview does not start a video.
+3. Confirm the video price to animate that exact approved frame. Director uses the existing five-second Kling path or the MiniMax path for 10–30 seconds in five-second steps. The server checks workspace, product, campaign, approval and saved scene before reserving the video job.
+4. Reopen the campaign to review saved takes, reuse the portrait in UGC Ads or download approved files in the campaign ZIP. **Animate a photo** remains available for an existing image.
+
+The brief lives in the existing job payload and generated asset metadata. Private location uploads use image assets with `metadata.purpose` set to `location-reference`. They cannot serve as approved campaign photos. The existing permissions, balance checks and cost limits apply. No new API credentials or SQL changes are required.
+
 ### Creator ads
 
 Use **Create campaign** to upload a garment or import an authorized product page. In **AI Photography**, choose the creator preset and approve the on-model portrait. Select **Make UGC ad** to reuse it. A merchant who already has a licensed, on-model photograph can choose it directly. **AI Video** uses the same approved frame for motion clips.
