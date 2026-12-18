@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -46,6 +47,7 @@ export function ReferenceCard({
   open?: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useLocale();
   const content = (
     <>
       <span className={d.thumb}>
@@ -76,7 +78,10 @@ export function ReferenceCard({
     <button
       className={d.card}
       type="button"
-      aria-label={"Choose " + label.toLowerCase() + ", " + name}
+      aria-label={t("Choose {label}, {name}", {
+        label: label.toLowerCase(),
+        name,
+      })}
       disabled={disabled}
       onClick={open}
     >
@@ -104,6 +109,7 @@ export function DirectorPicker({
   onPick: (choice: Choice) => void;
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const [custom, describe] = useState(place || "");
   const [error, warn] = useState("");
@@ -149,18 +155,22 @@ export function DirectorPicker({
         <header>
           <div>
             <h2 id="director-picker-title">
-              {model ? "Choose a model" : "Choose a location"}
+              {model ? t("Choose a model") : t("Choose a location")}
             </h2>
             <p>
               {model
-                ? "Use a studio portrait or upload a clear photo of an adult with their permission."
-                : "Choose a setting for inspiration, describe a place or upload your own background photo."}
+                ? t(
+                    "Use a studio portrait or upload a clear photo of an adult with their permission.",
+                  )
+                : t(
+                    "Choose a setting for inspiration, describe a place or upload your own background photo.",
+                  )}
             </p>
           </div>
           <button
             className={s.icon}
             type="button"
-            aria-label="Close chooser"
+            aria-label={t("Close chooser")}
             onClick={onClose}
           >
             <X size={20} />
@@ -188,7 +198,7 @@ export function DirectorPicker({
                     </i>
                   )}
                 </span>
-                <b>{option.name}</b>
+                <b>{t(option.name)}</b>
               </button>
             ))}
             {saved.map((savedId, index) => (
@@ -212,17 +222,19 @@ export function DirectorPicker({
                   )}
                 </span>
                 <b>
-                  Saved {kind} {index + 1}
+                  {t("Saved")} {model ? t("Model") : t("Location")} {index + 1}
                 </b>
               </button>
             ))}
           </div>
           <label className={d.upload}>
             <Upload size={17} />
-            Upload {model ? "a model" : "a location"} photo
-            <span>JPG, PNG, WebP · 3 MB</span>
+            {model ? t("Upload model photo") : t("Upload location photo")}
+            <span>{t("JPG, PNG, WebP · 3 MB")}</span>
             <input
-              aria-label={"Upload " + kind + " photo"}
+              aria-label={
+                model ? t("Upload model photo") : t("Upload location photo")
+              }
               type="file"
               accept={accept}
               onChange={(event) => {
@@ -248,8 +260,8 @@ export function DirectorPicker({
             >
               <input
                 type="text"
-                placeholder="A quiet beach at sunset…"
-                aria-label="Describe a location"
+                placeholder={t("A quiet beach at sunset…")}
+                aria-label={t("Describe a location")}
                 value={custom}
                 maxLength={140}
                 onChange={(event) => describe(event.target.value)}
@@ -259,7 +271,7 @@ export function DirectorPicker({
                 className={s.dark}
                 disabled={!custom.trim()}
               >
-                Use location
+                {t("Use location")}
               </button>
             </form>
           )}

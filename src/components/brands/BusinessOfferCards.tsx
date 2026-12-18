@@ -1,100 +1,149 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { BusinessOfferId } from "@/lib/brands/plans";
+import { useState } from "react";
+import { Check } from "lucide-react";
+import type { BrandPlan, BusinessOfferId } from "@/lib/brands/plans";
+import {
+  studioPlans,
+  studioOffer,
+  type StudioOffer,
+} from "@/lib/brands/studio-plans";
+import { useLocale } from "@/components/Locale";
+import s from "./studio-pricing.module.css";
 
 export type OfferSummary = {
-  id: BusinessOfferId;
-  price: string;
+  id: StudioOffer;
   ready: boolean;
   requestKey?: string;
 };
 
 type Props = {
-  lifetime: OfferSummary;
-  monthly: OfferSummary;
-  yearly: OfferSummary;
-  initialSecondsLeft: number;
-  cutover: number;
-  lastLifetimeDay: string;
-  firstSubscriptionDay: string;
+  offers: OfferSummary[];
+  selected?: StudioOffer;
   workspaceId?: string;
+  activeTier?: BrandPlan | null;
   activeOffer?: BusinessOfferId | null;
   testCheckout: boolean;
 };
 
 export function BusinessOfferCards({
-  lifetime, monthly, yearly, initialSecondsLeft, cutover, lastLifetimeDay,
-  firstSubscriptionDay, workspaceId, activeOffer, testCheckout,
+  offers,
+  selected,
+  workspaceId,
+  activeTier,
+  activeOffer,
+  testCheckout,
 }: Props) {
-  const [lifetimeOpen, setLifetimeOpen] = useState(initialSecondsLeft > 0);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    const sync = () => {
-      clearTimeout(timer);
-      const remaining = cutover - Date.now();
-      setLifetimeOpen(remaining > 0);
-      if (remaining > 0 && !document.hidden)
-        timer = setTimeout(sync, Math.min(remaining, 2_147_483_647));
-    };
-    timer = setTimeout(sync, 0);
-    window.addEventListener("pageshow", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pageshow", sync);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, [cutover]);
-
-  function action(offer: OfferSummary, open: boolean, label: string) {
-    if (!open || !offer.ready || activeOffer) {
-      let disabledLabel = label;
-      if (activeOffer === offer.id) disabledLabel = "Your current plan";
-      else if (open && !activeOffer && !offer.ready) disabledLabel = "Checkout unavailable";
-      return <button type="button" className="button secondary" disabled>{disabledLabel}</button>;
+  const { locale, t } = useLocale();
+  const [annual, setAnnual] = useState(
+    selected ? selected.endsWith("_yearly") : activeOffer === "yearly",
+  );
+  const currency = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+  function action(offer: OfferSummary) {
+    const plan = studioOffer(offer.id);
+    const label = t("Choose {plan}", { plan: plan.name });
+    if (activeOffer || !offer.ready) {
+      return (
+        <button type="button" disabled>
+          {activeOffer
+            ? activeTier === plan.tier && activeOffer === plan.period
+              ? t("Your current plan")
+              : t("Membership active")
+            : t("Checkout unavailable")}
+        </button>
+      );
     }
     if (!workspaceId) {
-      return <Link className="button secondary" prefetch={false} href={`/brands/billing?plan=${offer.id}#offer-${offer.id}`}>{label}</Link>;
+      return (
+        <Link
+          prefetch={false}
+          href={`/brands/billing?plan=${offer.id}#offer-${offer.id}`}
+        >
+          {label}
+        </Link>
+      );
     }
     return (
       <form method="post" action="/api/brands/billing/checkout">
         <input type="hidden" name="workspaceId" value={workspaceId} />
         <input type="hidden" name="plan" value={offer.id} />
         <input type="hidden" name="key" value={offer.requestKey} />
-        <button className="button secondary" type="submit">
-          {testCheckout ? label + " (test checkout)" : label}
+        <button type="submit">
+          {label}
+          {testCheckout && " " + t("(test checkout)")}
         </button>
       </form>
     );
   }
   return (
-    <section className="member-grid" aria-label="Business plans">
-      <article id="offer-lifetime" className="member-stat" aria-label="Lifetime access">
-        <h2>Lifetime access</h2>
-        <p><strong>{lifetime.price}</strong>One payment</p>
-        <p role="status">{lifetimeOpen
-          ? `Start checkout by the end of ${lastLifetimeDay}.`
-          : `The lifetime offer closed on ${lastLifetimeDay}.`}</p>
-        <div className="member-links">{action(lifetime, lifetimeOpen, "Choose lifetime access")}</div>
-      </article>
-      <article className="member-stat" aria-label="Business subscription">
-        <h2>Business subscription</h2>
-        <p><strong>{monthly.price}</strong>per month or {yearly.price} per year</p>
-        <p role="status">{lifetimeOpen
-          ? `Subscriptions open on ${firstSubscriptionDay}.`
-          : "Subscriptions are open. Choose how often you pay."}</p>
-        <p>Renews automatically until canceled.</p>
-        <div className="member-links">
-          <div id="offer-monthly">
-            {action(monthly, !lifetimeOpen, "Choose monthly")}
-          </div>
-          <div id="offer-yearly">
-            {action(yearly, !lifetimeOpen, "Choose yearly")}
-          </div>
+    <section className={s.plans} aria-label={t("Business plans")}>
+      <header>
+        <h2>{t("Studio plans")}</h2>
+        <div role="group" aria-label={t("Billing frequency")}>
+          <button
+            type="button"
+            aria-pressed={!annual}
+            onClick={() => setAnnual(false)}
+          >
+            {t("Monthly")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={annual}
+            onClick={() => setAnnual(true)}
+          >
+            {t("Yearly")} · {t("2 months free")}
+          </button>
         </div>
-      </article>
+      </header>
+      <div className={s.cards}>
+        {studioPlans.map((tier) => {
+          const id = `${tier.id}_${annual ? "yearly" : "monthly"}` as const;
+          const offer = offers.find((o) => o.id === id)!;
+          const price = studioOffer(id).cents / 100;
+          return (
+            <article
+              key={id}
+              id={"offer-" + id}
+              aria-label={tier.name}
+              data-featured={tier.id === "pro"}
+              data-selected={selected === id}
+            >
+              <h3>{tier.name}</h3>
+              <div className={s.price} aria-live="polite">
+                <strong>{currency.format(price)}</strong>
+                {annual ? t("per year") : t("per month")}
+              </div>
+              {annual && (
+                <span>
+                  {t("Save {amount} a year", {
+                    amount: currency.format(tier.monthly * 2),
+                  })}
+                </span>
+              )}
+              <ul>
+                {tier.features.map((feature) => (
+                  <li key={feature}>
+                    <Check size={15} aria-hidden />
+                    {t(feature)}
+                  </li>
+                ))}
+              </ul>
+              {action(offer)}
+            </article>
+          );
+        })}
+      </div>
+      <p>
+        {t(
+          "Prices in USD. Plans renew automatically until canceled. Usage allowances reset monthly.",
+        )}
+      </p>
     </section>
   );
 }

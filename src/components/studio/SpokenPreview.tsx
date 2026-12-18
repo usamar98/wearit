@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Captions, Check, Download } from "lucide-react";
@@ -28,6 +29,7 @@ export function SpokenPreview({
   workspace,
   canEdit,
 }: Props) {
+  const { t } = useLocale();
   const url = assetUrl(workspace, job.assetId!);
   const player = useRef<HTMLVideoElement>(null);
   const [file, setFile] = useState<Blob>();
@@ -142,10 +144,10 @@ export function SpokenPreview({
             playsInline
             controls
             src={local || url}
-            aria-label="Spoken ad preview"
+            aria-label={t("Spoken ad preview")}
           />
         ) : (
-          <span role="status">Preparing your ad…</span>
+          <span role="status">{t("Preparing your ad…")}</span>
         )}
         <button
           type="button"
@@ -154,16 +156,18 @@ export function SpokenPreview({
           onClick={() => toggle(!show)}
         >
           <Captions size={16} />
-          Subtitles {show ? "on" : "off"}
+          {t("Subtitles")} {show ? t("on") : t("off")}
         </button>
       </div>
       <div className={s.review}>
         {!job.approved ? (
           job.review?.status === "open" ? (
-            <p>Resolve the garment review before approving this ad.</p>
+            <p>{t("Resolve the garment review before approving this ad.")}</p>
           ) : (
             <>
-              <p>Check the garment, speech and subtitles before approval.</p>
+              <p>
+                {t("Check the garment, speech and subtitles before approval.")}
+              </p>
               {canEdit && (
                 <button
                   type="button"
@@ -172,7 +176,7 @@ export function SpokenPreview({
                   onClick={() => void studio.review(job, { action: "approve" })}
                 >
                   <Check size={16} />
-                  Approve ad
+                  {t("Approve ad")}
                 </button>
               )}
             </>
@@ -187,7 +191,7 @@ export function SpokenPreview({
             >
               <Download size={15} />
               {progress === null
-                ? "Download captioned MP4"
+                ? t("Download captioned MP4")
                 : "Rendering " + progress + "%"}
             </button>
             <button
@@ -203,10 +207,10 @@ export function SpokenPreview({
                 )
               }
             >
-              Download SRT
+              {t("Download SRT")}
             </button>
             <a className={s.outline} href={url + "&download=1"} download>
-              Original MP4
+              {t("Original MP4")}
             </a>
           </>
         )}
@@ -215,17 +219,21 @@ export function SpokenPreview({
       <details className={s.subtitleEdit}>
         <summary>
           <Captions size={17} />
-          {canEdit ? "Edit subtitles" : "Read subtitles"}
+          {canEdit ? t("Edit subtitles") : t("Read subtitles")}
         </summary>
         <p>
           {analyzing
-            ? "Timing the subtitles…"
+            ? t("Timing the subtitles…")
             : cues === job.subtitleCues
-              ? "Scribe v2 timed these subtitles to the voice. Review the words before approval."
-              : "Timing is estimated from the script and available audio pauses. Check it against the voice. Edits change the subtitles only."}
+              ? t(
+                  "Scribe v2 timed these subtitles to the voice. Review the words before approval.",
+                )
+              : t(
+                  "Timing is estimated from the script and available audio pauses. Check it against the voice. Edits change the subtitles only.",
+                )}
         </p>
         <label className={s.field}>
-          Subtitle text
+          {t("Subtitle text")}
           <textarea
             disabled={!canEdit || locked}
             maxLength={320}
@@ -244,7 +252,7 @@ export function SpokenPreview({
               disabled={!changed || !valid || locked}
               onClick={save}
             >
-              Save subtitles
+              {t("Save subtitles")}
             </button>
             <button
               className={s.outline}
@@ -252,18 +260,21 @@ export function SpokenPreview({
               disabled={locked || !changed}
               onClick={() => edit(job.subtitleText || job.script || "")}
             >
-              Discard changes
+              {t("Discard changes")}
             </button>
           </div>
         )}
         {changed && (
-          <p>Save or discard your edits before approving or downloading.</p>
+          <p>
+            {t("Save or discard your edits before approving or downloading.")}
+          </p>
         )}
       </details>
       {failed && (
         <p role="status">
-          Video processing is unavailable here. Use the original MP4 and the
-          script-timed SRT after approval.
+          {t(
+            "Video processing is unavailable here. Use the original MP4 and the script-timed SRT after approval.",
+          )}
         </p>
       )}
     </>

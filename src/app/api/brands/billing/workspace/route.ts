@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { brandBillingLive } from "@/lib/brands/billing-mode";
-import { isBusinessOfferId } from "@/lib/brands/plans";
+import { isStudioOffer } from "@/lib/brands/studio-plans";
 import { adminDb, appUrl, formError, PlatformError, requireUser, verifyOrigin } from "@/lib/platform/server";
 
 export async function POST(request: Request) {
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     }
     const target = appUrl("/brands/billing");
     target.searchParams.set("workspace", workspace);
-    if (isBusinessOfferId(plan)) {
+    if (isStudioOffer(plan)) {
       target.searchParams.set("plan", plan);
       target.hash = "offer-" + plan;
     }

@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { businessCutoverMs, businessOffer, businessOfferIds, businessOfferOpen, businessOfferSecondsLeft } from "../src/lib/brands/plans.ts";
+import { studioOfferIds, isStudioOffer, studioMembershipTier } from "../src/lib/brands/studio-plans.ts";
 import { provisionBusinessPrices } from "../scripts/provision-brand-prices.mjs";
+
+test("original Business subscriptions never identify the new Pro card as the current plan", () => {
+  assert.equal(studioMembershipTier({plan: "pro", workspace_limit: 1}), null);
+  assert.equal(studioMembershipTier(), null);
+  for (const id of studioOfferIds) {
+    const offer = businessOffer(id);
+    assert.equal(studioMembershipTier({plan: offer.tier, workspace_limit: offer.workspaceLimit}), offer.tier);
+  }
+});
 
 test("business checkout switches at midnight December 17 in Pakistan", () => {
   assert.equal(new Date(businessCutoverMs).toISOString(), "2026-12-16T19:00:00.000Z");
@@ -16,7 +26,7 @@ test("business checkout switches at midnight December 17 in Pakistan", () => {
   }), [[9900, null], [9900, "month"], [99000, "year"]]);
 });
 
-test("provisioning reuses the same three Stripe prices on a second run", async (t) => {
+test("provisioning reuses the same six Stripe prices on a second run", async (t) => {
   const products = new Map(), prices = new Map();
   const stripe = {
     products: {
@@ -38,7 +48,7 @@ test("provisioning reuses the same three Stripe prices on a second run", async (
       },
     },
   };
-  const keys = businessOfferIds.map((id) => `STRIPE_BRAND_${id.toUpperCase()}_PRICE_ID`);
+  const keys = studioOfferIds.map((id) => `STRIPE_BRAND_${id.toUpperCase()}_PRICE_ID`);
   const previous = keys.map((key) => process.env[key]);
   keys.forEach((key) => delete process.env[key]);
   t.after(() => keys.forEach((key, i) => {
@@ -48,8 +58,12 @@ test("provisioning reuses the same three Stripe prices on a second run", async (
   const first = await provisionBusinessPrices(stripe, false);
   assert.deepEqual(first, Object.fromEntries(keys.map((key, i) => [key, `price_${i + 1}`])));
   assert.deepEqual(await provisionBusinessPrices(stripe, false), first);
-  assert.equal(products.size, 2);
-  assert.equal(prices.size, 3);
+  assert.equal(products.size, 3);
+  assert.equal(prices.size, 6);
+  assert.deepEqual(Array.from(prices.values(), p=>[p.unit_amount,p.recurring.interval]), [
+    [1900,"month"],[19000,"year"],[4900,"month"],[49000,"year"],[9900,"month"],[99000,"year"]
+  ]);
+  for (const retired of businessOfferIds) assert.equal(isStudioOffer(retired),false);
   prices.values().next().value.unit_amount = 1;
   await assert.rejects(provisionBusinessPrices(stripe, false), /does not match/);
 });

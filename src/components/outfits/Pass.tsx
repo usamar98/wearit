@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { type Draft, usd, total, draftSchema } from "@/lib/outfits/model";
@@ -19,6 +20,7 @@ export function Pass({
   id: string;
   testing?: boolean;
 }) {
+  const { t: tr } = useLocale();
   const endpoint =
     "pass?id=" + encodeURIComponent(id) + (testing ? "&testing=1" : "");
   const status = testing ? "testing" : "paid";
@@ -139,35 +141,43 @@ export function Pass({
   if (!look || !order)
     return (
       <section className="wb-wrap wb-page">
-        <h1>Look Pass</h1>
+        <h1>{tr("Look Pass")}</h1>
         <p role="status">{message}</p>
         {testing && (
           <Link className="wb-small-link" href="/account">
-            Manage testing
+            {tr("Manage testing")}
           </Link>
         )}
         <Link className="wb-small-link" href="/saved">
-          Saved looks
+          {tr("Saved looks")}
         </Link>
-        <Link href="/contact">Contact support</Link>
+        <Link href="/contact">{tr("Contact support")}</Link>
       </section>
     );
   return (
     <div className="wb-wrap wb-page">
       {testing && (
         <p className="wb-test-note">
-          Admin testing · $0 Look Pass ·{" "}
-          {order.sample ? "Sample outfits and prices" : "Merchant outfits"}
-          <a href="/account" className="wb-small-link">
-            Usage & settings →
-          </a>
+          {tr("Admin testing · $0 Look Pass ·")}{" "}
+          {order.sample
+            ? tr("Sample outfits and prices")
+            : tr("Merchant outfits")}
+          <Link href="/account" prefetch={false} className="wb-small-link">
+            {tr("Usage & settings →")}
+          </Link>
         </p>
       )}
-      <p className="wb-label">Your Look Pass · {look.title}</p>
+      <p className="wb-label">
+        {tr("Your Look Pass ·")} {tr(look.title)}
+      </p>
       <h1>
-        Compare <i>your looks.</i>
+        {tr("Compare")} <i>{tr("your looks.")}</i>
       </h1>
-      <div className="wb-pass-picker" role="group" aria-label="Compare outfits">
+      <div
+        className="wb-pass-picker"
+        role="group"
+        aria-label={tr("Compare outfits")}
+      >
         {order.looks.map((d, index) => (
           <button
             key={index}
@@ -193,7 +203,7 @@ export function Pass({
                 <Tile item={p.item} />
                 <div>
                   {p.owned || order.sample ? (
-                    p.item.name
+                    tr(p.item.name)
                   ) : (
                     <a
                       className="wb-link"
@@ -207,7 +217,7 @@ export function Pass({
                   )}
                   <small>
                     {p.owned
-                      ? "Owned"
+                      ? tr("Owned")
                       : order.sample
                         ? "Sample · " + usd(p.item.cents)
                         : p.item.merchant +
@@ -220,10 +230,10 @@ export function Pass({
               </div>
             ))}
             <strong>
-              {usd(total(d).items + total(d).shipping)} with delivery
+              {usd(total(d).items + total(d).shipping)} {tr("with delivery")}
             </strong>
             <button className="wb-link" onClick={() => exportList(d)}>
-              Download list
+              {tr("Download list")}
             </button>
             <button
               className="wb-btn"
@@ -231,41 +241,48 @@ export function Pass({
               aria-pressed={active === index}
               onClick={() => selectLook(index, d)}
             >
-              {active === index ? "Selected" : "Select for try-on"}
+              {active === index ? tr("Selected") : tr("Select for try-on")}
             </button>
           </div>
         ))}
       </div>
       <p className="wb-text">
         {order.sample
-          ? "These sample outfits use WearBrief artwork. Submitting a portrait runs a real fal preview."
-          : "USD prices at purchase, before tax. Confirm current size availability and delivery with each store."}
+          ? tr(
+              "These sample outfits use WearBrief artwork. Submitting a portrait runs a real fal preview.",
+            )
+          : tr(
+              "USD prices at purchase, before tax. Confirm current size availability and delivery with each store.",
+            )}
       </p>
       <div className="wb-columns">
         <section className="wb-box">
-          <h2>Try a piece on</h2>
+          <h2>{tr("Try a piece on")}</h2>
           <p className="wb-text">
-            Two previews per pass. These simulate appearance and cannot confirm
-            sizing.
+            {tr(
+              "Two previews per pass. These simulate appearance and cannot confirm sizing.",
+            )}
           </p>
           {order.previews.map((job) => (
             <div key={job.id} className="wb-split">
               <span>{job.garment}</span>
               {job.state === "deleted" ? (
-                <small>Removed</small>
+                <small>{tr("Removed")}</small>
               ) : (
                 <button
                   className="wb-link"
                   disabled={busy}
                   onClick={() => preview(job.id)}
                 >
-                  {job.state === "ready" ? "View preview" : "Check progress"}
+                  {job.state === "ready"
+                    ? tr("View preview")
+                    : tr("Check progress")}
                 </button>
               )}
             </div>
           ))}
           {testing && !order.fitting && (
-            <p>Live try-on needs FAL_KEY in Vercel Production.</p>
+            <p>{tr("Live try-on needs FAL_KEY in Vercel Production.")}</p>
           )}
           {order.previews.length < 2 && (!testing || order.fitting) && (
             <form
@@ -278,7 +295,7 @@ export function Pass({
               }}
             >
               <label>
-                Garment
+                {tr("Garment")}
                 <select
                   value={piece}
                   onChange={(e) => pick(Number(e.target.value))}
@@ -288,30 +305,33 @@ export function Pass({
                     (p.item.image || order.sample) &&
                     !p.owned ? (
                       <option value={i} key={i}>
-                        {p.item.name}
+                        {p.item.source === "Sample"
+                          ? tr(p.item.name)
+                          : p.item.name}
                       </option>
                     ) : null,
                   )}
                 </select>
               </label>
               <label>
-                Your portrait
+                {tr("Your portrait")}
                 <input
                   name="photo"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   required
                 />
-                <small>JPG, PNG or WebP · 3 MB max</small>
+                <small>{tr("JPG, PNG or WebP · 3 MB max")}</small>
               </label>
               <label className="wb-check">
-                <input required type="checkbox" value="yes" name="consent" />I
-                agree to send my photo to fal for this preview. WearBrief keeps
-                no photo copy and requests one-hour media expiry.{" "}
-                <Link href="/privacy">Privacy</Link>
+                <input required type="checkbox" value="yes" name="consent" />
+                {tr(
+                  "I agree to send my photo to fal for this preview. WearBrief keeps no photo copy and requests one-hour media expiry.",
+                )}{" "}
+                <Link href="/privacy">{tr("Privacy")}</Link>
               </label>
               <button disabled={busy} className="wb-btn">
-                Use one preview
+                {tr("Use one preview")}
               </button>
             </form>
           )}
@@ -320,21 +340,21 @@ export function Pass({
         {image && (
           <div className="wb-box">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt="Your AI garment preview" />
+            <img src={image} alt={tr("Your AI garment preview")} />
             <div className="wb-split">
               <a
                 href={image}
                 download="WearBrief-preview.jpg"
                 className="wb-link"
               >
-                Download preview
+                {tr("Download preview")}
               </a>
               <button
                 className="wb-link"
                 disabled={busy}
                 onClick={() => preview(shown, undefined, true)}
               >
-                Remove preview
+                {tr("Remove preview")}
               </button>
             </div>
           </div>

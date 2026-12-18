@@ -374,7 +374,7 @@ test("the fulfillment handler grants a verified paid order, ignores other paymen
   assert.equal(mutations.at(-1).data.p_paid, 16910);
 });
 
-test("both recurring offers use subscription Checkout after the cutoff and reject incorrect Stripe billing intervals", async (t) => {
+test("new and legacy recurring offers use subscription Checkout with the verified tier price and interval", async (t) => {
   const now = Date.parse("2026-12-16T19:00:00Z");
   t.mock.method(Date, "now", () => now);
   Object.assign(process.env, {
@@ -385,11 +385,27 @@ test("both recurring offers use subscription Checkout after the cutoff and rejec
   });
   const user = { id: "owner" }, wid = "workspace";
   let intervalMismatch = true;
+  const prices = {
+    monthly:["pro","monthly",9900,"price_month"],
+    yearly:["pro","yearly",99000,"price_year"],
+  };
+  for (const [tier,cents] of [["starter",1900],["pro",4900],["max",9900]]) {
+    for (const period of ["monthly","yearly"]) {
+      const key = tier+"_"+period;
+      const id = "price_"+key;
+      const envKey = "STRIPE_BRAND_"+key.toUpperCase()+"_PRICE_ID";
+      const original = process.env[envKey];
+      t.after(()=>{if(original === undefined) delete process.env[envKey]; else process.env[envKey]=original;});
+      process.env[envKey] = id;
+      prices[key]=[tier,period,cents*(period==="yearly"?10:1),id];
+    }
+  }
+  const lookup = id=>Object.values(prices).find(row=>row[3]===id);
   const created = [], stripe = brandStripe();
   t.mock.method(Object.getPrototypeOf(stripe.prices), "retrieve", async (id) => ({
     id, active: true, currency: "usd", livemode: false, billing_scheme: "per_unit", type: "recurring",
-    unit_amount: id === "price_month" ? 9900 : 99000,
-    recurring: { interval: id === "price_month" ? "month" : "year", interval_count: intervalMismatch ? 2 : 1, usage_type: "licensed" },
+    unit_amount: lookup(id)[2],
+    recurring: { interval: lookup(id)[1] === "monthly" ? "month" : "year", interval_count: intervalMismatch ? 2 : 1, usage_type: "licensed" },
   }));
   t.mock.method(Object.getPrototypeOf(stripe.checkout.sessions), "create", async (params) => {
     created.push(params);
@@ -401,20 +417,24 @@ test("both recurring offers use subscription Checkout after the cutoff and rejec
     if (path.endsWith("/brand_checkout_orders") && init.method !== "PATCH") return Response.json([]);
     if (path.endsWith("/brand_open_offer_order")) {
       const args = JSON.parse(init.body);
-      return Response.json({ id: order.id, owner_id: user.id, workspace_id: wid, offer: args.p_offer, plan: "pro",
+      const [tier,period,amount,priceId]=prices[args.p_offer];
+      assert.equal(args.p_cents,amount);
+      assert.equal(args.p_price,priceId);
+      return Response.json({ id: order.id, owner_id: user.id, workspace_id: wid, offer: period, plan: tier,
         price_id: args.p_price, list_cents: args.p_cents, created_at: new Date(now).toISOString() });
     }
     if (path.endsWith("/brand_checkout_orders") && init.method === "PATCH") return new Response(null, { status: 204 });
     throw Error("Unexpected fixture URL: " + path);
   });
-  for (const offer of ["monthly", "yearly"]) {
+  for (const [offer,[,period,,priceId]] of Object.entries(prices)) {
     intervalMismatch = true;
     await assert.rejects(brandCheckout(user, wid, offer, "key"), /Stripe price|configured test price/);
     intervalMismatch = false;
     await brandCheckout(user, wid, offer, "key");
     const params = created.at(-1);
     assert.equal(params.mode, "subscription");
-    assert.deepEqual(params.subscription_data.metadata, { app: "wearit_brands", order_id: order.id, owner_id: user.id, offer });
+    assert.deepEqual(params.line_items,[{price:priceId,quantity:1}]);
+    assert.deepEqual(params.subscription_data.metadata, { app: "wearit_brands", order_id: order.id, owner_id: user.id, offer:period });
     assert.equal(params.customer_creation, undefined);
     assert.equal(params.payment_intent_data, undefined);
   }

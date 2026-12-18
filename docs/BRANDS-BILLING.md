@@ -12,25 +12,36 @@ Use a local or staging Supabase project for initial validation. Apply the reposi
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | The existing project URL, browser publishable key and server secret for this environment. |
 | `STRIPE_BRANDS_SECRET_KEY` | Stripe sandbox/test API key. A test-mode `STRIPE_SECRET_KEY` can be reused. This setting accepts only test keys. Production uses `STRIPE_BRANDS_LIVE_SECRET_KEY`. |
 | `STRIPE_BRANDS_WEBHOOK_SECRET` | Endpoint signing secret for this business test webhook. Local CLI forwarding has its own signing secret. |
-| `STRIPE_BRAND_LIFETIME_PRICE_ID`, `STRIPE_BRAND_MONTHLY_PRICE_ID`, `STRIPE_BRAND_YEARLY_PRICE_ID` | Test price IDs for $99 once, $99 per month and $990 per year respectively. |
-| `STRIPE_BRAND_LIVE_LIFETIME_PRICE_ID`, `STRIPE_BRAND_LIVE_MONTHLY_PRICE_ID`, `STRIPE_BRAND_LIVE_YEARLY_PRICE_ID` | Corresponding live price IDs from the production Stripe account. |
+| `STRIPE_BRAND_{TIER}_{PERIOD}_PRICE_ID` | Six test recurring prices. Use STARTER, PRO or MAX with MONTHLY or YEARLY. |
+| `STRIPE_BRAND_LIVE_{TIER}_{PERIOD}_PRICE_ID` | Six corresponding production prices listed below. |
 | `BRAND_CHECKOUT_TEST_USER_IDS` | Comma-separated Supabase user UUIDs. Hosted test checkout, including on Vercel Preview and Production, requires an allowlisted workspace owner. An empty value closes hosted checkout. |
 
 Create separate test products and prices, then enable the test customer portal for that Stripe account. A restricted API key needs invoice, invoice payment and subscription reads, price reads, Checkout Session creation and reads including line items, Payment Intent reads and Billing Portal Session creation. Customer creation occurs through Checkout. The business Checkout flow uses USD. Adaptive local-currency pricing is disabled for these USD offers. Automatic tax defaults off and can be configured with `STRIPE_BRANDS_AUTOMATIC_TAX` after setup in the corresponding Stripe account.
 
 ## Create the business prices
 
-Apply [the business membership migration](../supabase/migrations/20261207192719_brand_membership_offers.sql) after the preceding migrations. Configure the Stripe customer portal to allow subscribers to cancel at the end of their paid term. Leave product switching and quantity changes disabled so the portal cannot bypass the launch schedule.
+Apply the pending migrations in order, including [business memberships](../supabase/migrations/20261207192719_brand_membership_offers.sql) and [studio plan prices](../supabase/migrations/20261218090000_studio_plan_prices.sql), before publishing the new checkout. The latter replaces the order function in place and preserves the existing permissions and payment records. Configure the Stripe customer portal to allow subscribers to cancel at the end of their paid term. Leave product switching and quantity changes disabled so the portal cannot bypass the launch schedule.
 
-With the matching business secret in the environment or `.env.local`, run `npm run stripe:business-prices -- --test` for the sandbox or `npm run stripe:business-prices -- --live` for production. The command creates or reuses the catalog entries and prints the three price ID assignments for Vercel. It requires Stripe product and price write permissions when creating entries. You can also create the three per-unit USD prices in the Stripe Dashboard and paste their IDs into the variables above. Redeploy after changing Vercel settings.
+With the matching business secret in the environment or `.env.local`, run `npm run stripe:business-prices -- --test` for the sandbox or `npm run stripe:business-prices -- --live` for production. The command creates or reuses the catalog entries and prints the six price ID assignments for Vercel. It requires Stripe product and price write permissions when creating entries. You can also create the six recurring per-unit USD prices in the Stripe Dashboard and paste their IDs into the variables above. Redeploy after changing Vercel settings.
 
-| Offer | Price | When customers can start checkout |
-| --- | --- | --- |
-| Business lifetime access | $99 once | Through December 16, 2026, Pakistan time |
-| Business monthly | $99 every month | From December 17, 2026, 00:00 Pakistan time |
-| Business yearly | $990 every year | From the same instant |
+| Tier | Per month | Per year | Generation / research per month | Workspaces |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | $19 | $190 | 150 / 100 | 1 |
+| Pro | $49 | $490 | 350 / 500 | 3 |
+| Max | $99 | $990 | 800 / 1,500 | 10 |
 
-Lifetime access has no scheduled expiry. Subscriptions grant access through each paid invoice period. Both billing intervals refresh the generation and research allowances monthly. Lifetime buyers receive the one-time allocation. Legacy Starter, Pro and Max purchases retain the terms saved with their orders. A checkout already opened in the final half hour of December 16 can finish within its short Stripe session window.
+All amounts are USD. Each annual subscription charges ten monthly payments’ worth up front. The application verifies the price amount, currency, interval and Stripe environment before it creates a session. A missing price leaves that option disabled in billing. Use these Vercel Production variable names with the corresponding Stripe price IDs.
+
+```dotenv
+STRIPE_BRAND_LIVE_STARTER_MONTHLY_PRICE_ID=
+STRIPE_BRAND_LIVE_STARTER_YEARLY_PRICE_ID=
+STRIPE_BRAND_LIVE_PRO_MONTHLY_PRICE_ID=
+STRIPE_BRAND_LIVE_PRO_YEARLY_PRICE_ID=
+STRIPE_BRAND_LIVE_MAX_MONTHLY_PRICE_ID=
+STRIPE_BRAND_LIVE_MAX_YEARLY_PRICE_ID=
+```
+
+Existing lifetime purchases and subscriptions keep their original plan, price, service period and stored allowances. Leave their Stripe records intact. The personal outfit planner uses its own separate checkout. The language switcher changes the interface and price formatting while the charge currency remains USD.
 
 ## Test Stripe fulfillment
 

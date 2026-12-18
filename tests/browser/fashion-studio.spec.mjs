@@ -408,7 +408,10 @@ test("Fashion Director verifies the scene, approval and cost before animating a 
     });
     expect(jobs[1].payload[mobile ? "adPrompt" : "motionPrompt"]).toBe(line);
     await link("Open campaign").click();
-    await expect(link("Animate approved photo")).toHaveAttribute("href",new RegExp("source="+preview));
+    await expect(link("Animate approved photo")).toHaveAttribute(
+      "href",
+      new RegExp("source=" + preview),
+    );
     await expect(button("Download campaign ZIP")).toBeEnabled();
     await expect(page.getByAltText("Approved campaign photo")).toHaveAttribute(
       "src",
@@ -489,11 +492,22 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
       await button("Hide sidebar").click();
       await button("Show sidebar").click();
     }
-    if (await button("Pause example").isVisible())
-      await button("Pause example").click();
-    await button("Play example").click();
-    await expect(button("Pause example")).toBeVisible();
-    await button("Pause example").click();
+    await expect(
+      page.getByRole("button", { name: /^(Play|Pause) / }),
+    ).toHaveCount(0);
+    const films = page.locator(
+      "video[autoplay][loop][playsinline]:not([controls])",
+    );
+    await expect(films).toHaveCount(4);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    for (const film of await films.all()) {
+      await film.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          film.evaluate((v) => v.muted && !v.paused && v.currentTime > 0),
+        )
+        .toBe(true);
+    }
     await page
       .getByRole("slider", { name: "Compare product with try-on" })
       .press("ArrowRight");
@@ -512,9 +526,18 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
       .getByRole("heading", { name: "See the techniques" })
       .scrollIntoViewIfNeeded();
     await capture(page, info, "examples");
-    await button("Video").click();
-    await expect(link("Studio portrait · photo")).toHaveCount(0);
-    await button("Photo").click();
+    const library = page.getByRole("region", { name: "Style library" });
+    await expect(library.getByRole("button")).toHaveCount(0);
+    const cards = library.locator("[data-style]");
+    await expect(cards).toHaveCount(12);
+    expect(
+      await cards.evaluateAll((els) =>
+        els.map((el) => el.dataset.style[0]).join(""),
+      ),
+    ).toBe("papaapappapa");
+    await library.scrollIntoViewIfNeeded();
+    await capture(page, info, "library");
+    await expect(link("Studio portrait · photo")).toHaveCount(1);
     await link("Window light · photo").click();
     await link("Log in to add your photo").click();
     await page.getByLabel("Email address").fill(f.email);

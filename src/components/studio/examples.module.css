@@ -19,29 +19,11 @@
 .heroes h2 {
   text-shadow: 0 2px 13px #0002;
 }
-.play {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  z-index: 3;
-  top: 15px;
-  right: 15px;
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
-  background: #12110e66;
-  backdrop-filter: blur(12px);
-  color: white;
-  border: 1px solid #fff7;
-}
-.play:hover {
-  background: #111a;
-}
 .reference {
   z-index: 1;
   position: absolute;
   top: 25px;
-  right: 65px;
+  right: 22px;
   pointer-events: none;
   font-size: 11px;
   text-shadow: 0 1px 4px #171615;
@@ -202,12 +184,6 @@
     left: auto;
     right: 5px;
   }
-  .frame .play {
-    top: 8px;
-    right: 8px;
-    width: 33px;
-    height: 33px;
-  }
 }
 @container (max-width:310px) {
   .grid {
@@ -240,10 +216,6 @@
     top: auto;
     bottom: 11px;
     right: 11px;
-  }
-  .heroes .play {
-    top: 12px;
-    right: 12px;
   }
   .heroes > div:nth-child(2) video {
     object-position: 50% 28%;

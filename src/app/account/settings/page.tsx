@@ -1,3 +1,4 @@
+import { getLocale } from "@/lib/i18n/server";
 import {
   AccountShell,
   AccountNav,
@@ -13,10 +14,14 @@ export default async function Settings({
 }: {
   searchParams: Promise<{ notice?: string }>;
 }) {
+  const { t } = await getLocale();
   const user = await pageUser("/account/settings");
   if (!user)
     return (
-      <AccountShell label="Your WearBrief account" title="Account settings">
+      <AccountShell
+        label={t("Your WearBrief account")}
+        title={t("Account settings")}
+      >
         <SetupNote />
       </AccountShell>
     );
@@ -35,22 +40,25 @@ export default async function Settings({
     ]),
     { notice } = await searchParams;
   return (
-    <AccountShell label="Your WearBrief account" title="Account settings">
+    <AccountShell
+      label={t("Your WearBrief account")}
+      title={t("Account settings")}
+    >
       <AccountNav />
       {notice && (
         <p role="status" className="member-note">
-          {notice}
+          {t(notice)}
         </p>
       )}
       <section className="member-panel">
-        <h2>Profile</h2>
+        <h2>{t("Profile")}</h2>
         <form
           className="member-form"
           action="/api/account/profile"
           method="post"
         >
           <label>
-            Display name
+            {t("Display name")}
             <input
               autoComplete="name"
               name="name"
@@ -58,18 +66,18 @@ export default async function Settings({
               maxLength={80}
             />
           </label>
-          <button className="button">Save profile</button>
+          <button className="button">{t("Save profile")}</button>
         </form>
       </section>
       <section className="member-panel">
-        <h2>Change password</h2>
+        <h2>{t("Change password")}</h2>
         <form
           className="member-form"
           action="/api/account/password"
           method="post"
         >
           <label>
-            New password
+            {t("New password")}
             <input
               autoComplete="new-password"
               name="password"
@@ -79,24 +87,25 @@ export default async function Settings({
               required
             />
           </label>
-          <button className="button secondary">Update password</button>
+          <button className="button secondary">{t("Update password")}</button>
         </form>
       </section>
       <section className="member-panel">
         {closure &&
           ["review_requested", "in_review"].includes(closure.status) && (
             <p role="status" className="member-note">
-              Business erasure{" "}
-              {closure.status === "in_review" ? "in review" : "requested"} on{" "}
-              {closure.requested_at.slice(0, 10)}. Reference {closure.id}.
+              {t("Business erasure")}{" "}
+              {closure.status === "in_review" ? t("in review") : t("requested")}{" "}
+              {t("on")} {closure.requested_at.slice(0, 10)}
+              {t(". Reference")} {closure.id}.
             </p>
           )}
         <details>
-          <summary>Delete account</summary>
+          <summary>{t("Delete account")}</summary>
           <p>
-            Deleting your account cancels personal subscriptions and removes private
-            account data. WearBrief retains financial records for accounting. If you
-            have business records, WearBrief will review your request before deletion.
+            {t(
+              "Deleting your account cancels personal subscriptions and removes private account data. WearBrief retains financial records for accounting. If you have business records, WearBrief will review your request before deletion.",
+            )}
           </p>
           <form
             className="member-form"
@@ -104,7 +113,7 @@ export default async function Settings({
             method="post"
           >
             <label>
-              Current password
+              {t("Current password")}
               <input
                 type="password"
                 autoComplete="current-password"
@@ -113,7 +122,7 @@ export default async function Settings({
               />
             </label>
             <label>
-              Type DELETE to confirm
+              {t("Type DELETE to confirm")}
               <input
                 name="confirm"
                 required
@@ -122,7 +131,7 @@ export default async function Settings({
               />
             </label>
             <button className="button secondary">
-              Request account deletion
+              {t("Request account deletion")}
             </button>
           </form>
         </details>

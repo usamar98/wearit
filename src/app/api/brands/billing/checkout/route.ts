@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { brandCheckout } from "@/lib/brands/billing";
-import { isBusinessOfferId } from "@/lib/brands/plans";
+import { isStudioOffer } from "@/lib/brands/studio-plans";
 import {
   PlatformError,
   requireUser,
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       ? await request.json()
       : Object.fromEntries(await request.formData());
     if (
-      !isBusinessOfferId(input?.plan) ||
+      !isStudioOffer(input?.plan) ||
       !z.uuid().safeParse(input.workspaceId).success ||
       !z.uuid().safeParse(input.key).success
     )

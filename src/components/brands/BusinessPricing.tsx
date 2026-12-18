@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { connection } from "next/server";
-import { businessCutoverMs, businessOffer, businessOfferSecondsLeft, type BusinessOfferId } from "@/lib/brands/plans";
+import {
+  businessOffer,
+  type BrandPlan,
+  type BusinessOfferId,
+} from "@/lib/brands/plans";
+import { studioOfferIds, type StudioOffer } from "@/lib/brands/studio-plans";
 import { BusinessOfferCards, type OfferSummary } from "./BusinessOfferCards";
 
 type WorkspaceCheckout = {
@@ -8,34 +12,37 @@ type WorkspaceCheckout = {
   owner: boolean;
   allowed: boolean;
   live: boolean;
+  activeTier?: BrandPlan | null;
   activeOffer: BusinessOfferId | null;
 };
 
-export async function BusinessPricing({ checkout }: { checkout?: WorkspaceCheckout }) {
-  await connection();
-  const currency = new Intl.NumberFormat("en-US", {
-    style: "currency", currency: "USD", maximumFractionDigits: 0,
-  });
-  const date = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "long", timeZone: "Asia/Karachi",
-  });
-  function summary(id: BusinessOfferId): OfferSummary {
-    const offer = businessOffer(id);
-    return {
+export function BusinessPricing({
+  checkout,
+  selected,
+}: {
+  checkout?: WorkspaceCheckout;
+  selected?: StudioOffer;
+}) {
+  const offers = studioOfferIds.map(
+    (id): OfferSummary => ({
       id,
-      price: currency.format(offer.cents / 100),
-      ready: !checkout || Boolean(checkout.owner && checkout.allowed && offer.priceId),
+      ready:
+        !checkout ||
+        Boolean(
+          checkout.owner &&
+            checkout.allowed &&
+            businessOffer(id, checkout.live).priceId,
+        ),
       requestKey: checkout ? randomUUID() : undefined,
-    };
-  }
+    }),
+  );
   return (
     <BusinessOfferCards
-      lifetime={summary("lifetime")} monthly={summary("monthly")} yearly={summary("yearly")}
-      initialSecondsLeft={businessOfferSecondsLeft()}
-      cutover={businessCutoverMs}
-      lastLifetimeDay={date.format(businessCutoverMs - 1)}
-      firstSubscriptionDay={date.format(businessCutoverMs)}
+      key={selected}
+      offers={offers}
+      selected={selected}
       workspaceId={checkout?.workspaceId}
+      activeTier={checkout?.activeOffer ? checkout.activeTier : null}
       activeOffer={checkout?.activeOffer}
       testCheckout={checkout?.live === false}
     />

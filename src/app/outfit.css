@@ -604,6 +604,20 @@ body:has(.wb-page) {
   }
 }
 @media (max-width: 430px) {
+  .wb-head nav a {
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .wb-head nav a[href="/saved"] {
+    min-width: 28px;
+    justify-content: center;
+  }
+  .wb-head > .wb-wrap {
+    gap: 6px;
+  }
+  .wb-head .wordmark {
+    font-size: 30px;
+  }
   .wb-caption a span {
     font-size: 6.2vw;
   }

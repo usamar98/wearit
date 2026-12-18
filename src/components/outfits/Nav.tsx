@@ -1,10 +1,19 @@
 "use client";
+import { useLocale } from "@/components/Locale";
+import { LanguageSelect } from "@/components/Locale";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Bookmark, UserRound } from "lucide-react";
 
-const studioPaths = new Set(["/", "/brands/dashboard"]);
+const studioPaths = new Set([
+  "/",
+  "/fr",
+  "/de",
+  "/es",
+  "/it",
+  "/brands/dashboard",
+]);
 export function SiteFooter({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return studioPaths.has(path) ? null : (
@@ -13,6 +22,7 @@ export function SiteFooter({ children }: { children: React.ReactNode }) {
 }
 
 export function OutfitNav() {
+  const { t } = useLocale();
   const path = usePathname();
   const [signed, setSigned] = useState(false);
   useEffect(() => {
@@ -33,46 +43,48 @@ export function OutfitNav() {
   return (
     <header className="wb-head">
       <div className="wb-wrap">
-        <Link href="/" aria-label="WearBrief home" className="wordmark">
+        <Link href="/" aria-label={t("WearBrief home")} className="wordmark">
           Wear<i>Brief</i>.
         </Link>
-        <nav aria-label="Main navigation">
+        <nav aria-label={t("Main navigation")}>
           {studio ? (
-            <Link href="/brands/dashboard">Fashion studio</Link>
+            <Link href="/brands/dashboard">{t("Fashion studio")}</Link>
           ) : (
             <>
               <Link
                 href="/create"
                 aria-current={path === "/create" ? "page" : undefined}
               >
-                Create
+                {t("Create")}
               </Link>
               <Link
                 href="/saved"
+                aria-label={t("Saved looks")}
                 aria-current={path === "/saved" ? "page" : undefined}
               >
                 <Bookmark size={15} />
-                <span>
-                  Saved<span className="wb-long"> looks</span>
-                </span>
+                <span className="wb-long">{t("Saved looks")}</span>
               </Link>
             </>
           )}
         </nav>
         <div className="wb-account">
+          <LanguageSelect />
           <Link
             className="wb-long"
             href={studio ? "/brands/pricing" : "/pricing"}
           >
-            Pricing
+            {t("Pricing")}
           </Link>
           <Link
             className="wb-user"
             href={signed ? "/account" : "/login"}
-            aria-label={signed ? "Account" : "Log in"}
+            aria-label={signed ? t("Account") : t("Log in")}
           >
             <UserRound size={16} />
-            <span className="wb-long">{signed ? "Account" : "Log in"}</span>
+            <span className="wb-long">
+              {signed ? t("Account") : t("Log in")}
+            </span>
           </Link>
         </div>
       </div>

@@ -1,25 +1,34 @@
 import { expect, test } from "@playwright/test";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
 
-test("business pricing changes the available billing options at the offer deadline", async ({ page }) => {
+test("business pricing shows three tiers and six matching checkout destinations", async ({
+  page,
+}) => {
   const fixture = await startMerchantFixture();
   try {
-    const beforeCutoff = new Date("2026-12-16T18:59:55Z");
-    await page.clock.install({ time: beforeCutoff });
-    await page.clock.pauseAt(new Date(beforeCutoff.getTime() + 1000));
     await page.goto(fixture.origin + "/brands/pricing");
-    await expect(page).toHaveURL(/\/brands\/pricing$/);
     const plans = page.getByRole("region", { name: "Business plans" });
-    const lifetime = plans.getByRole("article", { name: "Lifetime access" });
-    const subscription = plans.getByRole("article", { name: "Business subscription" });
-    await expect(lifetime).toContainText("$99");
-    await expect(subscription).toContainText("$990 per year");
-    await expect(lifetime.getByRole("link", { name: "Choose lifetime access" })).toHaveAttribute("href", /plan=lifetime/);
-    await expect(subscription.getByRole("button", { name: "Choose monthly" })).toBeDisabled();
-    await page.clock.fastForward(5000);
-    await expect(lifetime.getByRole("button", { name: "Choose lifetime access" })).toBeDisabled();
-    await expect(subscription.getByRole("link", { name: "Choose monthly" })).toHaveAttribute("href", /plan=monthly/);
-    await expect(subscription.getByRole("link", { name: "Choose yearly" })).toHaveAttribute("href", /plan=yearly/);
+    for (const annual of [false, true]) {
+      if (annual) await plans.getByRole("button", { name: /Yearly/ }).click();
+      await expect(plans.getByRole("article")).toHaveCount(3);
+      for (const [name, cost] of [
+        ["Starter", 19],
+        ["Pro", 49],
+        ["Max", 99],
+      ]) {
+        const tier = plans.getByRole("article", { name, exact: true });
+        await expect(tier.locator("strong")).toHaveText(
+          "$" + cost * (annual ? 10 : 1),
+        );
+        const id = name.toLowerCase() + "_" + (annual ? "yearly" : "monthly");
+        await expect(
+          tier.getByRole("link", { name: "Choose " + name }),
+        ).toHaveAttribute(
+          "href",
+          "/brands/billing?plan=" + id + "#offer-" + id,
+        );
+      }
+    }
   } finally {
     await fixture.close();
   }

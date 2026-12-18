@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
@@ -33,17 +34,21 @@ import { FrameContext } from "./StudioShell";
 import { StyleSelect, MAX, accept, upload } from "./StyleSelect";
 import s from "./studio.module.css";
 
+function LoadingStudio({ message }: { message: string }) {
+  const { t } = useLocale();
+  return <p role="status">{t(message)}</p>;
+}
 const Director = dynamic(
   () => import("./Director").then((mod) => mod.Director),
   {
-    loading: () => <p role="status">Opening AI Fashion Director…</p>,
+    loading: () => <LoadingStudio message="Opening AI Fashion Director…" />,
   },
 );
 
 const Campaign = dynamic(
   () => import("./Campaign").then((module) => module.Campaign),
   {
-    loading: () => <p role="status">Opening your campaign…</p>,
+    loading: () => <LoadingStudio message="Opening your campaign…" />,
   },
 );
 
@@ -56,6 +61,7 @@ type Props = {
 };
 
 function Intake({ session, mode, preset }: Props) {
+  const { t } = useLocale();
   const router = useRouter();
   const [link, setLink] = useState(false);
   const [file, setFile] = useState<File>();
@@ -187,7 +193,7 @@ function Intake({ session, mode, preset }: Props) {
           <Image
             key={style.id}
             src={style.image}
-            alt={style.label + " style reference"}
+            alt={t(style.label) + " · " + t("Style reference")}
             fill
             loading="eager"
             sizes="(max-width: 760px) 95vw, 45vw"
@@ -196,42 +202,56 @@ function Intake({ session, mode, preset }: Props) {
           <div>
             <span>
               {director
-                ? "AI Fashion Director"
+                ? t("AI Fashion Director")
                 : campaign
-                  ? "One product · One project"
-                  : "Style reference"}
+                  ? t("One product · One project")
+                  : t("Style reference")}
             </span>
             <h2>
               {director
-                ? "Direct your own shoot"
+                ? t("Direct your own shoot")
                 : mode === "campaign"
-                  ? "From photo to ad"
-                  : style.label}
+                  ? t("From photo to ad")
+                  : t(style.label)}
             </h2>
           </div>
         </div>
         <div className={s.form}>
           <h2>
             {director
-              ? "Start with a garment"
+              ? t("Start with a garment")
               : video
-                ? "Choose a starting frame"
-                : "Add your product"}
+                ? t("Choose a starting frame")
+                : t("Add your product")}
           </h2>
           <p>
             {director
-              ? "Upload a dress or another garment. Choose who wears it, where the shoot takes place and how the camera moves. You’ll approve the opening frame before creating the video."
+              ? t(
+                  "Upload a dress or another garment. Choose who wears it, where the shoot takes place and how the camera moves. You’ll approve the opening frame before creating the video.",
+                )
               : mode === "campaign"
-                ? "Upload once. Approve a look, animate it in AI Video or give it a voice in UGC Ads. Open an existing project below to continue."
+                ? t(
+                    "Upload once. Approve a look, animate it in AI Video or give it a voice in UGC Ads. Open an existing project below to continue.",
+                  )
                 : mode === "ugc"
-                  ? "Start with an adult creator wearing your product, or turn a garment photo into a creator portrait first. You’ll choose a script and review the price before rendering."
+                  ? t(
+                      "Start with an adult creator wearing your product, or turn a garment photo into a creator portrait first. You’ll choose a script and review the price before rendering.",
+                    )
                   : video
-                    ? "Use a finished photograph or choose a saved project below."
-                    : "Start with a clear photo of one garment. A flat lay or hanger shot works well."}
+                    ? t(
+                        "Use a finished photograph or choose a saved project below.",
+                      )
+                    : t(
+                        "Start with a clear photo of one garment. A flat lay or hanger shot works well.",
+                      )}
           </p>
           {session.signedIn && session.canEdit && (
             <form id="studio-upload" onSubmit={start}>
-              <div className={s.switch} role="group" aria-label="Image source">
+              <div
+                className={s.switch}
+                role="group"
+                aria-label={t("Image source")}
+              >
                 <button
                   disabled={busy}
                   type="button"
@@ -241,7 +261,7 @@ function Intake({ session, mode, preset }: Props) {
                   }}
                 >
                   <ImagePlus size={16} />
-                  Upload photo
+                  {t("Upload photo")}
                 </button>
                 <button
                   disabled={busy}
@@ -252,12 +272,12 @@ function Intake({ session, mode, preset }: Props) {
                   }}
                 >
                   <Link2 size={16} />
-                  Product URL
+                  {t("Product URL")}
                 </button>
               </div>
               {link ? (
                 <label className={s.field}>
-                  Product page URL
+                  {t("Product page URL")}
                   <input
                     type="url"
                     required
@@ -276,13 +296,13 @@ function Intake({ session, mode, preset }: Props) {
                 <div className={s.uploaded}>
                   <Image
                     src={preview}
-                    alt="Product preview"
+                    alt={t("Product preview")}
                     unoptimized
                     width={62}
                     height={77}
                   />
                   <label className={s.field}>
-                    Product name
+                    {t("Product name")}
                     <input
                       type="text"
                       required
@@ -295,7 +315,7 @@ function Intake({ session, mode, preset }: Props) {
                   <button
                     type="button"
                     disabled={busy}
-                    aria-label="Remove product"
+                    aria-label={t("Remove product")}
                     onClick={() => reset(false)}
                   >
                     <X size={19} />
@@ -312,11 +332,11 @@ function Intake({ session, mode, preset }: Props) {
                   }}
                 >
                   <UploadCloud size={25} />
-                  <b>Choose a photo or drop it here</b>
-                  <span>JPG, PNG or WebP · Up to 3 MB</span>
+                  <b>{t("Choose a photo or drop it here")}</b>
+                  <span>{t("JPG, PNG or WebP · Up to 3 MB")}</span>
                   <input
                     type="file"
-                    aria-label="Upload product photo"
+                    aria-label={t("Upload product photo")}
                     accept={accept}
                     disabled={busy}
                     onChange={(e) => {
@@ -347,12 +367,15 @@ function Intake({ session, mode, preset }: Props) {
                       disabled={busy}
                       onChange={(e) => confirm(e.target.checked)}
                     />
-                    I have permission to use this{" "}
-                    {link ? "store page and its images" : "image"} commercially.
+                    {link
+                      ? t(
+                          "I have permission to use this store page and its images commercially.",
+                        )
+                      : t("I have permission to use this image commercially.")}
                   </label>
                   {error && (
                     <p role="alert" className={s.error}>
-                      {error}
+                      {t(error)}
                     </p>
                   )}
                   <button
@@ -366,17 +389,19 @@ function Intake({ session, mode, preset }: Props) {
                     }
                   >
                     {busy
-                      ? "Saving project…"
+                      ? t("Saving project…")
                       : director
-                        ? "Set up your scene"
+                        ? t("Set up your scene")
                         : mode === "campaign"
-                          ? "Create campaign"
+                          ? t("Create campaign")
                           : mode === "ugc"
-                            ? "Continue to UGC Ads"
-                            : "Continue to studio"}{" "}
+                            ? t("Continue to UGC Ads")
+                            : t("Continue to studio")}{" "}
                     <ArrowRight size={16} />
                   </button>
-                  <small>Review the settings and cost before generation.</small>
+                  <small>
+                    {t("Review the settings and cost before generation.")}
+                  </small>
                 </>
               )
             : !session.unavailable && (
@@ -385,12 +410,12 @@ function Intake({ session, mode, preset }: Props) {
                     className={s.primary}
                     href={"/login?next=" + encodeURIComponent(next)}
                   >
-                    Log in to add your photo <ArrowRight size={16} />
+                    {t("Log in to add your photo")} <ArrowRight size={16} />
                   </Link>
                   <small>
-                    New to WearBrief?{" "}
+                    {t("New to WearBrief?")}{" "}
                     <Link href={"/signup?next=" + encodeURIComponent(next)}>
-                      Create an account
+                      {t("Create an account")}
                     </Link>
                   </small>
                 </>
@@ -405,6 +430,7 @@ function Intake({ session, mode, preset }: Props) {
 }
 
 export function Create(props: Props) {
+  const { t } = useLocale();
   const { session, mode, project } = props;
   const director = mode === "video" && /^director(?:-|$)/.test(props.preset);
   const { frame, chooseFrame } = useContext(FrameContext)!;
@@ -417,27 +443,27 @@ export function Create(props: Props) {
           {project
             ? project.name
             : mode === "campaign"
-              ? "Create campaign"
+              ? t("Create campaign")
               : mode === "ugc"
-                ? "UGC Ads"
+                ? t("UGC Ads")
                 : mode === "photo"
-                  ? "AI Photography"
-                  : "AI Video"}
+                  ? t("AI Photography")
+                  : t("AI Video")}
         </h1>
-        <nav className={s.tabs} aria-label="Creation mode">
+        <nav className={s.tabs} aria-label={t("Creation mode")}>
           <Link
             href={link("campaign")}
             aria-current={mode === "campaign" ? "page" : undefined}
           >
             <Layers size={16} />
-            Campaign
+            {t("Campaign")}
           </Link>
           <Link
             href={link("photo")}
             aria-current={mode === "photo" ? "page" : undefined}
           >
             <Camera size={16} />
-            Photo
+            {t("Photo")}
           </Link>
           <Link
             href={
@@ -454,19 +480,19 @@ export function Create(props: Props) {
             aria-current={mode === "video" ? "page" : undefined}
           >
             <Clapperboard size={16} />
-            Video
+            {t("Video")}
           </Link>
           <Link
             href={link("ugc")}
             aria-current={mode === "ugc" ? "page" : undefined}
           >
             <Mic size={16} />
-            UGC Ads
+            {t("UGC Ads")}
           </Link>
         </nav>
       </div>
       {mode === "video" && (
-        <nav className={s.videoModes} aria-label="Video workflow">
+        <nav className={s.videoModes} aria-label={t("Video workflow")}>
           <Link
             href={studioHref(
               "video",
@@ -478,14 +504,14 @@ export function Create(props: Props) {
             aria-current={director ? "page" : undefined}
           >
             <Clapperboard size={16} />
-            AI Fashion Director
+            {t("AI Fashion Director")}
           </Link>
           <Link
             href={link("video")}
             aria-current={!director ? "page" : undefined}
           >
             <Film size={16} />
-            Animate a photo
+            {t("Animate a photo")}
           </Link>
         </nav>
       )}
@@ -529,9 +555,9 @@ export function Create(props: Props) {
           )
         ) : (
           <p className={s.notice}>
-            This project has no product photo.{" "}
+            {t("This project has no product photo.")}{" "}
             <Link href={studioHref(mode, session.workspace)}>
-              Start a new project
+              {t("Start a new project")}
             </Link>
           </p>
         )

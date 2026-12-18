@@ -1,3 +1,4 @@
+import { isStudioOffer, studioOffer, type StudioOffer } from "./studio-plans";
 import {brandBillingLive} from "./billing-mode";
 export const brandPlanIds = ["starter", "pro", "max"] as const;
 export type BrandPlan = (typeof brandPlanIds)[number];
@@ -77,10 +78,16 @@ export function businessOfferOpen(id: BusinessOfferId, now = Date.now()) {
   return id === "lifetime" ? now < businessCutoverMs : now >= businessCutoverMs;
 }
 
-export function businessOffer(id: BusinessOfferId, live = brandBillingLive()) {
+export function businessOffer(id: BusinessOfferId | StudioOffer, live = brandBillingLive()) {
   const envKey = `STRIPE_BRAND_${live ? "LIVE_" : ""}${id.toUpperCase()}_PRICE_ID`;
+  if (isStudioOffer(id)) {
+    const offer = studioOffer(id);
+    const {workspaceLimit, generation, research} = defaults[offer.tier];
+    return {...offer, workspaceLimit, generation, research, priceId: process.env[envKey]};
+  }
   return {
     ...businessOffers[id],
+    period: id,
     id,
     tier: "pro" as const,
     workspaceLimit: 1,

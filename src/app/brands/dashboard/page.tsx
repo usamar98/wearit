@@ -1,9 +1,14 @@
 import { StudioPage, type StudioQuery } from "@/components/studio/StudioPage";
 
-export const metadata = {
-  title: "Fashion studio",
-  robots: { index: false, follow: false },
-};
+import { getLocale } from "@/lib/i18n/server";
+
+export async function generateMetadata() {
+  const { t } = await getLocale();
+  return {
+    title: t("Fashion studio"),
+    robots: { index: false, follow: false },
+  };
+}
 export default async function Dashboard({
   searchParams,
 }: {

@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -120,6 +121,7 @@ function AdForm({
   take?: PublicJob;
   started: () => void;
 }) {
+  const { t, locale } = useLocale();
   const { history, busy, loading } = studio;
   const { workspace, canEdit } = session;
   const [script, write] = useState(
@@ -170,12 +172,13 @@ function AdForm({
   }
   return (
     <form className={s.form} onSubmit={generate}>
-      <h2>Direct your ad</h2>
+      <h2>{t("Direct your ad")}</h2>
       <p>
-        Use the creator and garment in your photo. Choose how they introduce the
-        look.
+        {t(
+          "Use the creator and garment in your photo. Choose how they introduce the look.",
+        )}
       </p>
-      <div role="group" aria-label="Ad format" className={s.formatGrid}>
+      <div role="group" aria-label={t("Ad format")} className={s.formatGrid}>
         {ugcModels.map((key) => {
           const option = formats[key];
           const Icon = option.icon;
@@ -191,19 +194,19 @@ function AdForm({
                 <Icon size={17} />
                 {key === model && <Check size={15} />}
               </span>
-              <b>{option.label}</b>
-              <small>{option.timing}</small>
-              <span>{option.copy}</span>
+              <b>{t(option.label)}</b>
+              <small>{t(option.timing)}</small>
+              <span>{t(option.copy)}</span>
             </button>
           );
         })}
       </div>
       <label className={s.field}>
         <span className={s.scriptLabel}>
-          <b>Spoken script</b> {words} / {format.limit} words
+          <b>{t("Spoken script")}</b> {words} / {format.limit} {t("words")}
         </span>
         <textarea
-          aria-label="Spoken script"
+          aria-label={t("Spoken script")}
           value={script}
           disabled={blocked}
           maxLength={format.chars}
@@ -216,55 +219,66 @@ function AdForm({
         />
         <span>
           {!valid
-            ? "Enter a spoken line within the word limit."
+            ? t("Enter a spoken line within the word limit.")
             : model === "ugc-voice"
-              ? "Rachel narrates off camera. The clip ends with the narration or at 10 seconds."
+              ? t(
+                  "Rachel narrates off camera. The clip ends with the narration or at 10 seconds.",
+                )
               : intro
-                ? "The creator speaks for the first 7 seconds. Use a short English line."
-                : "Write in the creator’s voice. Use only accurate product details."}
+                ? t(
+                    "The creator speaks for the first 7 seconds. Use a short English line.",
+                  )
+                : t(
+                    "Write in the creator’s voice. Use only accurate product details.",
+                  )}
         </span>
       </label>
       <div className={s.captionHint}>
         <Captions size={18} />
         {model.startsWith("ugc-")
-          ? "Scribe v2 subtitles"
-          : "Automatic subtitles"}{" "}
-        · Editable after rendering
+          ? t("Scribe v2 subtitles")
+          : t("Automatic subtitles")}{" "}
+        {t("· Editable after rendering")}
       </div>
       {quote ? (
         <>
           <div className={s.quote} aria-live="polite">
             <div>
-              <b>MP4 · {format.timing}</b>
+              <b>
+                {t("MP4 ·")} {t(format.timing)}
+              </b>
               {quote.credits != null && (
                 <strong>
-                  {history.complimentary ? 0 : quote.credits} credits
+                  {history.complimentary ? 0 : quote.credits} {t("credits")}
                 </strong>
               )}
             </div>
             <span>{quote.label}</span>
             <span>
-              Estimated provider cost{" "}
-              {new Intl.NumberFormat("en-US", {
+              {t("Estimated provider cost")}{" "}
+              {new Intl.NumberFormat(locale, {
                 style: "currency",
                 currency: "USD",
                 maximumFractionDigits: 3,
               }).format(quote.estimatedUsd)}
               {history.complimentary
-                ? " · Complimentary access"
+                ? " " + t("· Complimentary access")
                 : history.generationCredits != null
-                  ? " · " + history.generationCredits + " credits left"
+                  ? " · " +
+                    t("{count} credits left", {
+                      count: history.generationCredits,
+                    })
                   : ""}
             </span>
           </div>
           {!canEdit ? (
-            <p>Only workspace editors can generate ads.</p>
+            <p>{t("Only workspace editors can generate ads.")}</p>
           ) : !quote.enabled ? (
             <div className={s.notice} role="status">
-              {quote.reason}{" "}
+              {quote.reason && t(quote.reason)}{" "}
               {quote.billingRequired ? (
                 <Link href={"/brands/billing?workspace=" + workspace}>
-                  View billing
+                  {t("View billing")}
                 </Link>
               ) : (
                 <button
@@ -272,7 +286,7 @@ function AdForm({
                   onClick={() => void studio.refresh()}
                   disabled={busy}
                 >
-                  Check again
+                  {t("Check again")}
                 </button>
               )}
             </div>
@@ -286,9 +300,13 @@ function AdForm({
                   onChange={(event) => confirm(event.target.checked)}
                 />
                 {model === "ugc-voice"
-                  ? "I have permission to show this adult creator with AI narration."
-                  : "I have permission to show this adult creator wearing the product and speaking these words with AI."}{" "}
-                I approve the cost above.
+                  ? t(
+                      "I have permission to show this adult creator with AI narration.",
+                    )
+                  : t(
+                      "I have permission to show this adult creator wearing the product and speaking these words with AI.",
+                    )}{" "}
+                {t("I approve the cost above.")}
               </label>
               <button
                 type="submit"
@@ -297,21 +315,21 @@ function AdForm({
               >
                 <Sparkles size={16} />
                 {pending
-                  ? "In progress"
+                  ? t("In progress")
                   : busy
-                    ? "Please wait…"
+                    ? t("Please wait…")
                     : take?.assetId
-                      ? "Generate another ad"
-                      : "Generate ad"}
+                      ? t("Generate another ad")
+                      : t("Generate ad")}
               </button>
             </>
           )}
         </>
       ) : (
         <p role="status">
-          Pricing is unavailable.{" "}
+          {t("Pricing is unavailable.")}{" "}
           <button type="button" onClick={() => void studio.refresh()}>
-            Refresh pricing
+            {t("Refresh pricing")}
           </button>
         </p>
       )}
@@ -330,6 +348,7 @@ function CampaignSteps({
   frame: string;
   jobs: PublicJob[];
 }) {
+  const { t } = useLocale();
   const { workspace } = session;
   const approved = jobs.filter(
     (j) => j.approved && j.assetId && j.state === "completed",
@@ -355,11 +374,12 @@ function CampaignSteps({
     },
   ] as const;
   return (
-    <section className={s.form} aria-label="Campaign workspace">
-      <h2>Your campaign</h2>
+    <section className={s.form} aria-label={t("Campaign workspace")}>
+      <h2>{t("Your campaign")}</h2>
       <p>
-        Use the same product across all three studios. Each step is optional and
-        priced separately.
+        {t(
+          "Use the same product across all three studios. Each step is optional and priced separately.",
+        )}
       </p>
       <div className={s.campaignSteps}>
         {steps.map(({ mode, icon: Icon, title, detail }) => {
@@ -392,15 +412,15 @@ function CampaignSteps({
               </span>
               <div>
                 <b>
-                  {title}
-                  {mode === "video" && " · AI Fashion Director"}
+                  {t(title)}
+                  {mode === "video" && " " + t("· AI Fashion Director")}
                 </b>
                 <small>
                   {awaiting
-                    ? "Review your saved takes"
+                    ? t("Review your saved takes")
                     : count
-                      ? count + " approved · Open studio"
-                      : detail}
+                      ? t("{count} approved · Open studio", { count })
+                      : t(detail)}
                 </small>
               </div>
               <ArrowUpRight size={17} />
@@ -413,7 +433,7 @@ function CampaignSteps({
           className={s.outline}
           href={studioHref("video", workspace, project.id, "walk", frame)}
         >
-          <Clapperboard size={16} /> Animate approved photo
+          <Clapperboard size={16} /> {t("Animate approved photo")}
         </Link>
       )}
       <button
@@ -425,7 +445,7 @@ function CampaignSteps({
         }
       >
         <Download size={16} />
-        {studio.busy ? "Please wait…" : "Download campaign ZIP"}
+        {studio.busy ? t("Please wait…") : t("Download campaign ZIP")}
       </button>
       <small>
         {approved.length
@@ -433,17 +453,18 @@ function CampaignSteps({
             " approved " +
             (approved.length === 1 ? "file" : "files") +
             " · Spoken ads include the original MP4, script and SRT."
-          : "Approve a photo, video or ad to unlock the download."}
+          : t("Approve a photo, video or ad to unlock the download.")}
       </small>
       <Link className={s.outline} href={studioHref("campaign", workspace)}>
         <Plus size={15} />
-        New campaign
+        {t("New campaign")}
       </Link>
     </section>
   );
 }
 
 export function Campaign(props: Props) {
+  const { t } = useLocale();
   const { session, project, product, mode, source, chooseFrame } = props;
   const { workspace, canEdit } = session;
   const ugc = mode === "ugc";
@@ -496,7 +517,7 @@ export function Campaign(props: Props) {
   if (loading)
     return (
       <p role="status" className={s.notice}>
-        Opening your campaign…
+        {t("Opening your campaign…")}
       </p>
     );
   return (
@@ -509,7 +530,7 @@ export function Campaign(props: Props) {
             disabled={busy}
             onClick={() => void studio.refresh()}
           >
-            Refresh details
+            {t("Refresh details")}
           </button>
         </p>
       )}
@@ -519,7 +540,7 @@ export function Campaign(props: Props) {
           <span>
             {pending.statusDetail ||
               (pending.state === "requires_reconciliation"
-                ? "Checking the provider response. This job is saved."
+                ? t("Checking the provider response. This job is saved.")
                 : "Your " +
                   (isUgcModel(pending.modelKey)
                     ? "ad"
@@ -535,7 +556,7 @@ export function Campaign(props: Props) {
             onClick={() => void studio.refresh(pending.id)}
           >
             <RotateCw size={14} />
-            Check status
+            {t("Check status")}
           </button>
         </div>
       )}
@@ -543,7 +564,7 @@ export function Campaign(props: Props) {
         <section
           className={s.preview}
           ref={preview}
-          aria-label="Campaign preview"
+          aria-label={t("Campaign preview")}
         >
           {result ? (
             <SpokenPreview
@@ -559,32 +580,34 @@ export function Campaign(props: Props) {
               <Image
                 alt={
                   frame === original
-                    ? "Original product"
-                    : "Approved campaign photo"
+                    ? t("Original product")
+                    : t("Approved campaign photo")
                 }
                 src={url(frame)}
                 fill
                 unoptimized
               />
               <span className={s.tag}>
-                {frame === original ? "Original product" : "Approved photo"}
+                {frame === original
+                  ? t("Original product")
+                  : t("Approved photo")}
               </span>
             </div>
           )}
           {ugc && take?.state === "failed" && (
             <p role="status">
               {take.statusDetail ||
-                "The ad could not be created. You can try a new take."}
+                t("The ad could not be created. You can try a new take.")}
             </p>
           )}
           {ugc && takes.some((j) => j.assetId) && (
-            <div className={s.history} role="group" aria-label="Saved ads">
+            <div className={s.history} role="group" aria-label={t("Saved ads")}>
               <button
                 type="button"
                 aria-pressed={!result}
                 onClick={() => select("frame")}
               >
-                Creator photo
+                {t("Creator photo")}
               </button>
               {takes.map(
                 (j, i) =>
@@ -599,7 +622,7 @@ export function Campaign(props: Props) {
                         select(j.id);
                       }}
                     >
-                      {j.modelKey === "talking-ad" ? "Try-on" : "Intro"}{" "}
+                      {j.modelKey === "talking-ad" ? t("Try-on") : t("Intro")}{" "}
                       {takes.length - i}
                       {j.approved && <Check size={13} />}
                     </button>
@@ -609,7 +632,7 @@ export function Campaign(props: Props) {
           )}
           {options.length > 1 && (
             <div className={s.frames}>
-              <b>{ugc ? "Creator photo" : "Campaign photo"}</b>
+              <b>{ugc ? t("Creator photo") : t("Campaign photo")}</b>
               <div>
                 {options.map((id, i) => (
                   <button
@@ -618,7 +641,7 @@ export function Campaign(props: Props) {
                     disabled={busy}
                     aria-label={
                       id === original
-                        ? "Original upload"
+                        ? t("Original upload")
                         : "Approved look " + (frames.length - i)
                     }
                     aria-pressed={frame === id}
@@ -634,14 +657,14 @@ export function Campaign(props: Props) {
             <div className={s.review}>
               <Link href={photo} className={s.outline}>
                 <Camera size={15} />
-                New creator photo
+                {t("New creator photo")}
               </Link>
               <Link
                 href={studioHref("video", workspace, project.id, "", frame)}
                 className={s.outline}
               >
                 <Clapperboard size={15} />
-                Animate this photo
+                {t("Animate this photo")}
               </Link>
             </div>
           )}
@@ -650,16 +673,17 @@ export function Campaign(props: Props) {
           <CampaignSteps {...props} studio={studio} frame={frame} jobs={jobs} />
         ) : !ready ? (
           <section className={s.form}>
-            <h2>Choose your creator</h2>
+            <h2>{t("Choose your creator")}</h2>
             <p>
-              Start with a photo of an adult wearing your garment. For natural
-              speech, choose a clear face looking at the camera.
+              {t(
+                "Start with a photo of an adult wearing your garment. For natural speech, choose a clear face looking at the camera.",
+              )}
             </p>
             <Link className={s.primary} href={photo}>
               <Camera size={16} />
               {jobs.some((j) => !j.video && j.assetId && !j.approved)
-                ? "Review creator photo"
-                : "Create a creator photo"}
+                ? t("Review creator photo")
+                : t("Create a creator photo")}
               <ArrowUpRight size={15} />
             </Link>
             <button
@@ -667,11 +691,12 @@ export function Campaign(props: Props) {
               type="button"
               onClick={() => confirmOriginal(true)}
             >
-              My upload already shows a creator
+              {t("My upload already shows a creator")}
             </button>
             <small>
-              AI Photography can turn a flat lay into a portrait. Approve it,
-              then choose Make UGC ad.
+              {t(
+                "AI Photography can turn a flat lay into a portrait. Approve it, then choose Make UGC ad.",
+              )}
             </small>
           </section>
         ) : (

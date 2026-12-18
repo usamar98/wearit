@@ -7,6 +7,7 @@ import type {
   StudioSession,
   StudioView,
 } from "@/lib/brands/fashion-studio";
+import { BusinessPricing } from "@/components/brands/BusinessPricing";
 import { StudioShell } from "./StudioShell";
 import { Explore, ProjectShelf } from "./Explore";
 import { Create } from "./Create";
@@ -145,7 +146,10 @@ export async function StudioPage({ query }: { query: StudioQuery }) {
       source={source}
     >
       {view === "explore" ? (
-        <Explore session={session} />
+        <>
+          <Explore session={session} />
+          {!session.signedIn && <BusinessPricing />}
+        </>
       ) : view === "projects" ? (
         <ProjectShelf session={session} page={page} />
       ) : (

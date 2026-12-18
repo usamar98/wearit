@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Check, RefreshCw } from "lucide-react";
 import type { testSummary, Service } from "@/lib/outfits/testing";
@@ -135,13 +136,17 @@ export function AdminTesting({
           </p>
           {enabled && (
             <div className={styles.links}>
-              <a className="wb-btn" href="/create">
+              <Link prefetch={false} className="wb-btn" href="/create">
                 Plan an outfit <ArrowUpRight size={16} />
-              </a>
+              </Link>
               {config.photo && (
-                <a className="wb-btn ghost" href="/create?start=photo">
+                <Link
+                  prefetch={false}
+                  className="wb-btn ghost"
+                  href="/create?start=photo"
+                >
                   Analyze a photo
-                </a>
+                </Link>
               )}
               <button
                 className="wb-btn ghost"
@@ -151,12 +156,13 @@ export function AdminTesting({
                 Open sample Look Pass
               </button>
               {summary.latest && (
-                <a
+                <Link
+                  prefetch={false}
                   className="wb-small-link"
                   href={"/create?testPass=" + summary.latest}
                 >
                   Resume last test
-                </a>
+                </Link>
               )}
             </div>
           )}

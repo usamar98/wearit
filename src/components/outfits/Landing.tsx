@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -15,6 +16,7 @@ import {
 import { examples, sample, total, usd } from "@/lib/outfits/model";
 import { Tile } from "./Tile";
 export function Landing() {
+  const { t: tr } = useLocale();
   const [index, setIndex] = useState(0);
   const look = sample(index, ""),
     photo = examples[index],
@@ -26,41 +28,46 @@ export function Landing() {
         <div className="wb-copy">
           <p className="wb-label">
             <span />
-            Personal outfit planner
+            {tr("Personal outfit planner")}
           </p>
           <h1>
-            Get the look.
+            {tr("Get the look.")}
             <br />
             <i>
-              Stay within
-              <br /> budget.
+              {tr("Stay within")}
+              <br /> {tr("budget.")}
             </i>
           </h1>
           <p>
-            Start with a photo or an occasion. Keep the pieces you own and shop
-            only what you need.
+            {tr(
+              "Start with a photo or an occasion. Keep the pieces you own and shop only what you need.",
+            )}
           </p>
           <div className="wb-actions">
             <Link href="/create?start=photo" className="wb-btn">
               <Upload size={18} />
-              Upload an outfit
+              {tr("Upload an outfit")}
             </Link>
             <Link href="/create" className="wb-btn ghost">
               <CalendarDays size={17} />
-              Plan by occasion
+              {tr("Plan by occasion")}
             </Link>
           </div>
           <Link href="/outfit-budget-calculator" className="wb-small-link">
             <Calculator size={15} />
-            Calculate my outfit budget
+            {tr("Calculate my outfit budget")}
             <ArrowUpRight size={14} />
           </Link>
         </div>
-        <div className="wb-cover" aria-label="Sample outfits" role="region">
+        <div
+          className="wb-cover"
+          aria-label={tr("Sample outfits")}
+          role="region"
+        >
           <div className="wb-poster">
             <Image
               key={index}
-              alt={photo.alt}
+              alt={tr(photo.alt)}
               src={photo.image}
               fill
               sizes="(max-width: 800px) 90vw, 575px"
@@ -72,20 +79,22 @@ export function Landing() {
             </div>
             <div className="wb-caption">
               <Link href={href} aria-live="polite">
-                <small>Sample look · {usd(t.items)}</small>
+                <small>
+                  {tr("Sample look ·")} {usd(t.items)}
+                </small>
                 <span>
-                  {photo.title} <ArrowUpRight />
+                  {tr(photo.title)} <ArrowUpRight />
                 </span>
               </Link>
               <div>
                 <button
-                  aria-label="Previous outfit"
+                  aria-label={tr("Previous outfit")}
                   onClick={() => setIndex((index + 3) % 4)}
                 >
                   <ArrowLeft size={18} />
                 </button>
                 <button
-                  aria-label="Next outfit"
+                  aria-label={tr("Next outfit")}
                   onClick={() => setIndex((index + 1) % 4)}
                 >
                   <ArrowRight size={18} />
@@ -96,7 +105,9 @@ export function Landing() {
           <Link
             href={href}
             className="wb-stack"
-            aria-label={"Explore the " + photo.title + " sample"}
+            aria-label={tr("Explore the {look} sample", {
+              look: tr(photo.title),
+            })}
           >
             {look.pieces.map(({ item, owned }) => (
               <span key={item.name}>
@@ -105,7 +116,7 @@ export function Landing() {
                   {owned ? (
                     <>
                       <Check size={12} />
-                      Owned
+                      {tr("Owned")}
                     </>
                   ) : (
                     usd(item.cents)
@@ -120,10 +131,10 @@ export function Landing() {
         <div className="wb-wrap">
           <div className="wb-split">
             <h2>
-              Dress for <i>the occasion.</i>
+              {tr("Dress for")} <i>{tr("the occasion.")}</i>
             </h2>
             <Link href="/create" className="wb-small-link">
-              Plan your own <ArrowRight size={17} />
+              {tr("Plan your own")} <ArrowRight size={17} />
             </Link>
           </div>
           <div className="wb-grid">
@@ -134,15 +145,16 @@ export function Landing() {
                     fill
                     src={examples[i].image}
                     sizes="(max-width: 760px) 45vw, 310px"
-                    alt={examples[i].alt}
+                    alt={tr(examples[i].alt)}
                   />
                   <span>
                     <ArrowUpRight size={19} />
                   </span>
                 </div>
-                <h3>{examples[i].title}</h3>
+                <h3>{tr(examples[i].title)}</h3>
                 <small>
-                  Example · {usd(total(sample(i, "")).items)} to buy
+                  {tr("Example ·")} {usd(total(sample(i, "")).items)}{" "}
+                  {tr("to buy")}
                 </small>
               </Link>
             ))}
@@ -151,7 +163,7 @@ export function Landing() {
       </section>
       <section className="wb-wrap wb-qa">
         <h2>
-          A few <i>details.</i>
+          {tr("A few")} <i>{tr("details.")}</i>
         </h2>
         <div>
           {[
@@ -174,10 +186,10 @@ export function Landing() {
           ].map(([q, a]) => (
             <details key={q}>
               <summary>
-                {q}
+                {tr(q)}
                 <Plus size={17} />
               </summary>
-              <p>{a}</p>
+              <p>{tr(a)}</p>
             </details>
           ))}
         </div>

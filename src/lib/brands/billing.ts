@@ -1,3 +1,4 @@
+import { isStudioOffer, type StudioOffer } from "./studio-plans";
 import Stripe from "stripe";
 import {brandBillingLive,brandTestCheckoutAllowed} from "./billing-mode";
 import { adminDb, appUrl, PlatformError } from "@/lib/platform/server";
@@ -51,11 +52,12 @@ async function verifiedOfferPrice(stripe: Stripe, id: string, cents: number, int
 export async function brandCheckout(
   user: { id: string; email?: string },
   workspaceId: string,
-  offerId: BusinessOfferId,
+  offerId: BusinessOfferId | StudioOffer,
   key: string,
 ) {
   await brandWorkspaceAccess(workspaceId, user.id, true);
   function ensureOpen() {
+    if (isStudioOffer(offerId)) return;
     if (!isBusinessOfferId(offerId) || !businessOfferOpen(offerId, Date.now()))
       throw new PlatformError(409, "This offer is unavailable. Choose a current business plan.");
   }
@@ -99,7 +101,7 @@ export async function brandCheckout(
   if (error) brandDbError(error);
   const order = data as Order;
   if (Boolean(order.live_mode)!==live) throw new PlatformError(409,"Open a new checkout in this environment.");
-  if (order.owner_id !== user.id || order.workspace_id !== workspaceId || order.offer !== offerId || order.plan !== plan.tier)
+  if (order.owner_id !== user.id || order.workspace_id !== workspaceId || order.offer !== plan.period || order.plan !== plan.tier || order.list_cents !== plan.cents)
     throw new PlatformError(409, "Use a new checkout for a different package.");
   if (
     order.session_id &&
@@ -118,7 +120,7 @@ export async function brandCheckout(
   if (!candidate || candidate.id !== order.price_id || candidate.unit_amount !== order.list_cents)
     await verifiedOfferPrice(stripe, order.price_id, order.list_cents, plan.interval, live);
   ensureOpen();
-  const metadata = { app: brandApp, order_id: order.id, owner_id: order.owner_id, offer: plan.id };
+  const metadata = { app: brandApp, order_id: order.id, owner_id: order.owner_id, offer: plan.period };
   // Stripe needs at least 30 minutes. Derive the deadline from the saved order
   // so a retry with the same idempotency key submits the identical payload.
   const opened = Date.parse(order.created_at);

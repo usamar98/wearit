@@ -405,6 +405,28 @@ test("reviewing a partial refund restores only prorated unused credits, includin
   }
 });
 
+test("monthly and yearly studio purchases grant the right tier and reject price, allowance and tier swaps",async()=>{
+  for(const [tier,cents,generation,research,spaces] of [["starter",1900,150,100,1],["pro",4900,350,500,3],["max",9900,800,1500,10]]){
+    for(const period of ["monthly","yearly"]){
+      const a=await account(), key=randomUUID(), price=period==="yearly"?cents*10:cents;
+      const begin=(amount=price,credits=generation)=>one(
+        "select brand_open_offer_order($1,$2,$3,$4,'price_test',$5,$6,$7,$8,false) result",
+        [a.user,a.wid,key,tier+"_"+period,amount,credits,research,spaces]);
+      await assert.rejects(begin(1),/Invalid membership/);
+      await assert.rejects(begin(price,generation+1),/Invalid membership/);
+      const {result:o}=await begin();
+      assert.equal(o.plan,tier);
+      assert.equal(o.offer,period);
+      assert.equal((await begin()).result.id,o.id);
+      await assert.rejects(membershipOrder(a,"monthly",key),/Request key already used/);
+      await one("select brand_confirm_invoice($1,$2,$3,$4,'cus_studio',$5,now(),now()+$6::interval)",
+        [o.id,"in_"+o.id,"sub_"+o.id,"pi_"+o.id,price,period==="yearly"?"1 year":"1 month"]);
+      const row=await one("select plan, generation, workspace_limit, credit_refresh_at is not null as refresh from brand_entitlements where order_id=$1",[o.id]);
+      assert.deepEqual(row,{plan:tier,generation,workspace_limit:spaces,refresh:period==="yearly"});
+    }
+  }
+});
+
 async function membershipOrder(a, offer, requestKey = randomUUID(), live = false) {
   const { result } = await one(
     "select brand_open_offer_order($1,$2,$3,$4,$5,$6,150,100,1,$7) result",

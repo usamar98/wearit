@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -78,11 +79,12 @@ type Work = Props & {
   blocked: boolean;
   onStart: (previewId?: string) => void;
 };
-const cost = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 3,
-});
+const cost = (locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 3,
+  });
 
 function Price({
   quote,
@@ -95,16 +97,17 @@ function Price({
   label: string;
   workspace: string;
 }) {
+  const { t, locale } = useLocale();
   if (!quote)
     return (
       <p className={s.notice}>
-        Pricing is unavailable.{" "}
+        {t("Pricing is unavailable.")}{" "}
         <button
           type="button"
           disabled={studio.busy}
           onClick={() => void studio.refresh()}
         >
-          Check again
+          {t("Check again")}
         </button>
       </p>
     );
@@ -116,19 +119,19 @@ function Price({
         <strong>
           {credits === null
             ? "—"
-            : credits + " " + (credits === 1 ? "credit" : "credits")}
+            : credits + " " + t(credits === 1 ? "credit" : "credits")}
         </strong>
       </div>
       <small>
-        Estimated provider cost {cost.format(quote.estimatedUsd)}
-        {studio.history.complimentary ? " · Complimentary access" : ""}
+        {t("Estimated provider cost")} {cost(locale).format(quote.estimatedUsd)}
+        {studio.history.complimentary ? " " + t("· Complimentary access") : ""}
       </small>
       {!quote.enabled && (
         <p className={s.notice}>
-          {quote.reason}{" "}
+          {quote.reason && t(quote.reason)}{" "}
           {quote.billingRequired ? (
             <Link href={"/brands/billing?workspace=" + workspace}>
-              View billing
+              {t("View billing")}
             </Link>
           ) : (
             <button
@@ -136,7 +139,7 @@ function Price({
               disabled={studio.busy}
               onClick={() => void studio.refresh()}
             >
-              Check again
+              {t("Check again")}
             </button>
           )}
         </p>
@@ -167,6 +170,7 @@ function SceneEditor(
     cancel?: () => void;
   },
 ) {
+  const { t } = useLocale();
   const { session, studio, initial, blocked, previous, onStart, cancel } = work;
   const { workspace } = session;
   const [brief, revise] = useState<DirectorBrief>(initial);
@@ -318,10 +322,10 @@ function SceneEditor(
     <>
       <form className={s.form + " " + d.controls} onSubmit={generate}>
         <div className={d.formTitle}>
-          <h2>Set the scene</h2>
+          <h2>{t("Set the scene")}</h2>
           {cancel && (
             <button type="button" disabled={preparing} onClick={cancel}>
-              Back to preview
+              {t("Back to preview")}
             </button>
           )}
         </div>
@@ -336,8 +340,14 @@ function SceneEditor(
             return (
               <ReferenceCard
                 key={kind}
-                label={kind === "model" ? "Model" : "Location"}
-                name={files[kind] ? "Your " + kind : selected.label}
+                label={kind === "model" ? t("Model") : t("Location")}
+                name={
+                  files[kind]
+                    ? t(kind === "model" ? "Your model" : "Your location")
+                    : brief[kind] === "custom"
+                      ? selected.label
+                      : t(selected.label)
+                }
                 image={files[kind]?.url || selected.image}
                 open={() => open(kind)}
                 disabled={unavailable}
@@ -346,7 +356,7 @@ function SceneEditor(
           })}
         </div>
         <fieldset disabled={unavailable} className={d.styles}>
-          <legend>Video style</legend>
+          <legend>{t("Video style")}</legend>
           <div>
             {directorShots.map((option) => (
               <button
@@ -355,15 +365,15 @@ function SceneEditor(
                 aria-pressed={option.id === brief.shot}
                 onClick={() => edit({ shot: option.id })}
               >
-                {option.name}
+                {t(option.name)}
               </button>
             ))}
           </div>
         </fieldset>
         <label className={s.field}>
-          Describe the video
+          {t("Describe the video")}
           <textarea
-            aria-label="Describe the video"
+            aria-label={t("Describe the video")}
             rows={3}
             maxLength={300}
             disabled={unavailable}
@@ -372,18 +382,18 @@ function SceneEditor(
             onChange={(e) => edit({ prompt: e.target.value })}
             placeholder={
               brief.shot === "custom"
-                ? "Describe what the model does and how the camera moves…"
+                ? t("Describe what the model does and how the camera moves…")
                 : directorMotion({ ...brief, prompt: "" })
             }
           />
           <span>
             {brief.shot === "custom"
-              ? "Describe the movement for your custom shot."
-              : "Leave blank to use the suggested movement."}
+              ? t("Describe the movement for your custom shot.")
+              : t("Leave blank to use the suggested movement.")}
           </span>
         </label>
         <label className={s.field}>
-          Video engine
+          {t("Video engine")}
           <select
             value={brief.engine || "classic"}
             disabled={unavailable}
@@ -416,10 +426,13 @@ function SceneEditor(
         {motion && (
           <div className={d.motionUpload}>
             <label className={s.field}>
-              Movement reference
+              {t("Movement reference")}
               <span>
-                One visible adult, head to toe. MP4 · 3–{maxSeconds}s · up to 3
-                MB. The reference controls timing. Audio is removed.
+                {t("One visible adult, head to toe. MP4 · 3–")}
+                {maxSeconds}
+                {t(
+                  "s · up to 3 MB. The reference controls timing. Audio is removed.",
+                )}
               </span>
               <input
                 type="file"
@@ -452,7 +465,7 @@ function SceneEditor(
                 muted
                 playsInline
                 preload="metadata"
-                aria-label="Movement reference preview"
+                aria-label={t("Movement reference preview")}
                 src={clip?.url || assetUrl(workspace, brief.motionAssetId!)}
                 onError={() => {
                   read(false);
@@ -484,7 +497,7 @@ function SceneEditor(
         )}
         {brief.engine !== "motion-transfer" && (
           <fieldset disabled={unavailable} className={d.styles}>
-            <legend>Camera movement</legend>
+            <legend>{t("Camera movement")}</legend>
             <div>
               {cameraKeys.map((key) => (
                 <button
@@ -493,32 +506,32 @@ function SceneEditor(
                   aria-pressed={key === (brief.camera || "auto")}
                   onClick={() => edit({ camera: key })}
                 >
-                  {cameraLabels[key]}
+                  {t(cameraLabels[key])}
                 </button>
               ))}
             </div>
-            <small>{cameraMoves[brief.camera || "auto"]}</small>
+            <small>{t(cameraMoves[brief.camera || "auto"])}</small>
           </fieldset>
         )}
         <div className={s.pair + " " + d.formatPair}>
           <label className={s.field}>
-            Format
+            {t("Format")}
             <select
-              aria-label="Video format"
+              aria-label={t("Video format")}
               value={brief.ratio}
               disabled={unavailable}
               onChange={(event) =>
                 edit({ ratio: event.target.value as DirectorBrief["ratio"] })
               }
             >
-              <option value="9:16">9:16 · Vertical</option>
-              <option value="16:9">16:9 · Wide</option>
+              <option value="9:16">{t("9:16 · Vertical")}</option>
+              <option value="16:9">{t("16:9 · Wide")}</option>
             </select>
           </label>
           <label className={s.field}>
-            Duration
+            {t("Duration")}
             <select
-              aria-label="Video duration"
+              aria-label={t("Video duration")}
               value={brief.seconds}
               disabled={unavailable || motion}
               onChange={(event) =>
@@ -534,14 +547,14 @@ function SceneEditor(
                 : directorLengths.filter((n) => n <= maxSeconds)
               ).map((n) => (
                 <option key={n} value={n}>
-                  {motion && missing ? "From clip" : n + " seconds"}
+                  {motion && missing ? t("From clip") : n + " seconds"}
                 </option>
               ))}
             </select>
           </label>
         </div>
         <label className={s.field}>
-          Preview quality
+          {t("Preview quality")}
           <select
             disabled={unavailable}
             value={quality}
@@ -562,10 +575,10 @@ function SceneEditor(
             quote={quote}
             studio={studio}
             workspace={workspace}
-            label="Still preview · Now"
+            label={t("Still preview · Now")}
           />
           {motion && missing ? (
-            <p>Select a movement clip for the video price.</p>
+            <p>{t("Select a movement clip for the video price.")}</p>
           ) : (
             <Price
               quote={videoQuote}
@@ -574,14 +587,14 @@ function SceneEditor(
               label={
                 brief.seconds +
                 (brief.engine === "video-draft"
-                  ? "s draft · After approval"
-                  : "s video · After approval")
+                  ? t("s draft · After approval")
+                  : t("s video · After approval"))
               }
             />
           )}
           {brief.engine === "video-draft" && (
             <Price
-              label="Optional 1080p finish · Separate charge"
+              label={t("Optional 1080p finish · Separate charge")}
               quote={finishQuote}
               studio={studio}
               workspace={workspace}
@@ -597,9 +610,11 @@ function SceneEditor(
                 disabled={unavailable || !quote?.enabled}
                 onChange={(event) => confirm(event.target.checked)}
               />
-              I have commercial rights to these{" "}
-              {motion ? "images and video" : "images"} and permission from any
-              adult model shown. I approve the preview cost.
+              {t("I have commercial rights to these")}{" "}
+              {motion ? t("images and video") : t("images")}{" "}
+              {t(
+                "and permission from any adult model shown. I approve the preview cost.",
+              )}
             </label>
             {error && (
               <p role="alert" className={s.error}>
@@ -618,7 +633,7 @@ function SceneEditor(
               }
             >
               <Sparkles size={16} />
-              {preparing ? "Preparing your scene…" : "Generate preview"}
+              {preparing ? t("Preparing your scene…") : t("Generate preview")}
             </button>
           </>
         )}
@@ -648,6 +663,7 @@ function SceneReview(
     showFilm?: () => void;
   },
 ) {
+  const { t, locale } = useLocale();
   const {
     preview,
     film,
@@ -762,30 +778,35 @@ function SceneReview(
         <h2>
           {film
             ? film.approved
-              ? "Video approved"
-              : "Review your video"
+              ? t("Video approved")
+              : t("Review your video")
             : preview.approved
-              ? "Your preview is approved"
-              : "Review the preview"}
+              ? t("Your preview is approved")
+              : t("Review the preview")}
         </h2>
         {canEdit && (
           <button type="button" disabled={blocked} onClick={edit}>
             <Pencil size={13} />
-            Edit scene
+            {t("Edit scene")}
           </button>
         )}
       </div>
       <div className={d.recap}>
-        <ReferenceCard label="Model" name={model.label} image={model.image} />
         <ReferenceCard
-          label="Location"
-          name={place.label}
+          label={t("Model")}
+          name={t(model.label)}
+          image={model.image}
+        />
+        <ReferenceCard
+          label={t("Location")}
+          name={brief.location === "custom" ? place.label : t(place.label)}
           image={place.image}
         />
       </div>
       <div className={d.direction}>
         <b>
-          {shotPreset(brief.shot).name} · {brief.ratio} · {brief.seconds}s
+          {t(shotPreset(brief.shot).name)} · {brief.ratio} · {brief.seconds}
+          {t("s")}
         </b>
         {brief.place && <p>{brief.place}</p>}
         <p>{directorMotion(brief)}</p>
@@ -793,25 +814,31 @@ function SceneReview(
         {finishing && (
           <p>
             {expired
-              ? "This draft has expired."
+              ? t("This draft has expired.")
               : alreadyFinished
-                ? "The 1080p version is saved with this campaign."
-                : "Finish by " +
-                  new Date(film.draftExpiresAt!).toLocaleDateString() +
-                  ". Approving the draft is free."}
+                ? t("The 1080p version is saved with this campaign.")
+                : t("Finish by {date}. Approving the draft is free.", {
+                    date: new Date(film.draftExpiresAt!).toLocaleDateString(
+                      locale,
+                    ),
+                  })}
           </p>
         )}
       </div>
       {issue ? (
         <p role="status" className={s.notice}>
-          This take has a garment issue. Select another take or edit the scene.
+          {t(
+            "This take has a garment issue. Select another take or edit the scene.",
+          )}
         </p>
       ) : !job.approved ? (
         <>
           <p>
             {film
-              ? "Check the movement, face, fabric and fit before approving."
-              : "Check the garment, model and setting. Approval saves this frame to your campaign. You’ll confirm the video cost separately."}
+              ? t("Check the movement, face, fabric and fit before approving.")
+              : t(
+                  "Check the garment, model and setting. Approval saves this frame to your campaign. You’ll confirm the video cost separately.",
+                )}
           </p>
           {canEdit && (
             <button
@@ -822,10 +849,10 @@ function SceneReview(
             >
               <Check size={17} />
               {finishing
-                ? "Approve draft"
+                ? t("Approve draft")
                 : film
-                  ? "Approve video"
-                  : "Approve preview"}
+                  ? t("Approve video")
+                  : t("Approve preview")}
             </button>
           )}
         </>
@@ -835,7 +862,7 @@ function SceneReview(
             <>
               {!film && (
                 <label className={s.field}>
-                  Render engine
+                  {t("Render engine")}
                   <select
                     disabled={blocked}
                     value={brief.engine || "classic"}
@@ -853,7 +880,9 @@ function SceneReview(
                     ))}
                   </select>
                   <span>
-                    Changing the engine keeps your approved frame and direction.
+                    {t(
+                      "Changing the engine keeps your approved frame and direction.",
+                    )}
                   </span>
                 </label>
               )}
@@ -864,9 +893,9 @@ function SceneReview(
                   brief.seconds +
                   "s MP4 · " +
                   (finishing
-                    ? "1080p finish"
+                    ? t("1080p finish")
                     : brief.engine === "video-draft"
-                      ? "480p draft"
+                      ? t("480p draft")
                       : brief.ratio)
                 }
                 workspace={workspace}
@@ -880,8 +909,9 @@ function SceneReview(
                       disabled={blocked}
                       onChange={(event) => confirm(event.target.checked)}
                     />
-                    I have permission to animate this approved frame and confirm
-                    the video cost.
+                    {t(
+                      "I have permission to animate this approved frame and confirm the video cost.",
+                    )}
                   </label>
                   <button
                     type="button"
@@ -891,12 +921,12 @@ function SceneReview(
                   >
                     <Clapperboard size={16} />
                     {finishing
-                      ? "Render 1080p finish"
+                      ? t("Render 1080p finish")
                       : brief.engine === "video-draft"
-                        ? "Generate 480p draft"
+                        ? t("Generate 480p draft")
                         : showFilm
-                          ? "Generate another video"
-                          : "Generate video"}
+                          ? t("Generate another video")
+                          : t("Generate video")}
                   </button>
                 </>
               )}
@@ -908,7 +938,7 @@ function SceneReview(
             href={assetUrl(workspace, job.assetId!) + "&download=1"}
           >
             <Download size={16} />
-            {film ? "Download video" : "Download preview"}
+            {film ? t("Download video") : t("Download preview")}
           </a>
           <div className={s.review}>
             <Link
@@ -922,7 +952,7 @@ function SceneReview(
               className={s.outline}
             >
               <Mic size={15} />
-              Make UGC ad
+              {t("Make UGC ad")}
             </Link>
             <Link
               href={studioHref(
@@ -934,7 +964,7 @@ function SceneReview(
               )}
               className={s.outline}
             >
-              Open campaign
+              {t("Open campaign")}
               <ArrowRight size={15} />
             </Link>
           </div>
@@ -942,12 +972,12 @@ function SceneReview(
       )}
       {film && (
         <button type="button" className={s.outline} onClick={showPhoto}>
-          View approved preview
+          {t("View approved preview")}
         </button>
       )}
       {!film && showFilm && (
         <button type="button" className={s.outline} onClick={showFilm}>
-          View saved video
+          {t("View saved video")}
         </button>
       )}
     </section>
@@ -955,6 +985,7 @@ function SceneReview(
 }
 
 export function Director(props: Props) {
+  const { t } = useLocale();
   const { session, project, product } = props;
   const preset = props.preset?.split("-")[1];
   const initial: DirectorBrief = {
@@ -1034,12 +1065,12 @@ export function Director(props: Props) {
   if (loading)
     return (
       <p role="status" className={s.notice}>
-        Opening your scene…
+        {t("Opening your scene…")}
       </p>
     );
   return (
     <div ref={stage} className={d.director}>
-      <ol className={d.progress} aria-label="Director progress">
+      <ol className={d.progress} aria-label={t("Director progress")}>
         {["Set the scene", "Approve preview", "Create video"].map((step, i) => {
           const current = !active ? 0 : still.approved ? 2 : 1;
           return (
@@ -1055,7 +1086,7 @@ export function Director(props: Props) {
                   i + 1
                 )}
               </span>
-              {step}
+              {t(step)}
             </li>
           );
         })}
@@ -1064,20 +1095,20 @@ export function Director(props: Props) {
         <p className={s.error} role="alert">
           {error}{" "}
           <button type="button" onClick={() => void studio.refresh()}>
-            Refresh details
+            {t("Refresh details")}
           </button>
         </p>
       )}
       {failed && takes[0] === failed && !editing && (
         <p className={s.notice} role="status">
           {failed.statusDetail ||
-            "The last render failed. Review your scene before retrying."}
+            t("The last render failed. Review your scene before retrying.")}
         </p>
       )}
       <div className={s.stage}>
         <section
           className={s.preview + " " + d.board}
-          aria-label="Director preview"
+          aria-label={t("Director preview")}
         >
           <div className={s.media}>
             {result && !compare ? (
@@ -1089,7 +1120,7 @@ export function Director(props: Props) {
                 onError={() => mediaStatus(false)}
                 playsInline
                 controls
-                aria-label="Director video preview"
+                aria-label={t("Director video preview")}
               />
             ) : (
               <Image
@@ -1101,19 +1132,19 @@ export function Director(props: Props) {
                 onError={() => mediaStatus(false)}
                 alt={
                   active && !compare
-                    ? "Generated opening frame"
-                    : "Original garment"
+                    ? t("Generated opening frame")
+                    : t("Original garment")
                 }
               />
             )}
             <span className={s.tag}>
               {!active || compare
-                ? "Original garment"
+                ? t("Original garment")
                 : result
-                  ? "Video · " + result.director.seconds + "s"
+                  ? t("Video") + " · " + result.director.seconds + "s"
                   : still.approved
-                    ? "Approved preview"
-                    : "Opening frame"}
+                    ? t("Approved preview")
+                    : t("Opening frame")}
             </span>
             {active && (
               <button
@@ -1124,7 +1155,7 @@ export function Director(props: Props) {
                   showProduct(!compare);
                 }}
               >
-                {compare ? "Show result" : "Compare"}
+                {compare ? t("Show result") : t("Compare")}
               </button>
             )}
             {pending && (
@@ -1133,7 +1164,9 @@ export function Director(props: Props) {
                 <span>
                   {pending.statusDetail ||
                     (pending.state === "requires_reconciliation"
-                      ? "This job needs provider review. Your request is saved."
+                      ? t(
+                          "This job needs provider review. Your request is saved.",
+                        )
                       : "Creating your " +
                         (pending.video ? "video" : "preview") +
                         ". You can reopen this campaign later.")}
@@ -1144,14 +1177,16 @@ export function Director(props: Props) {
                   onClick={() => void studio.refresh(pending.id)}
                 >
                   <RefreshCw size={14} />
-                  Check status
+                  {t("Check status")}
                 </button>
               </div>
             )}
           </div>
           {ready === false && (
             <p role="alert" className={s.error}>
-              This take couldn’t load. Reload the page to view the saved result.
+              {t(
+                "This take couldn’t load. Reload the page to view the saved result.",
+              )}
             </p>
           )}
           <div className={s.review}>
@@ -1161,11 +1196,15 @@ export function Director(props: Props) {
               href={studioHref("video", workspace, "", "director")}
             >
               <ImagePlus size={15} />
-              New product
+              {t("New product")}
             </Link>
           </div>
           {previews.some((p) => p.assetId) && (
-            <div className={s.history} role="group" aria-label="Director takes">
+            <div
+              className={s.history}
+              role="group"
+              aria-label={t("Director takes")}
+            >
               {previews.map(
                 (item, i) =>
                   item.assetId && (
@@ -1183,7 +1222,7 @@ export function Director(props: Props) {
                         if (item.approved) props.chooseFrame(item.assetId!);
                       }}
                     >
-                      Preview {previews.length - i}
+                      {t("Preview")} {previews.length - i}
                       {item.approved && <Check size={13} />}
                     </button>
                   ),
@@ -1199,7 +1238,7 @@ export function Director(props: Props) {
                     watch(item.id);
                   }}
                 >
-                  Video {clips.length - i}
+                  {t("Video")} {clips.length - i}
                   {item.approved && <Check size={13} />}
                 </button>
               ))}

@@ -1,19 +1,16 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Camera,
-  ChevronLeft,
-  ChevronRight,
   Clapperboard,
   FolderOpen,
   Mic,
-  Play,
   Plus,
 } from "lucide-react";
 import {
@@ -27,9 +24,10 @@ import { presets } from "./presets";
 import s from "./studio.module.css";
 
 function Film({ workspace }: { workspace: string }) {
+  const { t } = useLocale();
   return (
     <div className={s.film}>
-      <Reel name="editorial" title="Editorial campaign" hero />
+      <Reel name="editorial" title={t("Editorial campaign")} />
       <Link
         className={s.story}
         href={studioHref("video", workspace, "", "director")}
@@ -38,143 +36,94 @@ function Film({ workspace }: { workspace: string }) {
         <span className={s.heroIcon}>
           <Clapperboard size={21} />
         </span>
-        <h2>AI Video</h2>
-        <p>Direct the model, movement and camera.</p>
+        <h2>{t("AI Video")}</h2>
+        <p>{t("Direct the model, movement and camera.")}</p>
         <span className={s.heroLink}>
-          Create video <ArrowUpRight size={16} />
+          {t("Create video")} <ArrowUpRight size={16} />
         </span>
       </Link>
-      <span className={x.reference}>Reference film</span>
+      <span className={x.reference}>{t("Reference film")}</span>
     </div>
   );
 }
 
+// Each row pairs still portraits with art-directed campaign layouts.
+// Links reuse the same preset IDs that the creation forms accept.
+const library = [
+  ["studio", "studio-scroll/jacket-studio"],
+  ["cinema", "editorial/winter-edit", "Outerwear", "The winter edit"],
+  ["evening", "editorial/after-dark"],
+  ["walk", "editorial/off-duty", "Essentials", "Off duty"],
+  ["push", "editorial/holiday-party", "Occasionwear", "After hours"],
+  ["natural", "studio-scroll/knit-interior"],
+  ["runway", "home-studio/ivory-blazer-model", "Tailoring", "The new suit"],
+  ["outdoor", "editorial/winter-wedding"],
+  ["city", "studio-scroll/knit-street"],
+  ["detail", "home-studio/garment-detail", "Knitwear", "Soft layers"],
+  ["turn", "studio-scroll/shirt-studio"],
+  ["creator", "studio-scroll/knit-studio", "The collection", "In stripes"],
+] as const;
+
 function Styles({ workspace }: { workspace: string }) {
-  const [mode, setMode] = useState("all");
-  const rail = useRef<HTMLDivElement>(null);
-  const [{ left, right }, shift] = useState({ left: false, right: true });
-  useEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    function update() {
-      if (el)
-        shift({
-          left: el.scrollLeft > 2,
-          right: el.scrollWidth - el.scrollLeft > el.clientWidth + 2,
-        });
-    }
-    el.scrollLeft = 0;
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    el.addEventListener("scroll", update);
-    return () => {
-      observer.disconnect();
-      el.removeEventListener("scroll", update);
-    };
-  }, [mode]);
-  function scroll(sign: number) {
-    const el = rail.current;
-    if (el)
-      el.scrollBy({
-        left: sign * el.clientWidth * 0.84,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-      });
-  }
+  const { t } = useLocale();
   return (
     <section className={s.presets} aria-labelledby="styles">
       <div className={s.row}>
-        <h2 id="styles">Style library</h2>
-        <div className={s.filters} role="group" aria-label="Filter styles">
-          {[
-            ["all", "All"],
-            ["photo", "Photo"],
-            ["video", "Video"],
-          ].map(([key, name]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={mode === key}
-              onClick={() => setMode(key)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div className={s.arrows}>
-          <button
-            type="button"
-            aria-label="Previous styles"
-            disabled={!left}
-            onClick={() => scroll(-1)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button
-            type="button"
-            aria-label="Next styles"
-            disabled={!right}
-            onClick={() => scroll(1)}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
+        <h2 id="styles">{t("Style library")}</h2>
       </div>
-      <div className={s.rail} ref={rail}>
-        {presets
-          .filter((p) => mode === "all" || mode === p.mode)
-          .map((p) => (
+      <div className={s.gallery}>
+        {library.map(([id, image, line, title]) => {
+          const p = presets.find((item) => item.id === id)!;
+          return (
             <Link
               className={s.tile}
-              key={p.id}
-              href={studioHref(p.mode, workspace, "", p.id)}
+              key={id}
+              href={studioHref(p.mode, workspace, "", id)}
               prefetch={false}
-              aria-label={p.label + " · " + p.mode}
+              aria-label={t(p.label) + " · " + t(p.mode)}
+              data-style={title ? "ad" : "portrait"}
             >
               <div className={s.cover}>
                 <Image
-                  src={p.image}
+                  src={"/" + image + ".webp"}
                   alt=""
                   fill
-                  sizes={
-                    p.id === "cinema"
-                      ? "(max-width: 700px) 90vw, 38vw"
-                      : "(max-width: 700px) 45vw, (max-width: 1100px) 24vw, 17vw"
-                  }
+                  sizes="(max-width: 760px) 48vw, (max-width: 1100px) 24vw, 21vw"
                   style={{ objectPosition: p.focus }}
                 />
-                <span className={s.kind}>
-                  {p.mode === "photo" ? (
-                    <Camera size={15} />
-                  ) : (
-                    <Play size={12} fill="currentColor" />
-                  )}
-                </span>
+                {title && (
+                  <div aria-hidden className={s.artwork} data-layout={id}>
+                    <span>{t(line)}</span>
+                    <strong>{t(title)}</strong>
+                    <small>{t("Shop the edit")}</small>
+                  </div>
+                )}
               </div>
               <span className={s.caption}>
-                {p.label}
+                {t(p.label)}
                 <ArrowUpRight size={15} />
               </span>
             </Link>
-          ))}
+          );
+        })}
       </div>
     </section>
   );
 }
 
 export function Explore({ session }: { session: StudioSession }) {
+  const { t } = useLocale();
   return (
     <>
       <div className={s.welcome + " " + x.welcome}>
         <div>
           <h1 className={s.headline}>
-            Create with <i>WearBrief.</i>
+            {t("Create with")} <i>WearBrief.</i>
           </h1>
           <p>
-            One garment, one campaign. Keep your photos, films and creator ads
-            together.
+            {t(
+              "One garment, one campaign. Keep your photos, films and creator ads together.",
+            )}
           </p>
         </div>
         <Link
@@ -182,7 +131,7 @@ export function Explore({ session }: { session: StudioSession }) {
           href={studioHref("campaign", session.workspace)}
         >
           <Plus size={16} />
-          Create campaign
+          {t("Create campaign")}
         </Link>
       </div>
       <div className={s.heroes + " " + x.heroes}>
@@ -202,10 +151,10 @@ export function Explore({ session }: { session: StudioSession }) {
             <span className={s.heroIcon}>
               <Camera size={21} />
             </span>
-            <h2>AI Photography</h2>
-            <p>Turn a product into a photoshoot.</p>
+            <h2>{t("AI Photography")}</h2>
+            <p>{t("Turn a product into a photoshoot.")}</p>
             <span className={s.heroLink}>
-              Create photo <ArrowUpRight size={16} />
+              {t("Create photo")} <ArrowUpRight size={16} />
             </span>
           </Link>
         </div>
@@ -226,10 +175,10 @@ export function Explore({ session }: { session: StudioSession }) {
             <span className={s.heroIcon}>
               <Mic size={21} />
             </span>
-            <h2>UGC Ads</h2>
-            <p>Creator try-ons with speech and subtitles.</p>
+            <h2>{t("UGC Ads")}</h2>
+            <p>{t("Creator try-ons with speech and subtitles.")}</p>
             <span className={s.heroLink}>
-              Create ad <ArrowUpRight size={16} />
+              {t("Create ad")} <ArrowUpRight size={16} />
             </span>
           </Link>
         </div>
@@ -254,27 +203,28 @@ export function ProjectShelf({
   mode?: CreationMode;
   preset?: string;
 }) {
+  const { t } = useLocale();
   const { signedIn, workspace, projects, more } = session;
   const link = studioHref("projects", workspace);
   const next = studioHref("campaign", workspace);
   return (
-    <section className={s.shelf} aria-label="Projects">
+    <section className={s.shelf} aria-label={t("Projects")}>
       <div className={s.row}>
         {page ? (
-          <h1 className={s.headline}>My projects</h1>
+          <h1 className={s.headline}>{t("My projects")}</h1>
         ) : (
           <h2>
-            {mode === "video" ? "Use a project photo" : "Recent projects"}
+            {mode === "video" ? t("Use a project photo") : t("Recent projects")}
           </h2>
         )}
         {page ? (
           <Link className={s.dark} href={next}>
             <Plus size={16} />
-            New project
+            {t("New project")}
           </Link>
         ) : (
           <Link className={s.seeAll} href={link}>
-            View all <ArrowRight size={15} />
+            {t("View all")} <ArrowRight size={15} />
           </Link>
         )}
       </div>
@@ -282,18 +232,24 @@ export function ProjectShelf({
         <div className={s.empty}>
           <FolderOpen size={31} />
           <h2>
-            {page && page > 1 ? "No more projects" : "Your shoots in one place"}
+            {page && page > 1
+              ? t("No more projects")
+              : t("Your shoots in one place")}
           </h2>
           <p>
             {signedIn
-              ? "Each product gets its own project with all your photos and videos."
-              : "Log in to access your saved photos, videos and works in progress."}
+              ? t(
+                  "Each product gets its own project with all your photos and videos.",
+                )
+              : t(
+                  "Log in to access your saved photos, videos and works in progress.",
+                )}
           </p>
           <Link
             className={s.dark}
             href={signedIn ? next : "/login?next=" + encodeURIComponent(link)}
           >
-            {signedIn ? "Create campaign" : "Log in to My projects"}
+            {signedIn ? t("Create campaign") : t("Log in to My projects")}
           </Link>
         </div>
       )}
@@ -331,23 +287,23 @@ export function ProjectShelf({
                 <Link
                   href={studioHref("photo", workspace, p.id)}
                   prefetch={false}
-                  aria-label={"Photos for " + p.name}
+                  aria-label={t("Photos for {name}", { name: p.name })}
                 >
                   <Camera size={14} />
-                  Photos
+                  {t("Photos")}
                 </Link>
                 <Link
                   href={studioHref("video", workspace, p.id)}
                   prefetch={false}
-                  aria-label={"Videos for " + p.name}
+                  aria-label={t("Videos for {name}", { name: p.name })}
                 >
                   <Clapperboard size={14} />
-                  Videos
+                  {t("Videos")}
                 </Link>
                 <Link
                   href={studioHref("ugc", workspace, p.id)}
                   prefetch={false}
-                  aria-label={"UGC ads for " + p.name}
+                  aria-label={t("UGC ads for {name}", { name: p.name })}
                 >
                   <Mic size={14} />
                   UGC
@@ -363,14 +319,14 @@ export function ProjectShelf({
             <Link
               href={studioHref("projects", workspace, "", "", "", page - 1)}
             >
-              <ArrowLeft size={16} /> Previous
+              <ArrowLeft size={16} /> {t("Previous")}
             </Link>
           )}
           {more && (
             <Link
               href={studioHref("projects", workspace, "", "", "", page + 1)}
             >
-              Next <ArrowRight size={16} />
+              {t("Next")} <ArrowRight size={16} />
             </Link>
           )}
         </div>

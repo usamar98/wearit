@@ -1,5 +1,7 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
+import { LanguageSelect } from "@/components/Locale";
 import Link from "next/link";
 import { createContext, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -40,11 +42,6 @@ const items = [
   { view: "video", label: "AI Video", icon: Clapperboard },
   { view: "ugc", label: "UGC Ads", icon: Mic },
 ] as const;
-const logo = (
-  <Link href="/" className={s.logo} aria-label="WearBrief home">
-    Wear<i>Brief</i>.
-  </Link>
-);
 
 export function StudioShell({
   session,
@@ -61,6 +58,12 @@ export function StudioShell({
   source: string;
   children: ReactNode;
 }) {
+  const { t } = useLocale();
+  const logo = (
+    <Link href="/" className={s.logo} aria-label={t("WearBrief home")}>
+      Wear<i>Brief</i>.
+    </Link>
+  );
   const menu = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   const [compact, setCompact] = useState(false);
@@ -70,7 +73,8 @@ export function StudioShell({
   const next = encodeURIComponent(
     studioHref(view, workspace, projectId, preset, source),
   );
-  const name = memberships.find((m) => m.id === workspace)?.name || "My studio";
+  const name =
+    memberships.find((m) => m.id === workspace)?.name || t("My studio");
   const sidebar = (
     <div className={s.sideContent}>
       <div className={s.brandRow}>
@@ -78,7 +82,7 @@ export function StudioShell({
         <button
           type="button"
           className={s.mobile}
-          aria-label="Close menu"
+          aria-label={t("Close menu")}
           onClick={() => menu.current?.close()}
         >
           <X size={22} />
@@ -86,7 +90,7 @@ export function StudioShell({
       </div>
       {memberships.length > 1 && (
         <select
-          aria-label="Switch workspace"
+          aria-label={t("Switch workspace")}
           value={workspace}
           onChange={(e) => {
             menu.current?.close();
@@ -100,10 +104,10 @@ export function StudioShell({
           ))}
         </select>
       )}
-      <nav aria-label="Studio navigation" className={s.links}>
+      <nav aria-label={t("Studio navigation")} className={s.links}>
         {["Workspace", "Create"].map((label, i) => (
           <div key={label}>
-            <span className={s.sectionLabel}>{label}</span>
+            <span className={s.sectionLabel}>{t(label)}</span>
             {items
               .slice(i ? 2 : 0, i ? undefined : 2)
               .map(({ view: key, label, icon: Icon }) => (
@@ -130,7 +134,7 @@ export function StudioShell({
                   onClick={() => menu.current?.close()}
                 >
                   <Icon size={18} />
-                  {label}
+                  {t(label)}
                 </Link>
               ))}
           </div>
@@ -146,11 +150,11 @@ export function StudioShell({
           }}
         >
           <BookOpen size={18} />
-          Studio guide
+          {t("Studio guide")}
         </button>
         <Link href="/personal">
           <Shirt size={18} />
-          Outfit planner
+          {t("Outfit planner")}
           <ArrowUpRight size={14} />
         </Link>
         <Link
@@ -161,12 +165,12 @@ export function StudioShell({
           }
         >
           <CreditCard size={18} />
-          {signedIn ? "Billing & plan" : "Pricing"}
+          {signedIn ? t("Billing & plan") : t("Pricing")}
         </Link>
         <div className={s.fine}>
-          <Link href="/contact">Support</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+          <Link href="/contact">{t("Support")}</Link>
+          <Link href="/privacy">{t("Privacy")}</Link>
+          <Link href="/terms">{t("Terms")}</Link>
         </div>
       </div>
     </div>
@@ -177,7 +181,7 @@ export function StudioShell({
       <dialog
         ref={menu}
         className={s.drawer}
-        aria-label="Studio menu"
+        aria-label={t("Studio menu")}
         onClick={(event) => {
           if (event.target === event.currentTarget) menu.current?.close();
         }}
@@ -189,7 +193,7 @@ export function StudioShell({
           <div className={s.desktop}>
             <button
               type="button"
-              aria-label={compact ? "Show sidebar" : "Hide sidebar"}
+              aria-label={compact ? t("Show sidebar") : t("Hide sidebar")}
               aria-expanded={!compact}
               className={s.icon}
               onClick={() => setCompact(!compact)}
@@ -198,13 +202,15 @@ export function StudioShell({
             </button>
             <span className={s.crumb}>{name}</span>
             <ChevronRight size={13} aria-hidden />
-            <span>{items.find((item) => item.view === view)?.label}</span>
+            <span>
+              {t(items.find((item) => item.view === view)?.label || "")}
+            </span>
           </div>
           <div className={s.mobile}>
             <button
               type="button"
               className={s.icon}
-              aria-label="Open menu"
+              aria-label={t("Open menu")}
               onClick={() => menu.current?.showModal()}
             >
               <Menu size={21} />
@@ -212,27 +218,32 @@ export function StudioShell({
             {logo}
           </div>
           <div className={s.tools}>
+            <LanguageSelect />
             <button
               type="button"
               className={s.guide}
-              aria-label="Studio guide"
+              aria-label={t("Studio guide")}
               onClick={() => guide.current?.showModal()}
             >
               <BookOpen size={17} />
-              <span>Studio guide</span>
+              <span>{t("Studio guide")}</span>
             </button>
             {signedIn ? (
-              <Link className={s.outline} href="/account" aria-label="Account">
+              <Link
+                className={s.outline}
+                href="/account"
+                aria-label={t("Account")}
+              >
                 <UserRound size={16} />
-                <span>Account</span>
+                <span>{t("Account")}</span>
               </Link>
             ) : (
               <>
                 <Link className={s.signin} href={"/login?next=" + next}>
-                  Log in
+                  {t("Log in")}
                 </Link>
                 <Link className={s.dark} href={"/signup?next=" + next}>
-                  Sign up
+                  {t("Sign up")}
                 </Link>
               </>
             )}
@@ -241,13 +252,15 @@ export function StudioShell({
         <div className={s.canvas}>
           {session.unavailable && (
             <p role="alert" className={s.notice}>
-              Your workspace could not be loaded.{" "}
-              <a href="/brands/dashboard">Try again</a>
+              {t("Your workspace could not be loaded.")}{" "}
+              <Link prefetch={false} href="/brands/dashboard">
+                {t("Try again")}
+              </Link>
             </p>
           )}
           {signedIn && !session.canEdit && (
             <p role="status" className={s.notice}>
-              You have view-only access to this workspace.
+              {t("You have view-only access to this workspace.")}
             </p>
           )}
           <FrameContext.Provider value={{ frame, chooseFrame }}>
@@ -257,10 +270,10 @@ export function StudioShell({
       </div>
       <dialog className={s.dialog} ref={guide} aria-labelledby="studio-guide">
         <div className={s.row}>
-          <h2 id="studio-guide">Your first shoot</h2>
+          <h2 id="studio-guide">{t("Your first shoot")}</h2>
           <button
             className={s.icon}
-            aria-label="Close guide"
+            aria-label={t("Close guide")}
             onClick={() => guide.current?.close()}
           >
             <X size={20} />
@@ -268,44 +281,53 @@ export function StudioShell({
         </div>
         <ol>
           <li>
-            <b>Start with a garment.</b> Upload a clear, evenly lit product
-            photo or import it from your store.
+            <b>{t("Start with a garment.")}</b>{" "}
+            {t(
+              "Upload a clear, evenly lit product photo or import it from your store.",
+            )}
           </li>
           <li>
-            <b>Choose a look.</b> Pick a preset and adjust the framing. You can
-            also use your own model reference.
+            <b>{t("Choose a look.")}</b>{" "}
+            {t(
+              "Pick a preset and adjust the framing. You can also use your own model reference.",
+            )}
           </li>
           <li>
-            <b>Review the result.</b> Check the cut, color and details. Approve
-            the photo to download it or use it in AI Video and UGC Ads.
+            <b>{t("Review the result.")}</b>{" "}
+            {t(
+              "Check the cut, color and details. Approve the photo to download it or use it in AI Video and UGC Ads.",
+            )}
           </li>
           <li>
-            <b>Direct the movement.</b> Choose a camera move, or upload an MP4
-            of an adult performance to guide the timing.
+            <b>{t("Direct the movement.")}</b>{" "}
+            {t(
+              "Choose a camera move, or upload an MP4 of an adult performance to guide the timing.",
+            )}
           </li>
           <li>
-            <b>Direct a fashion film.</b> Open AI Fashion Director in AI Video
-            to choose a model and location. Approve the opening frame, then
-            render directly or review a Kling draft before a separate 1080p
-            finish.
+            <b>{t("Direct a fashion film.")}</b>{" "}
+            {t(
+              "Open AI Fashion Director in AI Video to choose a model and location. Approve the opening frame, then render directly or review a Kling draft before a separate 1080p finish.",
+            )}
           </li>
           <li>
-            <b>Give it a voice.</b> Open UGC Ads with the same approved
-            portrait. Edit your script, check the delivery and review the
-            automatic subtitles.
+            <b>{t("Give it a voice.")}</b>{" "}
+            {t(
+              "Open UGC Ads with the same approved portrait. Edit your script, check the delivery and review the automatic subtitles.",
+            )}
           </li>
         </ol>
         <p>
-          Open a campaign in My projects to download your approved files.
-          Uploads and approvals are free. Each generated preview, draft and
-          final render has its own price.
+          {t(
+            "Open a campaign in My projects to download your approved files. Uploads and approvals are free. Each generated preview, draft and final render has its own price.",
+          )}
         </p>
         <Link
           className={s.dark}
           href={studioHref("photo", workspace)}
           onClick={() => guide.current?.close()}
         >
-          Start a photoshoot <ArrowUpRight size={16} />
+          {t("Start a photoshoot")} <ArrowUpRight size={16} />
         </Link>
       </dialog>
     </div>

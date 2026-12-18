@@ -1,3 +1,4 @@
+import { useLocale } from "@/components/Locale";
 import Image from "next/image";
 import type { Asset } from "@/lib/brands/content";
 import { studioRequest } from "@/components/brands/useAdvancedStudioJobs";
@@ -36,25 +37,26 @@ export function StyleSelect({
   disabled: boolean;
   onChange: (id: string) => void;
 }) {
+  const { t } = useLocale();
   const options = mode === "photo" ? photos : motions;
   return (
     <div
       className={s.choices}
       role="group"
-      aria-label={mode === "photo" ? "Photo style" : "Camera movement"}
+      aria-label={mode === "photo" ? t("Photo style") : t("Camera movement")}
     >
       <b>
-        {mode === "photo" ? "Style" : "Motion"}{" "}
-        <span>{options.find((p) => p.id === selected)?.label}</span>
+        {mode === "photo" ? t("Style") : t("Motion")}{" "}
+        <span>{t(options.find((p) => p.id === selected)?.label || "")}</span>
       </b>
       <div>
         {options.map((p) => (
           <button
             type="button"
             key={p.id}
-            aria-label={p.label}
+            aria-label={t(p.label)}
             aria-pressed={p.id === selected}
-            title={p.label}
+            title={t(p.label)}
             onClick={() => onChange(p.id)}
             disabled={disabled}
           >

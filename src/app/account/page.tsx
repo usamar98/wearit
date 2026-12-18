@@ -1,3 +1,4 @@
+import { getLocale } from "@/lib/i18n/server";
 import {
   AccountNav,
   AccountShell,
@@ -22,10 +23,11 @@ export const metadata = { ...PrivateMetadata, title: "Your account" };
 export const dynamic = "force-dynamic";
 
 export default async function Account() {
+  const { t } = await getLocale();
   const user = await pageUser("/account");
   if (!user)
     return (
-      <AccountShell label="WearBrief" title="Your account">
+      <AccountShell label="WearBrief" title={t("Your account")}>
         <SetupNote />
       </AccountShell>
     );
@@ -43,7 +45,7 @@ export default async function Account() {
         .catch(() => null)
     : null;
   return (
-    <AccountShell label="WearBrief" title="Your account">
+    <AccountShell label="WearBrief" title={t("Your account")}>
       <AccountNav />
       {allowed && (
         <AdminTesting
@@ -64,12 +66,12 @@ export default async function Account() {
         />
       )}
       <section className="member-panel">
-        <h2>Profile</h2>
+        <h2>{t("Profile")}</h2>
         {profile?.display_name && <p>{profile.display_name}</p>}
         <p>{user.email}</p>
       </section>
       <form action="/auth/logout" method="post">
-        <button className="button secondary">Sign out</button>
+        <button className="button secondary">{t("Sign out")}</button>
       </form>
     </AccountShell>
   );

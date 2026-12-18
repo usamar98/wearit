@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -65,11 +66,12 @@ type ShootModel = Exclude<
 >;
 const active = (job: PublicJob) =>
   ["queued", "processing", "requires_reconciliation"].includes(job.state);
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 3,
-});
+const usd = (locale: string) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 3,
+  });
 const grade = {
   ...photoEngines,
   "video-kling45": engineNames["video-kling45"],
@@ -82,12 +84,13 @@ const grade = {
 const lengths = [5, 10, 15, 20, 25, 30, 35, 40, 45];
 
 function Compare({ src }: { src: string }) {
+  const { t } = useLocale();
   const [percent, move] = useState(50);
   return (
     <div className={s.compare}>
       <Image
         src={src}
-        alt="Original product for comparison"
+        alt={t("Original product for comparison")}
         fill
         unoptimized
         style={{ clipPath: "inset(0 " + (100 - percent) + "% 0 0)" }}
@@ -97,7 +100,7 @@ function Compare({ src }: { src: string }) {
       </div>
       <input
         type="range"
-        aria-label="Reveal original photo"
+        aria-label={t("Reveal original photo")}
         min={0}
         max={100}
         value={percent}
@@ -116,6 +119,7 @@ export function Shoot({
   source,
   chooseFrame,
 }: Props) {
+  const { t, locale } = useLocale();
   const { workspace, canEdit } = session;
   const router = useRouter();
   const video = mode === "video";
@@ -307,7 +311,11 @@ export function Shoot({
   const review = current?.review?.status === "open";
   return (
     <div className={s.stage}>
-      <section className={s.preview} ref={preview} aria-label="Project preview">
+      <section
+        className={s.preview}
+        ref={preview}
+        aria-label={t("Project preview")}
+      >
         <div className={s.media}>
           {result && video ? (
             <video
@@ -316,7 +324,7 @@ export function Shoot({
               controls
               playsInline
               preload="metadata"
-              aria-label="Generated video"
+              aria-label={t("Generated video")}
             />
           ) : (
             <Image
@@ -324,10 +332,10 @@ export function Shoot({
               src={url(thumb)}
               alt={
                 result
-                  ? "Generated photo"
+                  ? t("Generated photo")
                   : video
-                    ? "Starting frame"
-                    : "Original product"
+                    ? t("Starting frame")
+                    : t("Original product")
               }
               unoptimized
               width={900}
@@ -340,13 +348,13 @@ export function Shoot({
           <span className={s.tag}>
             {result
               ? compare
-                ? "Original"
+                ? t("Original")
                 : current?.approved
-                  ? "Approved"
-                  : "For review"
+                  ? t("Approved")
+                  : t("For review")
               : video
-                ? "First frame"
-                : "Original"}
+                ? t("First frame")
+                : t("Original")}
           </span>
           {!video && result && (
             <button
@@ -356,7 +364,7 @@ export function Shoot({
               onClick={() => setCompare(!compare)}
             >
               <ChevronsLeftRight size={15} />
-              {compare ? "Show result" : "Compare"}
+              {compare ? t("Show result") : t("Compare")}
             </button>
           )}
           {pending && (
@@ -365,7 +373,7 @@ export function Shoot({
               <span>
                 {pending.statusDetail ||
                   (pending.state === "requires_reconciliation"
-                    ? "Checking the provider response. Your job is saved."
+                    ? t("Checking the provider response. Your job is saved.")
                     : "Creating your " +
                       (pending.video ? "video" : "photo") +
                       ". You can return to this project later.")}
@@ -376,7 +384,7 @@ export function Shoot({
                 onClick={() => void studio.refresh(pending.id)}
               >
                 <RotateCw size={14} />
-                Check status
+                {t("Check status")}
               </button>
             </div>
           )}
@@ -387,11 +395,14 @@ export function Shoot({
               <>
                 {review ? (
                   <p role="status">
-                    This result has a reported garment issue. Choose another
-                    take or generate a replacement.
+                    {t(
+                      "This result has a reported garment issue. Choose another take or generate a replacement.",
+                    )}
                   </p>
                 ) : (
-                  <p>Check the color, texture and fit before approving.</p>
+                  <p>
+                    {t("Check the color, texture and fit before approving.")}
+                  </p>
                 )}
                 {canEdit && !review && (
                   <button
@@ -401,7 +412,7 @@ export function Shoot({
                     onClick={approve}
                   >
                     <Check size={17} />
-                    Approve {video ? "video" : "photo"}
+                    {t(video ? "Approve video" : "Approve photo")}
                   </button>
                 )}
               </>
@@ -413,7 +424,7 @@ export function Shoot({
                   href={url(result) + "&download=1"}
                 >
                   <Download size={16} />
-                  Download {video ? "video" : "photo"}
+                  {t(video ? "Download video" : "Download photo")}
                 </a>
                 {!video && (
                   <Link
@@ -427,7 +438,7 @@ export function Shoot({
                     )}
                   >
                     <Clapperboard size={16} />
-                    Animate photo <ArrowUpRight size={15} />
+                    {t("Animate photo")} <ArrowUpRight size={15} />
                   </Link>
                 )}
                 {(video || current.onModelLook) && (
@@ -442,7 +453,7 @@ export function Shoot({
                     )}
                   >
                     <Mic size={16} />
-                    Make UGC ad
+                    {t("Make UGC ad")}
                   </Link>
                 )}
               </>
@@ -450,7 +461,7 @@ export function Shoot({
           </div>
         )}
         {results.some((j) => j.assetId) && (
-          <div className={s.history} role="group" aria-label="Saved takes">
+          <div className={s.history} role="group" aria-label={t("Saved takes")}>
             <button
               type="button"
               onClick={() => {
@@ -459,7 +470,7 @@ export function Shoot({
               }}
               aria-pressed={!result}
             >
-              {video ? "First frame" : "Original"}
+              {video ? t("First frame") : t("Original")}
             </button>
             {results
               .filter((j) => j.assetId)
@@ -474,7 +485,7 @@ export function Shoot({
                       chooseFrame(j.assetId);
                   }}
                 >
-                  {video ? "Video" : "Photo"} {all.length - i}
+                  {video ? t("Video") : t("Photo")} {all.length - i}
                   {j.approved && <Check size={13} />}
                 </button>
               ))}
@@ -483,7 +494,7 @@ export function Shoot({
         {current?.state === "failed" && (
           <p role="status">
             {current.statusDetail ||
-              "The last generation failed. You can try again."}
+              t("The last generation failed. You can try again.")}
           </p>
         )}
         {(alert || error) && (
@@ -497,16 +508,16 @@ export function Shoot({
                 void studio.refresh();
               }}
             >
-              Refresh details
+              {t("Refresh details")}
             </button>
           </p>
         )}
       </section>
       <form className={s.form} onSubmit={generate}>
-        <h2>{video ? "Direct your video" : "Set up your shoot"}</h2>
+        <h2>{video ? t("Direct your video") : t("Set up your shoot")}</h2>
         {video && (
           <div className={s.frames}>
-            <b>Starting frame</b>
+            <b>{t("Starting frame")}</b>
             <div>
               {frames.map((id, i) => (
                 <button
@@ -515,7 +526,7 @@ export function Shoot({
                   aria-pressed={frame === id}
                   aria-label={
                     id === product.asset_id
-                      ? "Original product"
+                      ? t("Original product")
                       : "Approved photo " + (frames.length - i - 1)
                   }
                   onClick={() => selectFrame(id)}
@@ -527,9 +538,11 @@ export function Shoot({
             </div>
             {frame === product.asset_id && (
               <p>
-                For a walking shot, start with a full-length photo of a model.{" "}
+                {t(
+                  "For a walking shot, start with a full-length photo of a model.",
+                )}{" "}
                 <Link href={studioHref("photo", workspace, project.id)}>
-                  Create one
+                  {t("Create one")}
                 </Link>
               </p>
             )}
@@ -558,7 +571,7 @@ export function Shoot({
         <div className={s.pair}>
           {!video ? (
             <label className={s.field}>
-              Aspect ratio
+              {t("Aspect ratio")}
               <select
                 value={ratio}
                 onChange={(e) => setRatio(e.target.value as typeof ratio)}
@@ -571,7 +584,7 @@ export function Shoot({
             </label>
           ) : (
             <label className={s.field}>
-              Duration
+              {t("Duration")}
               <select
                 value={seconds}
                 disabled={disabled}
@@ -586,14 +599,14 @@ export function Shoot({
               >
                 {lengths.map((n) => (
                   <option value={n} key={n}>
-                    {n} seconds
+                    {n} {t("seconds")}
                   </option>
                 ))}
               </select>
             </label>
           )}
           <label className={s.field}>
-            Quality
+            {t("Quality")}
             <select
               value={model}
               disabled={disabled}
@@ -620,7 +633,7 @@ export function Shoot({
         </div>
         {video && (
           <label className={s.field}>
-            Camera movement
+            {t("Camera movement")}
             <select
               disabled={disabled}
               value={camera}
@@ -631,20 +644,20 @@ export function Shoot({
             >
               {cameraKeys.map((id) => (
                 <option key={id} value={id}>
-                  {cameraLabels[id]}
+                  {t(cameraLabels[id])}
                 </option>
               ))}
             </select>
-            <span>{cameraMoves[camera]}</span>
+            <span>{t(cameraMoves[camera])}</span>
           </label>
         )}
         <details className={s.direction}>
           <summary>
             <SlidersHorizontal size={15} />
-            Creative direction <span>Optional</span>
+            {t("Creative direction")} <span>{t("Optional")}</span>
           </summary>
           <label className={s.field}>
-            {video ? "Motion notes" : "Photographer’s notes"}
+            {video ? t("Motion notes") : t("Photographer’s notes")}
             <textarea
               rows={3}
               maxLength={video ? 180 : 400}
@@ -653,15 +666,15 @@ export function Shoot({
               onChange={(e) => direct(e.target.value)}
               placeholder={
                 video
-                  ? "Keep the model centered as she turns…"
-                  : "Relaxed pose, soft shadows, arms at the sides…"
+                  ? t("Keep the model centered as she turns…")
+                  : t("Relaxed pose, soft shadows, arms at the sides…")
               }
             />
           </label>
           {!video && photo.talent !== "Garment only" && (
             <div className={s.fileRow}>
               <label className={s.field}>
-                Adult model reference
+                {t("Adult model reference")}
                 <input
                   type="file"
                   accept={accept}
@@ -670,13 +683,13 @@ export function Shoot({
                 />
                 <span>
                   {reference?.name ||
-                    "Without a reference, we’ll create an AI model."}
+                    t("Without a reference, we’ll create an AI model.")}
                 </span>
               </label>
               {reference && (
                 <button
                   type="button"
-                  aria-label="Remove model"
+                  aria-label={t("Remove model")}
                   disabled={disabled}
                   onClick={(e) => {
                     const input =
@@ -692,7 +705,7 @@ export function Shoot({
           )}
         </details>
         {loading ? (
-          <p role="status">Loading your saved work and pricing…</p>
+          <p role="status">{t("Loading your saved work and pricing…")}</p>
         ) : quote ? (
           <>
             <div className={s.quote} aria-live="polite">
@@ -700,29 +713,34 @@ export function Shoot({
                 <b>{video ? "MP4 · " + seconds + "s" : "JPEG · " + ratio}</b>
                 {quotedPrice !== null && (
                   <strong>
-                    {quotedPrice} {quotedPrice === 1 ? "credit" : "credits"}
+                    {quotedPrice}{" "}
+                    {quotedPrice === 1 ? t("credit") : t("credits")}
                   </strong>
                 )}
               </div>
               <span>{quote.label}</span>
               <span>
-                Estimated provider cost {usd.format(quote.estimatedUsd)}
+                {t("Estimated provider cost")}{" "}
+                {usd(locale).format(quote.estimatedUsd)}
                 {history.complimentary
-                  ? " · Complimentary access"
+                  ? " " + t("· Complimentary access")
                   : history.generationCredits != null
-                    ? " · " + history.generationCredits + " credits left"
+                    ? " · " +
+                      t("{count} credits left", {
+                        count: history.generationCredits,
+                      })
                     : ""}
               </span>
               {mini && seconds > 15 && (
-                <span>Two generated shots combined in one video.</span>
+                <span>{t("Two generated shots combined in one video.")}</span>
               )}
             </div>
             {!quote.enabled ? (
               <div className={s.notice} role="status">
-                {quote.reason}{" "}
+                {quote.reason && t(quote.reason)}{" "}
                 {quote.billingRequired ? (
                   <Link href={"/brands/billing?workspace=" + workspace}>
-                    View billing
+                    {t("View billing")}
                   </Link>
                 ) : (
                   <button
@@ -730,7 +748,7 @@ export function Shoot({
                     disabled={locked}
                     onClick={() => void studio.refresh()}
                   >
-                    Check again
+                    {t("Check again")}
                   </button>
                 )}
               </div>
@@ -743,8 +761,9 @@ export function Shoot({
                     disabled={disabled}
                     onChange={(e) => setRights(e.target.checked)}
                   />
-                  I have permission to send these images for generation and
-                  approve the cost above.
+                  {t(
+                    "I have permission to send these images for generation and approve the cost above.",
+                  )}
                 </label>
                 <button
                   className={s.primary}
@@ -753,19 +772,19 @@ export function Shoot({
                 >
                   <Sparkles size={16} />
                   {preparing
-                    ? "Starting…"
+                    ? t("Starting…")
                     : pending
-                      ? "In progress"
-                      : "Generate " + (video ? "video" : "photo")}
+                      ? t("In progress")
+                      : t(video ? "Generate video" : "Generate photo")}
                 </button>
               </>
             )}
           </>
         ) : (
           <p role="status">
-            Pricing is unavailable.{" "}
+            {t("Pricing is unavailable.")}{" "}
             <button type="button" onClick={() => void studio.refresh()}>
-              Retry
+              {t("Retry")}
             </button>
           </p>
         )}

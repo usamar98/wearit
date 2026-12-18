@@ -1,9 +1,10 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Stripe from "stripe";
-import { businessOffer, businessOfferIds } from "../src/lib/brands/plans.ts";
+import { studioOfferIds } from "../src/lib/brands/studio-plans.ts";
+import { businessOffer } from "../src/lib/brands/plans.ts";
 
-const catalog = "wearbrief-business-2026-12";
+const catalog = "wearbrief-studio-v1";
 
 async function ensureProduct(stripe, id, name) {
   try {
@@ -21,7 +22,7 @@ async function ensureProduct(stripe, id, name) {
 
 export async function provisionBusinessPrices(stripe, live) {
   const settings = {};
-  for (const id of businessOfferIds) {
+  for (const id of studioOfferIds) {
     const offer = businessOffer(id, live);
     const lookup = `${catalog}-${id}`;
     let price;
@@ -31,8 +32,8 @@ export async function provisionBusinessPrices(stripe, live) {
       const result = await stripe.prices.list({ lookup_keys: [lookup], limit: 1 });
       price = result.data[0];
       if (!price) {
-        const product = offer.interval ? "wearbrief_business_membership_2026" : "wearbrief_business_lifetime_2026";
-        await ensureProduct(stripe, product, offer.interval ? "WearBrief Business Membership" : "WearBrief Business Lifetime");
+        const product = "wearbrief_studio_v1_" + offer.tier;
+        await ensureProduct(stripe, product, "WearBrief " + offer.name);
         price = await stripe.prices.create({
           product, currency: "usd", unit_amount: offer.cents, lookup_key: lookup,
           ...(offer.interval ? { recurring: { interval: offer.interval } } : {}),

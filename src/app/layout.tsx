@@ -1,3 +1,5 @@
+import { LocaleProvider } from "@/components/Locale";
+import { getLocale } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
@@ -63,30 +65,42 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary" },
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const { locale, messages, t } = await getLocale();
   return (
-    <html lang="en" className={bodyFont.variable + " " + headlineFont.variable}>
+    <html
+      lang={locale}
+      className={bodyFont.variable + " " + headlineFont.variable}
+    >
       <VerificationHead />
       <body>
-        <a className="skip-link" href="#main">Skip to content</a>
-        <OutfitNav />
-        <main id="main">{children}</main>
-        <SiteFooter>
-          <Link className="wordmark" href="/">Wear<i>Brief</i>.</Link>
-          <nav aria-label="Support and policies">
-            <Link href="/brands/dashboard">Fashion studio</Link>
-            <Link href="/personal">Outfit planner</Link>
-            <Link href="/outfit-budget-calculator">Budget calculator</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/account">Account</Link>
-            <Link href="/contact">Support</Link>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/refunds">Refunds</Link>
-          </nav>
-        </SiteFooter>
+        <LocaleProvider locale={locale} messages={messages}>
+          <a className="skip-link" href="#main">
+            {t("Skip to content")}
+          </a>
+          <OutfitNav />
+          <main id="main">{children}</main>
+          <SiteFooter>
+            <Link className="wordmark" href="/">
+              Wear<i>Brief</i>.
+            </Link>
+            <nav aria-label={t("Support and policies")}>
+              <Link href="/brands/dashboard">{t("Fashion studio")}</Link>
+              <Link href="/personal">{t("Outfit planner")}</Link>
+              <Link href="/outfit-budget-calculator">
+                {t("Budget calculator")}
+              </Link>
+              <Link href="/pricing">{t("Pricing")}</Link>
+              <Link href="/account">{t("Account")}</Link>
+              <Link href="/contact">{t("Support")}</Link>
+              <Link href="/privacy">{t("Privacy")}</Link>
+              <Link href="/terms">{t("Terms")}</Link>
+              <Link href="/refunds">{t("Refunds")}</Link>
+            </nav>
+          </SiteFooter>
+        </LocaleProvider>
       </body>
     </html>
   );

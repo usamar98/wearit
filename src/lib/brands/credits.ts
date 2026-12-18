@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { adminDb, hasTestAccess, PlatformError } from "@/lib/platform/server";
 import { falBudget } from "./test-budget";
 import { brandPlanIds, type BrandPlan, type BusinessOfferId } from "./plans";
+import { studioMembershipTier } from "./studio-plans";
 import { brandGrowth, completeBrandGrowth } from "@/lib/growth/brands";
 
 export type BrandProvider = "fal" | "scrapecreators" | "gemini";
@@ -137,6 +138,7 @@ export async function readMemberWallet(ownerId: string, role: "owner" | "editor"
     complimentary,
     plan: complimentary ? "max" as const : best?.plan ?? (null as BrandPlan | null),
     offer: membership?.offer ?? null,
+    studioTier: studioMembershipTier(membership),
     expiresAt: displayed?.offer === "lifetime" ? null : displayed?.expires_at ?? null,
     workspaceLimit: Math.max(complimentary ? 10 : 1, ...valid.map((p) => p.workspace_limit)),
     purchases: role === "owner" ? purchases : [],

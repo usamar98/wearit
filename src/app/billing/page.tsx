@@ -1,3 +1,4 @@
+import { getLocale } from "@/lib/i18n/server";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import {
@@ -16,14 +17,19 @@ export default async function Billing({
 }: {
   searchParams: Promise<{ plan?: string; payment?: string; notice?: string }>;
 }) {
+  const { t: tr } = await getLocale();
   const { plan: requested, payment, notice } = await searchParams;
   const params = new URLSearchParams();
   if (typeof requested === "string") params.set("plan", requested);
-  if (payment === "received" || payment === "cancelled") params.set("payment", payment);
+  if (payment === "received" || payment === "cancelled")
+    params.set("payment", payment);
   const user = await pageUser("/billing" + (params.size ? "?" + params : ""));
   if (!user)
     return (
-      <AccountShell label="Your account" title="Membership & billing">
+      <AccountShell
+        label={tr("Your account")}
+        title={tr("Membership & billing")}
+      >
         <SetupNote />
       </AccountShell>
     );
@@ -53,9 +59,11 @@ export default async function Billing({
     sub = subs.data[0],
     billingReady = Boolean(process.env.STRIPE_SECRET_KEY);
   return (
-    <AccountShell label="Your account" title="Membership & billing">
+    <AccountShell label={tr("Your account")} title={tr("Membership & billing")}>
       <AccountNav />
-      <div className="member-links"><Link href="/brands/billing">Business billing</Link></div>
+      <div className="member-links">
+        <Link href="/brands/billing">{tr("Business billing")}</Link>
+      </div>
       {notice && (
         <p role="status" className="member-note">
           {notice}
@@ -63,36 +71,38 @@ export default async function Billing({
       )}
       {payment === "received" && (
         <p role="status" className="member-note">
-          Checkout finished. Your payment history updates after Stripe confirms payment.
+          {tr(
+            "Checkout finished. Your payment history updates after Stripe confirms payment.",
+          )}
         </p>
       )}
       {payment === "cancelled" && (
         <p className="member-note">
-          Checkout was closed. You can reopen your selected plan below.
+          {tr("Checkout was closed. You can reopen your selected plan below.")}
         </p>
       )}
       <section className="member-panel">
         <h2>
           {sub
             ? `${plans.find((p) => p.id === sub.plan)?.name || "WearBrief"} membership`
-            : "Your membership"}
+            : tr("Your membership")}
         </h2>
         <p>
           {sub
             ? `Your subscription is ${sub.status}.`
-            : "You have no subscription on record."}
+            : tr("You have no subscription on record.")}
         </p>
         {profile.data.stripe_customer_id &&
           process.env.STRIPE_PORTAL_CONFIGURATION_ID && (
             <form action="/api/billing/portal" method="post">
               <button className="button secondary">
-                Manage billing and invoices
+                {tr("Manage billing and invoices")}
               </button>
             </form>
           )}
       </section>
       <section className="member-panel">
-        <h2>{requested ? "Your selected plan" : "Choose a plan"}</h2>
+        <h2>{requested ? tr("Your selected plan") : tr("Choose a plan")}</h2>
         {billingReady && options.length ? (
           options
             .filter((p) => !requested || p.id === requested)
@@ -108,33 +118,38 @@ export default async function Billing({
                   ${p.price}{" "}
                   {p.recurring
                     ? `per ${p.term}, automatically renewed until cancellation.`
-                    : "once."}
+                    : tr("once.")}
                 </p>
                 <input type="hidden" name="plan" value={p.id} />
                 <input type="hidden" name="requestKey" value={randomUUID()} />
-                <button className="button">Continue to Stripe</button>
+                <button className="button">{tr("Continue to Stripe")}</button>
               </form>
             ))
         ) : (
           <p className="member-note">
-            No personal payment options are currently available.
+            {tr("No personal payment options are currently available.")}
           </p>
         )}
         {requested && !options.some((p) => p.id === requested) && (
-          <p>This plan is currently unavailable for checkout.</p>
+          <p>{tr("This plan is currently unavailable for checkout.")}</p>
         )}
-        {requested && <Link href="/billing">View all personal billing options</Link>}
+        {requested && (
+          <Link href="/billing">{tr("View all personal billing options")}</Link>
+        )}
       </section>
       <section className="member-panel">
-        <h2>Payment history</h2>
+        <h2>{tr("Payment history")}</h2>
         {history.data.length ? (
           <ul className="member-history">
             {history.data.map((row) => (
               <li key={row.id}>
                 <span>
-                  {plans.find((p) => p.id === row.plan)?.name || "Credit pack"}
+                  {plans.find((p) => p.id === row.plan)?.name ||
+                    tr("Credit pack")}
                 </span>
-                <span>${(row.amount_cents / 100).toFixed(2)} paid</span>
+                <span>
+                  ${(row.amount_cents / 100).toFixed(2)} {tr("paid")}
+                </span>
                 <span>
                   {new Date(row.created_at).toLocaleDateString("en-US", {
                     timeZone: "UTC",
@@ -144,7 +159,7 @@ export default async function Billing({
             ))}
           </ul>
         ) : (
-          <p>You have no recorded WearBrief payments.</p>
+          <p>{tr("You have no recorded WearBrief payments.")}</p>
         )}
       </section>
     </AccountShell>

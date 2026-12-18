@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 import { useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -48,6 +49,7 @@ export function Planner({
   saved?: string;
   reuseIndex?: string;
 }) {
+  const { t: tr } = useLocale();
   const [d, edit] = useState(initial),
     [view, setView] = useState(mode),
     [eligible, allow] = useState(false);
@@ -322,7 +324,7 @@ export function Planner({
   const reuse = reusable.length > 0 && (
     <details className="wb-fold">
       <summary>
-        Use my saved clothes
+        {tr("Use my saved clothes")}
         <ChevronDown size={16} />
       </summary>
       {reusable.map((piece) => (
@@ -356,17 +358,18 @@ export function Planner({
   );
   const feedback = (
     <div role="status" className="wb-message">
-      {busy ||
-        message ||
+      {tr(busy || message) ||
         (invalid
-          ? "Give each piece a name and set a positive budget above your buffer."
+          ? tr(
+              "Give each piece a name and set a positive budget above your buffer.",
+            )
           : "")}
     </div>
   );
   if (view === "resume")
     return (
       <p className="wb-wrap wb-page" role="status">
-        Opening your look…
+        {tr("Opening your look…")}
       </p>
     );
   if (calc)
@@ -374,29 +377,30 @@ export function Planner({
       <section className="wb-wrap wb-page">
         <p className="wb-label">
           <span />
-          Free · No sign-in
+          {tr("Free · No sign-in")}
         </p>
         <h1>
-          Outfit budget <i>calculator.</i>
+          {tr("Outfit budget")} <i>{tr("calculator.")}</i>
         </h1>
         <p className="wb-text">
-          Enter item prices in US dollars, set a buffer for tax and shipping,
-          and remove anything you own. Sample prices are editable.
+          {tr(
+            "Enter item prices in US dollars, set a buffer for tax and shipping, and remove anything you own. Sample prices are editable.",
+          )}
         </p>
         <div className="wb-columns wb-calculator">
           <div className="wb-box">
-            <h2>Your pieces</h2>
+            <h2>{tr("Your pieces")}</h2>
             <Rows d={d} change={change} manual />
             {reuse}
           </div>
           <aside className="wb-box">
-            <h2>Your spending limit</h2>
+            <h2>{tr("Your spending limit")}</h2>
             <Budget d={d} change={change} />
             <Totals d={d} change={change} />
             {feedback}
             {invalid ? (
               <button disabled className="wb-btn">
-                Use in Create
+                {tr("Use in Create")}
               </button>
             ) : (
               <Link
@@ -404,12 +408,12 @@ export function Planner({
                 className="wb-btn"
                 onClick={() => stash(d)}
               >
-                Use in Create <ArrowRight size={17} />
+                {tr("Use in Create")} <ArrowRight size={17} />
               </Link>
             )}
             <button className="wb-small-link" onClick={() => exportList(d)}>
               <Download size={15} />
-              Download shopping list
+              {tr("Download shopping list")}
             </button>
           </aside>
         </div>
@@ -419,21 +423,21 @@ export function Planner({
     <section className="wb-wrap wb-page">
       {testing && (
         <p className="wb-test-note">
-          Admin testing · Free Look Pass · $50 daily API limit
-          <a href="/account" className="wb-small-link">
-            Usage & settings →
-          </a>
+          {tr("Admin testing · Free Look Pass · $50 daily API limit")}
+          <Link href="/account" prefetch={false} className="wb-small-link">
+            {tr("Usage & settings →")}
+          </Link>
         </p>
       )}
       <div className="wb-columns">
         <div className="wb-stage">
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt="Your private outfit reference" />
+            <img src={url} alt={tr("Your private outfit reference")} />
           ) : (
             <Image
               src={samplePhoto.image}
-              alt={samplePhoto.alt}
+              alt={tr(samplePhoto.alt)}
               fill
               loading="eager"
               sizes="(max-width:800px) 95vw, 600px"
@@ -441,15 +445,15 @@ export function Planner({
           )}
           <span>
             {url
-              ? "Your reference"
+              ? tr("Your reference")
               : result &&
                   !d.inspiration &&
                   d.pieces.every((p) => p.item.source === "Sample")
-                ? "Sample look"
-                : "Style inspiration"}
+                ? tr("Sample look")
+                : tr("Style inspiration")}
           </span>
           {url && (
-            <button aria-label="Remove photo" onClick={removePhoto}>
+            <button aria-label={tr("Remove photo")} onClick={removePhoto}>
               <X size={19} />
             </button>
           )}
@@ -459,16 +463,16 @@ export function Planner({
             <>
               <p className="wb-label">
                 <span />
-                Create a look
+                {tr("Create a look")}
               </p>
               <h1>
                 {photo ? (
                   <>
-                    Recreate <i>a look.</i>
+                    {tr("Recreate")} <i>{tr("a look.")}</i>
                   </>
                 ) : (
                   <>
-                    Dress for <i>the occasion.</i>
+                    {tr("Dress for")} <i>{tr("the occasion.")}</i>
                   </>
                 )}
               </h1>
@@ -482,7 +486,7 @@ export function Planner({
                     notify("");
                   }}
                 >
-                  By occasion
+                  {tr("By occasion")}
                 </button>
                 <button
                   disabled={!!busy}
@@ -492,7 +496,7 @@ export function Planner({
                     notify("");
                   }}
                 >
-                  From a photo
+                  {tr("From a photo")}
                 </button>
               </div>
               <fieldset disabled={!!busy}>
@@ -500,8 +504,10 @@ export function Planner({
                   <>
                     <label className="wb-drop">
                       <ImagePlus />
-                      {file ? "Choose a different photo" : "Upload an outfit"}
-                      <small>JPG, PNG or WebP · 3 MB max</small>
+                      {file
+                        ? tr("Choose a different photo")
+                        : tr("Upload an outfit")}
+                      <small>{tr("JPG, PNG or WebP · 3 MB max")}</small>
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -516,39 +522,47 @@ export function Planner({
                           checked={consent}
                           onChange={(e) => approve(e.target.checked)}
                         />
-                        I have permission to send this image to Google Gemini
-                        for clothing analysis. WearBrief keeps no copy.{" "}
-                        <Link href="/privacy">Privacy</Link>
+                        {tr(
+                          "I have permission to send this image to Google Gemini for clothing analysis. WearBrief keeps no copy.",
+                        )}{" "}
+                        <Link href="/privacy">{tr("Privacy")}</Link>
                       </label>
                     ) : (
                       <p className="wb-text">
-                        Photo analysis is offline. Your reference stays in this
-                        tab while you add prices by hand.
+                        {tr(
+                          "Photo analysis is offline. Your reference stays in this tab while you add prices by hand.",
+                        )}
                       </p>
                     )}
                   </>
                 ) : (
                   <>
                     <label>
-                      Occasion
+                      {tr("Occasion")}
                       <select
                         value={d.theme}
                         onChange={(e) => selectTheme(Number(e.target.value))}
                       >
                         {[1, 0, 2, 3].map((i) => (
                           <option value={i} key={i}>
-                            {examples[i].title}
+                            {tr(examples[i].title)}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <p className="wb-text">Which pieces do you already own?</p>
+                    <p className="wb-text">
+                      {tr("Which pieces do you already own?")}
+                    </p>
                     <div className="wb-picks">
                       {d.pieces.map((p, i) => (
                         <button
                           key={p.kind}
                           aria-pressed={p.owned}
-                          title={p.item.name}
+                          title={
+                            p.item.source === "Sample"
+                              ? tr(p.item.name)
+                              : p.item.name
+                          }
                           onClick={() => {
                             change({
                               ...d,
@@ -562,7 +576,7 @@ export function Planner({
                           <Tile item={p.item} />
                           <span>
                             {p.owned && <Check size={14} />}
-                            {p.kind}
+                            {tr(p.kind)}
                           </span>
                         </button>
                       ))}
@@ -573,13 +587,15 @@ export function Planner({
                 <Budget d={d} change={change} />
                 <details className="wb-fold" open={config.feed || undefined}>
                   <summary>
-                    Sizes, date & preferences <ChevronDown size={16} />
+                    {tr("Sizes, date & preferences")} <ChevronDown size={16} />
                   </summary>
                   <Details d={d} change={change} />
                 </details>
                 {!photo && !canSearch && (
                   <p className="wb-text">
-                    Store search is offline. Start with editable sample prices.
+                    {tr(
+                      "Store search is offline. Start with editable sample prices.",
+                    )}
                   </p>
                 )}
                 {feedback}
@@ -594,11 +610,11 @@ export function Planner({
                 >
                   {photo
                     ? config.photo
-                      ? "Analyze my outfit"
-                      : "Plan with my photo"
+                      ? tr("Analyze my outfit")
+                      : tr("Plan with my photo")
                     : canSearch
-                      ? "Find my outfit"
-                      : "Build a sample look"}
+                      ? tr("Find my outfit")
+                      : tr("Build a sample look")}
                   <ArrowRight size={16} />
                 </button>
                 {message && (
@@ -607,7 +623,7 @@ export function Planner({
                     className="wb-link"
                     onClick={manualPlan}
                   >
-                    Continue with manual prices
+                    {tr("Continue with manual prices")}
                   </button>
                 )}
               </fieldset>
@@ -627,7 +643,7 @@ export function Planner({
                     window.scrollTo({ top: 0 });
                   }}
                 >
-                  ← New look
+                  {tr("← New look")}
                 </button>
                 <button
                   className="wb-small-link"
@@ -635,26 +651,26 @@ export function Planner({
                   disabled={!lib.loaded || invalid || !!busy}
                 >
                   <Bookmark size={15} />
-                  Save look
+                  {tr("Save look")}
                 </button>
               </div>
               <h1>
-                {d.title}
+                {tr(d.title)}
                 <i>.</i>
               </h1>
               <p className="wb-text">
                 {t.missing.some((p) => p.item.source === "Sample")
-                  ? "Sample items and prices · USD"
+                  ? tr("Sample items and prices · USD")
                   : t.missing.some((p) => p.item.source === "Listing")
-                    ? "Similar listings · Confirm size and stock in store"
-                    : "Your shopping plan · USD"}
+                    ? tr("Similar listings · Confirm size and stock in store")
+                    : tr("Your shopping plan · USD")}
               </p>
               <fieldset disabled={!!busy}>
                 <Budget d={d} change={change} />
                 <Totals d={d} change={change} />
                 <details className="wb-fold" open={config.feed || undefined}>
                   <summary>
-                    Sizes, date & preferences <ChevronDown size={16} />
+                    {tr("Sizes, date & preferences")} <ChevronDown size={16} />
                   </summary>
                   <Details d={d} change={change} />
                 </details>
@@ -666,8 +682,8 @@ export function Planner({
                   >
                     <ShoppingBag size={17} />
                     {t.missing.some((p) => p.item.url)
-                      ? "Refresh matches"
-                      : "Find store matches"}
+                      ? tr("Refresh matches")
+                      : tr("Find store matches")}
                   </button>
                 )}
                 {testing &&
@@ -679,7 +695,7 @@ export function Planner({
                       className="wb-link"
                       onClick={() => plan(false, true)}
                     >
-                      Search shopping listings instead
+                      {tr("Search shopping listings instead")}
                     </button>
                   )}
                 {feedback}
@@ -691,19 +707,23 @@ export function Planner({
                     onClick={() => exportList(d)}
                   >
                     <Download size={16} />
-                    Download list
+                    {tr("Download list")}
                   </button>
                   <Link className="wb-small-link" href="/saved">
-                    Saved looks →
+                    {tr("Saved looks →")}
                   </Link>
                 </div>
                 {testing && (
                   <div className="wb-offer">
-                    <h3>Free test pass</h3>
+                    <h3>{tr("Free test pass")}</h3>
                     <p>
                       {eligible
-                        ? "Compare these store matches and test two garment previews."
-                        : "This plan has no eligible merchant set. Test with three WearBrief sample outfits instead."}
+                        ? tr(
+                            "Compare these store matches and test two garment previews.",
+                          )
+                        : tr(
+                            "This plan has no eligible merchant set. Test with three WearBrief sample outfits instead.",
+                          )}
                     </p>
                     <button
                       onClick={testPass}
@@ -711,8 +731,8 @@ export function Planner({
                       disabled={!!busy}
                     >
                       {eligible
-                        ? "Open free Look Pass"
-                        : "Open sample Look Pass"}
+                        ? tr("Open free Look Pass")
+                        : tr("Open sample Look Pass")}
                     </button>
                   </div>
                 )}
@@ -733,7 +753,7 @@ export function Planner({
                         setOffer(true);
                       }}
                     >
-                      Compare looks & try on · $7
+                      {tr("Compare looks & try on · $7")}
                     </button>
                   ))}
               </fieldset>

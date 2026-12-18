@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/components/Locale";
 import { useState } from "react";
 import { ArrowRight, Bookmark, Shirt, Trash2, CloudUpload } from "lucide-react";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import { type Draft, usd, total } from "@/lib/outfits/model";
 import { Tile } from "./Tile";
 import { stash, useLibrary, note, exportList } from "./library";
 export function Saved() {
+  const { t: tr } = useLocale();
   const lib = useLibrary();
   const [tab, setTab] = useState("My outfits"),
     [message, notify] = useState("");
@@ -37,47 +39,53 @@ export function Saved() {
     <div className="wb-wrap wb-page">
       <div className="wb-split">
         <h1>
-          Saved <i>looks.</i>
+          {tr("Saved")} <i>{tr("looks.")}</i>
         </h1>
         <Link href="/create" className="wb-btn">
-          Create a look <ArrowRight size={17} />
+          {tr("Create a look")} <ArrowRight size={17} />
         </Link>
       </div>
       <div className="wb-tabs">
         {["My outfits", "My clothes"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
+            {tr(t)}
           </button>
         ))}
       </div>
       {lib.testing && (
         <p className="wb-text">
-          Admin testing · Test saves and the last six test passes are separate
-          from your account purchases.{" "}
+          {tr(
+            "Admin testing · Test saves and the last six test passes are separate from your account purchases.",
+          )}{" "}
           <Link className="wb-link" href="/account">
-            Manage testing
+            {tr("Manage testing")}
           </Link>
         </p>
       )}
       {lib.loaded && !lib.signed && (
         <p className="wb-text">
-          Device saves stay in this browser.{" "}
-          <Link href="/login?next=/saved">Sign in to sync your looks</Link>.
+          {tr("Device saves stay in this browser.")}{" "}
+          <Link href="/login?next=/saved">
+            {tr("Sign in to sync your looks")}
+          </Link>
+          .
         </p>
       )}
       <p className="wb-text" role="status">
-        {message || lib.message}
+        {tr(message || lib.message)}
       </p>
       {!lib.loaded ? (
-        <p>Opening your looks…</p>
+        <p>{tr("Opening your looks…")}</p>
       ) : tab === "My clothes" ? (
         <div className="wb-grid">
           {pieces.map(({ piece: p, href }) => (
             <div key={p.item.name} className="wb-box">
               <Tile item={p.item} />
-              <strong>{p.item.name}</strong>
+              <strong>
+                {p.item.source === "Sample" ? tr(p.item.name) : p.item.name}
+              </strong>
               <Link className="wb-small-link" href={href}>
-                Use in a new look <ArrowRight size={14} />
+                {tr("Use in a new look")} <ArrowRight size={14} />
               </Link>
             </div>
           ))}
@@ -85,7 +93,9 @@ export function Saved() {
             <div>
               <Shirt />
               <p>
-                Mark a piece “I own this” and save its look to keep it here.
+                {tr(
+                  "Mark a piece “I own this” and save its look to keep it here.",
+                )}
               </p>
             </div>
           )}
@@ -101,7 +111,7 @@ export function Saved() {
                 order.id
               }
             >
-              {order.testing ? "Open test pass" : "Open Look Pass"} ·{" "}
+              {order.testing ? tr("Open test pass") : tr("Open Look Pass")} ·{" "}
               {new Date(
                 order.testing ? order.created : order.paid_at,
               ).toLocaleDateString("en-US")}{" "}
@@ -111,10 +121,14 @@ export function Saved() {
           {!lib.looks.length ? (
             <section className="wb-box wb-empty">
               <Bookmark />
-              <h2>Your next outfit starts here.</h2>
-              <p>Save a look to keep its shopping list and budget together.</p>
+              <h2>{tr("Your next outfit starts here.")}</h2>
+              <p>
+                {tr(
+                  "Save a look to keep its shopping list and budget together.",
+                )}
+              </p>
               <Link href="/create?example=0" className="wb-small-link">
-                Explore a sample look →
+                {tr("Explore a sample look →")}
               </Link>
             </section>
           ) : (
@@ -135,17 +149,17 @@ export function Saved() {
                           <Tile item={p.item} key={i} />
                         ))}
                       </div>
-                      <h2>{d.title}</h2>
+                      <h2>{tr(d.title)}</h2>
                       <p className="wb-text">
                         {t.unknown
-                          ? "Missing prices"
-                          : usd(t.items) + " in items"}{" "}
-                        · {synced ? "Account" : "This device"}
+                          ? tr("Missing prices")
+                          : usd(t.items) + " " + tr("in items")}{" "}
+                        · {synced ? tr("Account") : tr("This device")}
                       </p>
                     </Link>
                     <div className="wb-split">
                       <button className="wb-link" onClick={() => exportList(d)}>
-                        Download list
+                        {tr("Download list")}
                       </button>
                       {lib.signed && !synced && (
                         <button
@@ -155,11 +169,11 @@ export function Saved() {
                           }
                         >
                           <CloudUpload size={15} />
-                          Sync
+                          {tr("Sync")}
                         </button>
                       )}
                       <button
-                        aria-label={"Remove " + d.title}
+                        aria-label={tr("Remove {name}", { name: tr(d.title) })}
                         className="wb-icon"
                         onClick={() => {
                           if (confirm("Remove this saved look?"))

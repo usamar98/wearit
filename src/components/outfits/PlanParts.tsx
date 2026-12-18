@@ -1,3 +1,4 @@
+import { useLocale } from "@/components/Locale";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -29,13 +30,14 @@ export function Amount({
   value: number | null;
   set: (v: number | null) => void;
 }) {
+  const { t: tr } = useLocale();
   return (
     <label>
-      {name}
+      {tr(name)}
       <span className="wb-money">
         <span>$</span>
         <input
-          aria-label={name}
+          aria-label={tr(name)}
           type="number"
           step=".01"
           min={0}
@@ -78,20 +80,21 @@ export function Budget({ d, change }: Props) {
   );
 }
 export function Details({ d, change }: Props) {
+  const { t: tr } = useLocale();
   return (
     <>
       <div className="wb-fields">
         <label>
-          Clothing size
+          {tr("Clothing size")}
           <input
-            placeholder="US 6, M…"
+            placeholder={tr("US 6, M…")}
             maxLength={20}
             value={d.size}
             onChange={(e) => change({ ...d, size: e.target.value })}
           />
         </label>
         <label>
-          US shoe size
+          {tr("US shoe size")}
           <input
             maxLength={15}
             value={d.shoeSize}
@@ -101,7 +104,7 @@ export function Details({ d, change }: Props) {
         </label>
       </div>
       <label>
-        Event date (optional)
+        {tr("Event date (optional)")}
         <input
           type="date"
           value={d.date}
@@ -114,7 +117,7 @@ export function Details({ d, change }: Props) {
           checked={d.flats}
           onChange={(e) => change({ ...d, flats: e.target.checked })}
         />
-        Flat shoes only
+        {tr("Flat shoes only")}
       </label>
     </>
   );
@@ -124,6 +127,7 @@ export function Rows({
   change,
   manual = false,
 }: Props & { manual?: boolean }) {
+  const { t: tr } = useLocale();
   const set = (i: number, p: Piece) =>
     change({ ...d, pieces: d.pieces.map((row, j) => (i === j ? p : row)) });
   return (
@@ -133,10 +137,10 @@ export function Rows({
         const editor = (
           <div className="wb-controls">
             <label>
-              Piece name
+              {tr("Piece name")}
               <input
                 maxLength={100}
-                value={item.name}
+                value={item.source === "Sample" ? tr(item.name) : item.name}
                 onChange={(e) =>
                   set(i, {
                     kind,
@@ -162,7 +166,7 @@ export function Rows({
               }
             />
             <label>
-              Category
+              {tr("Category")}
               <select
                 value={kind}
                 onChange={(e) =>
@@ -178,14 +182,18 @@ export function Rows({
                 }
               >
                 {kinds.map((k) => (
-                  <option key={k}>{k}</option>
+                  <option value={k} key={k}>
+                    {tr(k)}
+                  </option>
                 ))}
               </select>
             </label>
             <button
               type="button"
               className="wb-icon"
-              aria-label={"Remove " + item.name}
+              aria-label={tr("Remove {name}", {
+                name: item.source === "Sample" ? tr(item.name) : item.name,
+              })}
               disabled={d.pieces.length === 1}
               onClick={() =>
                 change({ ...d, pieces: d.pieces.filter((_, j) => i !== j) })
@@ -208,10 +216,10 @@ export function Rows({
             {owned ? (
               <>
                 <Check size={13} />
-                Owned
+                {tr("Owned")}
               </>
             ) : (
-              "I own this"
+              tr("I own this")
             )}
           </button>
         );
@@ -228,36 +236,40 @@ export function Rows({
                   <Tile item={item} />
                   <div>
                     <div className="wb-split">
-                      <strong>{item.name || "Unnamed item"}</strong>
+                      <strong>
+                        {item.source === "Sample"
+                          ? tr(item.name)
+                          : item.name || tr("Unnamed item")}
+                      </strong>
                       <b>{owned ? "$0" : usd(item.cents)}</b>
                     </div>
                     <small>
                       {owned
-                        ? "From your closet"
+                        ? tr("From your closet")
                         : item.source === "Retailer"
                           ? [
                               item.merchant,
                               item.size,
-                              "In stock when checked",
+                              tr("In stock when checked"),
                             ].join(" · ")
                           : item.source === "Listing"
-                            ? item.merchant + " · Check size and stock"
-                            : item.source + " price"}
+                            ? item.merchant + " · " + tr("Check size and stock")
+                            : tr(item.source + " price")}
                     </small>
                     {!owned && item.url && (
                       <small>
-                        Checked{" "}
+                        {tr("Checked")}{" "}
                         {new Date(item.checked!).toLocaleString("en-US", {
                           dateStyle: "short",
                           timeStyle: "short",
                         })}{" "}
                         ·{" "}
                         {item.shipping == null
-                          ? "Delivery cost unknown"
-                          : usd(item.shipping) + " shipping"}
+                          ? tr("Delivery cost unknown")
+                          : usd(item.shipping) + " " + tr("shipping")}
                         {item.arrives
-                          ? " · Estimated by " + item.arrives
-                          : " · Check arrival"}
+                          ? " · " + tr("Estimated by") + " " + item.arrives
+                          : " " + tr("· Check arrival")}
                       </small>
                     )}
                     <div className="wb-inline">
@@ -272,7 +284,7 @@ export function Rows({
                           }}
                         >
                           <RefreshCw size={12} />
-                          Swap for {usd(alternative.cents)}
+                          {tr("Swap for")} {usd(alternative.cents)}
                         </button>
                       )}
                       {!owned && item.url && (
@@ -284,8 +296,8 @@ export function Rows({
                           onClick={() => event("retailer")}
                         >
                           {item.source === "Retailer"
-                            ? "Shop"
-                            : "Check listing"}
+                            ? tr("Shop")
+                            : tr("Check listing")}
                           <ArrowUpRight size={13} />
                         </a>
                       )}
@@ -305,7 +317,7 @@ export function Rows({
                   }}
                 >
                   <summary>
-                    Edit piece <ChevronDown size={13} />
+                    {tr("Edit piece")} <ChevronDown size={13} />
                   </summary>
                   {editor}
                 </details>
@@ -333,13 +345,14 @@ export function Rows({
           }
         >
           <Plus size={16} />
-          Add a piece
+          {tr("Add a piece")}
         </button>
       )}
     </div>
   );
 }
 export function Totals({ d, change }: Props) {
+  const { t: tr } = useLocale();
   const { items, remaining, shipping, unknown, missing } = total(d);
   const over = remaining !== null && remaining < 0;
   const adjustable =
@@ -354,12 +367,14 @@ export function Totals({ d, change }: Props) {
   return (
     <div className="wb-total" aria-live="polite">
       <div className="wb-split">
-        <strong>{missing.length} to buy</strong>
-        <b>{unknown ? "Missing prices" : usd(items + shipping)}</b>
+        <strong>
+          {missing.length} {tr("to buy")}
+        </strong>
+        <b>{unknown ? tr("Missing prices") : usd(items + shipping)}</b>
       </div>
       <small>
-        {usd(items)} in priced items · {usd(shipping)} known shipping ·{" "}
-        {usd(d.reserve)} set aside
+        {usd(items)} {tr("in priced items ·")} {usd(shipping)}{" "}
+        {tr("known shipping ·")} {usd(d.reserve)} {tr("set aside")}
       </small>
       <div className="wb-bar">
         <div
@@ -376,8 +391,10 @@ export function Totals({ d, change }: Props) {
       <div className="wb-split">
         <strong className={over ? "over" : ""}>
           {remaining === null
-            ? "Add missing prices"
-            : usd(Math.abs(remaining)) + (over ? " over budget" : " left")}
+            ? tr("Add missing prices")
+            : usd(Math.abs(remaining)) +
+              " " +
+              tr(over ? "over budget" : "left")}
         </strong>
         {adjustable && (
           <button
@@ -388,19 +405,23 @@ export function Totals({ d, change }: Props) {
               event("swap");
             }}
           >
-            Apply cheaper swaps
+            {tr("Apply cheaper swaps")}
           </button>
         )}
       </div>
       {keep && (
         <small>
-          Have something like “{keep.item.name}”? Mark it owned to save{" "}
+          {tr("Have something like “")}
+          {keep.item.source === "Sample" ? tr(keep.item.name) : keep.item.name}
+          {tr("”? Mark it owned to save")}{" "}
           {usd((keep.item.cents ?? 0) + (keep.item.shipping ?? 0))}.
         </small>
       )}
       {missing.some((p) => p.item.url) && (
         <small>
-          Check tax, stock and delivery with each retailer before purchase.
+          {tr(
+            "Check tax, stock and delivery with each retailer before purchase.",
+          )}
         </small>
       )}
     </div>
@@ -415,17 +436,18 @@ export function CheckoutOffer({
   busy: boolean;
   signed: boolean;
 }) {
+  const { t: tr } = useLocale();
   return (
     <div className="wb-offer">
-      <h3>Compare two more looks</h3>
+      <h3>{tr("Compare two more looks")}</h3>
       <p>
-        Get two different options within budget and two AI garment previews. A
-        one-time $7 fee, separate from your clothes. No renewal. Fit and sizing
-        are approximate.
+        {tr(
+          "Get two different options within budget and two AI garment previews. A one-time $7 fee, separate from your clothes. No renewal. Fit and sizing are approximate.",
+        )}
       </p>
       {signed ? (
         <button disabled={busy} className="wb-btn" onClick={buy}>
-          Get Look Pass · $7
+          {tr("Get Look Pass · $7")}
         </button>
       ) : (
         <Link
@@ -433,11 +455,11 @@ export function CheckoutOffer({
           className="wb-small-link"
           onClick={buy}
         >
-          Sign in for a $7 Look Pass →
+          {tr("Sign in for a $7 Look Pass →")}
         </Link>
       )}
       <small>
-        See <Link href="/refunds">delivery and refunds</Link>.
+        {tr("See")} <Link href="/refunds">{tr("delivery and refunds")}</Link>.
       </small>
     </div>
   );

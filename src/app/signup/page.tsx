@@ -1,5 +1,9 @@
 import { LoginForm, PrivateMetadata } from "@/lib/platform/account-ui";
-export const metadata = { ...PrivateMetadata, title: "Create an account" };
+import { getLocale } from "@/lib/i18n/server";
+export async function generateMetadata() {
+  const { t } = await getLocale();
+  return { ...PrivateMetadata, title: t("Create an account") };
+}
 export default async function Signup({
   searchParams,
 }: {
