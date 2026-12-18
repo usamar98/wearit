@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -37,12 +37,14 @@ export function Planner({
   initial,
   mode,
   config,
+  testing = false,
   saved,
   reuseIndex,
 }: {
   initial: Draft;
   mode: Mode;
   config: ReturnType<typeof settings>;
+  testing?: boolean;
   saved?: string;
   reuseIndex?: string;
 }) {
@@ -157,6 +159,24 @@ export function Planner({
     setUrl("");
     approve(false);
   }
+  // A file chosen before hydration is already in the input when the ref attaches.
+  const acceptPhoto = useCallback((input: HTMLInputElement | null) => {
+    const next = input?.files?.[0];
+    if (!input || !next) return;
+    input.value = "";
+    setUrl("");
+    approve(false);
+    if (
+      next.size > 3145728 ||
+      !["image/jpeg", "image/png", "image/webp"].includes(next.type)
+    ) {
+      pick(undefined);
+      notify("Choose a JPG, PNG or WebP under 3 MB.");
+      return;
+    }
+    pick(next);
+    notify("");
+  }, []);
   function selectTheme(index: number) {
     const next = sample(index, crypto.randomUUID());
     change({
@@ -207,7 +227,7 @@ export function Planner({
       : d;
     reveal({ ...next, id: crypto.randomUUID() });
   }
-  async function plan(analysis = false) {
+  async function plan(analysis = false, listings = false) {
     if (invalid || busy) return;
     notify("");
     if ((photo && !config.photo) || (!analysis && !canSearch))
@@ -215,6 +235,8 @@ export function Planner({
     working(analysis ? "Reading your photo…" : "Checking store prices…");
     try {
       const form = new FormData();
+      if (testing) form.set("testing", "1");
+      if (listings) form.set("search", "discovery");
       form.set("draft", JSON.stringify(d));
       if (analysis && file) {
         form.set("photo", file);
@@ -226,6 +248,7 @@ export function Planner({
           setTimeout(resolve, Math.min(2000 + i * 600, 8000)),
         );
         const f = new FormData();
+        if (testing) f.set("testing", "1");
         f.set("ticket", r.ticket);
         f.set("proof", r.proof);
         r = await api("plan", f);
@@ -266,14 +289,29 @@ export function Planner({
       working("");
     }
   }
+  async function testPass() {
+    working("Opening free test pass…");
+    try {
+      const r = await api(
+        "testing",
+        eligible ? { action: "pass", draft: d } : { action: "sample" },
+      );
+      window.location.assign(r.url);
+    } catch (e) {
+      notify(note(e));
+      working("");
+    }
+  }
   async function save() {
     working("Saving…");
     try {
       await lib.save(d);
       notify(
-        lib.signed
-          ? "Saved to your account."
-          : "Saved on this device. Sign in from Saved looks to sync.",
+        lib.testing
+          ? "Saved to your private test library."
+          : lib.signed
+            ? "Saved to your account."
+            : "Saved on this device. Sign in from Saved looks to sync.",
       );
     } catch (e) {
       notify(note(e));
@@ -379,6 +417,14 @@ export function Planner({
     );
   return (
     <section className="wb-wrap wb-page">
+      {testing && (
+        <p className="wb-test-note">
+          Admin testing · Free Look Pass · $50 daily API limit
+          <a href="/account" className="wb-small-link">
+            Usage & settings →
+          </a>
+        </p>
+      )}
       <div className="wb-columns">
         <div className="wb-stage">
           {url ? (
@@ -459,22 +505,8 @@ export function Planner({
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) => {
-                          const next = e.target.files?.[0];
-                          if (!next) return;
-                          if (
-                            next.size > 3145728 ||
-                            !["image/jpeg", "image/png", "image/webp"].includes(
-                              next.type,
-                            )
-                          ) {
-                            notify("Choose a JPG, PNG or WebP under 3 MB.");
-                            return;
-                          }
-                          removePhoto();
-                          pick(next);
-                          notify("");
-                        }}
+                        ref={acceptPhoto}
+                        onChange={(e) => acceptPhoto(e.currentTarget)}
                       />
                     </label>
                     {config.photo ? (
@@ -638,6 +670,18 @@ export function Planner({
                       : "Find store matches"}
                   </button>
                 )}
+                {testing &&
+                  config.feed &&
+                  config.discovery &&
+                  t.missing.length > 0 && (
+                    <button
+                      disabled={invalid}
+                      className="wb-link"
+                      onClick={() => plan(false, true)}
+                    >
+                      Search shopping listings instead
+                    </button>
+                  )}
                 {feedback}
                 <Rows d={d} change={change} />
                 {reuse}
@@ -653,7 +697,27 @@ export function Planner({
                     Saved looks →
                   </Link>
                 </div>
-                {eligible &&
+                {testing && (
+                  <div className="wb-offer">
+                    <h3>Free test pass</h3>
+                    <p>
+                      {eligible
+                        ? "Compare these store matches and test two garment previews."
+                        : "This plan has no eligible merchant set. Test with three WearBrief sample outfits instead."}
+                    </p>
+                    <button
+                      onClick={testPass}
+                      className="wb-btn"
+                      disabled={!!busy}
+                    >
+                      {eligible
+                        ? "Open free Look Pass"
+                        : "Open sample Look Pass"}
+                    </button>
+                  </div>
+                )}
+                {!testing &&
+                  eligible &&
                   config.pass &&
                   (offer ? (
                     <CheckoutOffer

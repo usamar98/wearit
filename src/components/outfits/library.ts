@@ -3,7 +3,10 @@ import { useState, useEffect } from "react";
 import { draftSchema, type Draft, downloadText } from "@/lib/outfits/model";
 const key = "wearbrief:device:looks:1";
 export const draftKey = "wearbrief:current:1";
-type Order = { id: string; paid_at: string };
+type Order = { id: string } & (
+  | { testing: true; created: string }
+  | { testing?: false; paid_at: string }
+);
 export function event(action: string) {
   if (
     process.env.NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED !== "true" ||
@@ -76,6 +79,7 @@ export function useLibrary() {
   const [cloud, setCloud] = useState<Draft[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [signed, setSigned] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -91,6 +95,7 @@ export function useLibrary() {
           const r = await api("saved");
           if (!alive) return;
           setCloud(draftSchema.array().parse(r.looks));
+          setTesting(!!r.testing);
           setOrders(r.passes);
         }
       } catch {
@@ -123,7 +128,7 @@ export function useLibrary() {
   async function save(d: Draft) {
     const draft = draftSchema.parse(d);
     if (signed) {
-      await api("saved", { draft });
+      await api("saved", { draft, testing });
       setCloud((v) => [draft, ...v.filter((l) => l.id !== draft.id)]);
     } else
       write([draft, ...device.filter((l) => l.id !== draft.id)].slice(0, 50));
@@ -131,14 +136,24 @@ export function useLibrary() {
   }
   async function remove(d: Draft) {
     if (cloud.some((l) => l.id === d.id)) {
-      await api("saved", { remove: d.id });
+      await api("saved", { remove: d.id, testing });
       setCloud((v) => v.filter((l) => l.id !== d.id));
     }
-    write(device.filter((l) => l.id !== d.id));
+    if (!testing) write(device.filter((l) => l.id !== d.id));
   }
   const looks = [
     ...cloud,
-    ...device.filter((d) => !cloud.some((l) => l.id === d.id)),
+    ...(testing ? [] : device.filter((d) => !cloud.some((l) => l.id === d.id))),
   ];
-  return { looks, cloud, orders, signed, loaded, message, save, remove };
+  return {
+    looks,
+    cloud,
+    orders,
+    signed,
+    testing,
+    loaded,
+    message,
+    save,
+    remove,
+  };
 }

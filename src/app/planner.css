@@ -576,3 +576,17 @@ main .wb-page.wb-wrap label .wb-money input[type="number"] {
     width: 58px;
   }
 }
+.wb-test-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  border-left: 3px solid var(--wb-wine);
+  padding: .75rem 1rem;
+  margin: 0 0 1.25rem;
+  background: var(--wb-silk);
+  color: var(--wb-wine);
+  font-size: .88rem;
+  font-weight: 600;
+}

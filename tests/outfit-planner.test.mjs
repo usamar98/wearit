@@ -127,6 +127,11 @@ test("planner tables deny client access, budgets are atomic, paid slots belong t
       [pass, alice],
     );
     await db.exec("set role authenticated");
+    await assert.rejects(db.query("select * from app_settings"), /permission denied/);
+    await assert.rejects(
+      db.query("update app_settings set value = '{}' where key like 'outfit_testing:%'"),
+      /permission denied/,
+    );
     await assert.rejects(
       db.query("select * from outfit_passes"),
       /permission denied/,

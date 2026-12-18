@@ -14,7 +14,7 @@ Wear Brief operates [www.wearbrief.com](https://www.wearbrief.com). Support goes
 
 1. For the existing WearBrief Supabase project with the previous migrations, apply [20261217211342_outfit_planner.sql](../supabase/migrations/20261217211342_outfit_planner.sql) once. For a new local database apply the existing migration history in order. The new tables have row level security and server-only access. Keep the service secret private.
 2. Keep the existing Supabase Auth, email, Google sign-in and Stripe configuration. Use `NEXT_PUBLIC_APP_URL=https://www.wearbrief.com` for production. Keep the existing Supabase redirect allowlist and Google callback. Review the text at /contact, /privacy, /terms and /refunds before publishing.
-3. Keep the defaults below for a no-spend preview. Set a positive daily limit and the provider settings only after checking your costs. Changes to public settings require a rebuild.
+3. Keep the defaults below for a no-spend customer preview. Leave admin testing off for a no-spend owner session too. Set a positive public daily limit and the provider settings only after checking your costs. Changes to public settings require a rebuild.
 4. Verify the real authorized retailer data, try the buyer flow in a separate test environment and confirm delivery before enabling paid checkout in production. No catalog, credentials, payment webhook configuration or deployment is provisioned by this change.
 
 ```dotenv
@@ -23,6 +23,17 @@ OUTFIT_CATALOG_URL=
 OUTFIT_PASS_ENABLED=false
 WEARIT_SUPPORT_EMAIL=team@wearbrief.com
 ```
+
+### Private owner testing
+
+1. [Sign in with Google](https://www.wearbrief.com/login?next=%2Faccount) with the designated owner mailbox. The server checks the confirmed Supabase account and its verified Google identity or prior server-granted test access. A general admin role alone cannot unlock this mode.
+2. In **Account**, choose **Enable admin testing**. The signed browser preference expires after 12 hours or sign-out. Choose **Return to customer mode** to disable it sooner. To disable the feature across a deployment, set `OUTFIT_ADMIN_DISABLED=true` and redeploy.
+3. Review the provider cards. **Configured** checks settings only. No paid call runs until you request photo analysis, a shopping search or a garment preview. With an eligible merchant catalog, open a free pass from the planner. **Open sample Look Pass** works without a catalog and uses three packaged garments. Uploading a portrait and submitting a preview sends a real request to fal. Each pass includes two preview slots.
+4. See **Saved looks** for up to 12 separate test saves and the six latest test passes. The server uses a private, versioned row in the existing platform `app_settings` table. This mode needs no new SQL, Stripe keys or public checkout switch. Customer saves and paid orders still use the planner migration above.
+
+The test allowance is **$50 per UTC day** across browsers and providers, independent of `OUTFIT_DAILY_BUDGET_USD`. Leave the public budget at zero and `OUTFIT_PASS_ENABLED=false` for owner-only testing. The server reserves at least $0.10 per Gemini analysis and per missing piece sent to shopping, or the configured per-request maximum if higher. The admin-only Gemini fallback model is `gemini-3.1-flash-lite`. Each fal submission uses the garment-transfer registry estimate. Retries are new submissions. Polling is free. Failed or uncertain submissions retain their reservations. Refresh the account panel to see usage. This is an application limit on estimated costs. Reconcile actual charges in the provider dashboards.
+
+The optional local browser tests use `WEARBRIEF_FIXTURE_OWNER` for the designated mailbox in a simulated Google identity. Supply that variable only to the local test runner. It cannot change production access.
 
 ### Existing services
 

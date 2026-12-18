@@ -29,21 +29,23 @@ export function fail(e: unknown) {
     return privateJson({ error: e.message }, e.status);
   return errorResponse(e);
 }
-export function settings() {
+export function settings(testing = false) {
   const db = Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SECRET_KEY,
   );
-  const enabled = db && Number(process.env.OUTFIT_DAILY_BUDGET_USD) > 0;
+  const enabled =
+    db && (testing || Number(process.env.OUTFIT_DAILY_BUDGET_USD) > 0);
   const feed = Boolean(process.env.OUTFIT_CATALOG_URL);
   const photo = Boolean(
     enabled &&
       process.env.GEMINI_API_KEY &&
-      process.env.GEMINI_MODEL &&
-      Number(process.env.GEMINI_REQUEST_MAX_USD) > 0,
+      (testing ||
+        (process.env.GEMINI_MODEL &&
+          Number(process.env.GEMINI_REQUEST_MAX_USD) > 0)),
   );
   const discovery = Boolean(
     enabled &&
-      Number(process.env.SHOPPING_REQUEST_MAX_USD) > 0 &&
+      (testing || Number(process.env.SHOPPING_REQUEST_MAX_USD) > 0) &&
       (process.env.SHOPPING_PROVIDER === "serpapi"
         ? process.env.SERPAPI_API_KEY
         : process.env.DATAFORSEO_LOGIN && process.env.DATAFORSEO_PASSWORD),

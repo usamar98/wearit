@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  activeTester,
+  getTestPass,
+  readTesting,
+  requireTester,
+} from "@/lib/outfits/testing";
 import { catalog, passLooks, tryable } from "@/lib/outfits/catalog";
 import { draftSchema } from "@/lib/outfits/model";
 import { passApp, passCents } from "@/lib/outfits/payment";
@@ -22,7 +28,26 @@ const live = () => !!process.env.STRIPE_SECRET_KEY?.includes("_live_");
 export async function GET(r: Request) {
   try {
     const user = await requireUser();
-    const id = z.uuid().parse(new URL(r.url).searchParams.get("id"));
+    const params = new URL(r.url).searchParams;
+    const id = z.uuid().parse(params.get("id"));
+    if (params.get("testing") === "1") {
+      const state = await readTesting(await requireTester(user));
+      const pass = getTestPass(state, id);
+      return privateJson({
+        status: "testing",
+        looks: pass.looks,
+        sample: pass.sample,
+        fitting: !!process.env.FAL_KEY,
+        previews: pass.previews
+          .filter((p) => p.state !== "failed")
+          .map(({ id, garment, started_at, state }) => ({
+            id,
+            garment,
+            started_at,
+            state,
+          })),
+      });
+    }
     const { data, error } = await adminDb()
       .from("outfit_passes")
       .select("status,looks")
@@ -52,6 +77,11 @@ export async function POST(r: Request) {
   try {
     checkRequest(r);
     const user = await requireUser();
+    if (await activeTester(user))
+      throw new PlatformError(
+        409,
+        "Stripe checkout is disabled in admin testing. Refresh to open a free test pass.",
+      );
     if (!settings().pass)
       throw new PlatformError(503, "Pass checkout is unavailable.");
     const draft = draftSchema.parse((await r.json()).draft);

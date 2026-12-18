@@ -50,6 +50,15 @@ export function Saved() {
           </button>
         ))}
       </div>
+      {lib.testing && (
+        <p className="wb-text">
+          Admin testing · Test saves and the last six test passes are separate
+          from your account purchases.{" "}
+          <Link className="wb-link" href="/account">
+            Manage testing
+          </Link>
+        </p>
+      )}
       {lib.loaded && !lib.signed && (
         <p className="wb-text">
           Device saves stay in this browser.{" "}
@@ -87,10 +96,15 @@ export function Saved() {
             <Link
               key={order.id}
               className="wb-small-link"
-              href={"/create?pass=" + order.id}
+              href={
+                (order.testing ? "/create?testPass=" : "/create?pass=") +
+                order.id
+              }
             >
-              Open Look Pass ·{" "}
-              {new Date(order.paid_at).toLocaleDateString("en-US")}{" "}
+              {order.testing ? "Open test pass" : "Open Look Pass"} ·{" "}
+              {new Date(
+                order.testing ? order.created : order.paid_at,
+              ).toLocaleDateString("en-US")}{" "}
               <ArrowRight size={14} />
             </Link>
           ))}

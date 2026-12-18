@@ -12,7 +12,7 @@ async function listen(server) {
   await once(server, "listening");
   return server.address().port;
 }
-export async function startMerchantFixture({outfit=false,mockProviders=false,mockMerchantPage=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
+export async function startMerchantFixture({outfit=false,testOwnerEmail,mockProviders=false,mockMerchantPage=false,mockCopy=false,fixtureFalBudget="1",adminReporting=false,signup=false,schemaSql=schema,onDataRead}={}) {
   const db = new PGlite();
   await db.exec(schemaSql + (signup ? "" : seedUsers));
   let registered=!signup;
@@ -21,7 +21,7 @@ export async function startMerchantFixture({outfit=false,mockProviders=false,moc
   const password = randomUUID(),
     adminKey = "sb_secret_" + randomUUID(),
     publicKey = "sb_publishable_" + randomUUID();
-  const email = "buyer@example.test",
+  const email = testOwnerEmail || "buyer@example.test",
     assets = new Map(),
     signed = new Map(),
     uploads = new Map(),
@@ -32,6 +32,10 @@ export async function startMerchantFixture({outfit=false,mockProviders=false,moc
     role: "authenticated",
     aud: "authenticated",
     app_metadata: { provider: "email" },
+    ...(testOwnerEmail ? {
+      email_confirmed_at: new Date().toISOString(),
+      identities: [{provider:"google",identity_data:{email,email_verified:true}}],
+    } : {}),
     user_metadata: {},
     created_at: new Date().toISOString(),
   };
@@ -50,6 +54,7 @@ export async function startMerchantFixture({outfit=false,mockProviders=false,moc
     "." +
     createHmac("sha256", randomUUID()).update(unsigned).digest("base64url");
   const tables = new Set([
+    "app_settings",
     "outfit_saves","outfit_passes","outfit_previews","outfit_meter",
     "brand_members",
     "brand_account_closures",
@@ -426,6 +431,12 @@ export async function startMerchantFixture({outfit=false,mockProviders=false,moc
         } : {}),
         ...(outfit==="discovery" ? {
           OUTFIT_CATALOG_URL:"",SHOPPING_PROVIDER:"dataforseo",DATAFORSEO_LOGIN:"offline",DATAFORSEO_PASSWORD:"offline",SHOPPING_REQUEST_MAX_USD:"0.01",
+        } : {}),
+        ...(testOwnerEmail ? {
+          OUTFIT_ADMIN_DISABLED:"false", OUTFIT_PASS_ENABLED:"false", OUTFIT_DAILY_BUDGET_USD:"0",
+          STRIPE_SECRET_KEY:"", STRIPE_WEBHOOK_SECRET:"",
+          SHOPPING_PROVIDER:"dataforseo", DATAFORSEO_LOGIN:"offline", DATAFORSEO_PASSWORD:"offline",
+          GEMINI_REQUEST_MAX_USD:"", SHOPPING_REQUEST_MAX_USD:"",
         } : {}),
         NEXT_PUBLIC_GROWTH_ANALYTICS_ENABLED: adminReporting ? "true" : "false",
         ...(adminReporting ? { ADMIN_USER_IDS: alice } : {}),

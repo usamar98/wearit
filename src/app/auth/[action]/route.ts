@@ -75,6 +75,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     if (action === "logout") {
       const { error } = await db.auth.signOut();
       if (error) throw error;
+      (await cookies()).delete("wb_outfit_testing");
       return go("/");
     }
     const signup = action === "signup",

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { clearTesting, isTester } from "@/lib/outfits/testing";
 import { z } from "zod";
 import {
   adminDb,
@@ -121,6 +122,7 @@ export async function POST(
         }
       }
       await purgeFolder(user.id);
+      if (isTester(user)) await clearTesting(user);
       const logout = await db.auth.signOut({ scope: "global" });
       if (logout.error) throw logout.error;
       const { error } = await adminDb().auth.admin.deleteUser(user.id);

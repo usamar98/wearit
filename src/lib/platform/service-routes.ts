@@ -2,6 +2,7 @@
 // Each retained handler still enforces its own authentication, signatures and HTTP methods.
 const servicePaths = new Set([
   "/api/outfits/saved",
+  "/api/outfits/testing",
   "/api/outfits/plan",
   "/api/outfits/pass",
   "/api/outfits/preview",

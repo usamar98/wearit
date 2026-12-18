@@ -1,11 +1,28 @@
 import { z } from "zod";
 import { draftSchema } from "@/lib/outfits/model";
 import { checkRequest, fail, privateJson } from "@/lib/outfits/server";
-import { adminDb, requireUser } from "@/lib/platform/server";
+import { adminDb, requireUser, PlatformError } from "@/lib/platform/server";
+import {
+  activeTester,
+  changeTesting,
+  readTesting,
+} from "@/lib/outfits/testing";
 
 export async function GET() {
   try {
     const user = await requireUser();
+    if (await activeTester(user)) {
+      const state = await readTesting(user);
+      return privateJson({
+        testing: true,
+        looks: state.saves,
+        passes: state.passes.map(({ id, created }) => ({
+          id,
+          created,
+          testing: true,
+        })),
+      });
+    }
     const db = adminDb();
     const { data, error } = await db
       .from("outfit_saves")
@@ -34,8 +51,28 @@ export async function POST(r: Request) {
   try {
     checkRequest(r);
     const user = await requireUser();
-    const input = await r.json(),
-      db = adminDb().from("outfit_saves");
+    const input = await r.json();
+    const tester = await activeTester(user);
+    if (!!tester !== (input.testing === true))
+      throw new PlatformError(
+        409,
+        "Your account mode changed. Refresh Saved looks.",
+      );
+    if (tester) {
+      const draft = input.remove ? null : draftSchema.parse(input.draft);
+      const id = draft?.id ?? z.uuid().parse(input.remove);
+      await changeTesting(tester, (state) => {
+        state.saves = state.saves.filter((d) => d.id !== id);
+        if (draft) state.saves.unshift(draft);
+        if (state.saves.length > 12)
+          throw new PlatformError(
+            409,
+            "Remove a test look before saving another. You can keep 12 test looks.",
+          );
+      });
+      return privateJson({ ok: true });
+    }
+    const db = adminDb().from("outfit_saves");
     if (input.remove) {
       const { error } = await db
         .delete()

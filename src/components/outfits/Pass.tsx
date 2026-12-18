@@ -5,11 +5,27 @@ import { type Draft, usd, total, draftSchema } from "@/lib/outfits/model";
 import { api, exportList, event, note } from "./library";
 import { Tile } from "./Tile";
 type Job = { id: string; state: string; garment: string; started_at: string };
-type Order = { looks: Draft[]; previews: Job[] };
+type Order = {
+  looks: Draft[];
+  previews: Job[];
+  sample?: boolean;
+  fitting?: boolean;
+};
 const wait = (duration: number) => new Promise((r) => setTimeout(r, duration));
-export function Pass({ id }: { id: string }) {
+export function Pass({
+  id,
+  testing = false,
+}: {
+  id: string;
+  testing?: boolean;
+}) {
+  const endpoint =
+    "pass?id=" + encodeURIComponent(id) + (testing ? "&testing=1" : "");
+  const status = testing ? "testing" : "paid";
   const [order, setOrder] = useState<Order>(),
-    [message, notify] = useState("Confirming your payment…"),
+    [message, notify] = useState(
+      testing ? "Opening free test pass…" : "Confirming your payment…",
+    ),
     [active, choose] = useState(0);
   const [piece, pick] = useState(0),
     [image, show] = useState(""),
@@ -19,7 +35,11 @@ export function Pass({ id }: { id: string }) {
   const titles = ["Original", "Alternative 1", "Alternative 2"];
   function selectLook(index: number, d: Draft) {
     choose(index);
-    pick(d.pieces.findIndex((p) => p.item.fitting && p.item.image && !p.owned));
+    pick(
+      d.pieces.findIndex(
+        (p) => p.item.fitting && (p.item.image || order?.sample) && !p.owned,
+      ),
+    );
     show("");
     notify("");
   }
@@ -28,16 +48,21 @@ export function Pass({ id }: { id: string }) {
     async function open() {
       try {
         for (let i = 0; i < 12 && alive; i++) {
-          const r = await api("pass?id=" + encodeURIComponent(id));
+          const r = await api(endpoint);
           if (!alive) return;
-          if (r.status === "paid") {
+          if (r.status === status) {
             const looks = draftSchema.array().parse(r.looks);
             pick(
               looks[0].pieces.findIndex(
-                (p) => p.item.fitting && p.item.image && !p.owned,
+                (p) => p.item.fitting && (p.item.image || r.sample) && !p.owned,
               ),
             );
-            setOrder({ looks, previews: r.previews });
+            setOrder({
+              looks,
+              previews: r.previews,
+              sample: r.sample,
+              fitting: r.fitting,
+            });
             notify("");
             return;
           }
@@ -57,7 +82,7 @@ export function Pass({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [endpoint, status]);
   async function preview(job: string, upload?: FormData, remove = false) {
     setBusy(true);
     show("");
@@ -66,6 +91,7 @@ export function Pass({ id }: { id: string }) {
       for (let n = 0; n < 25; n++) {
         const body = n === 0 && upload ? upload : new FormData();
         body.set("pass", id);
+        if (testing) body.set("testing", "1");
         body.set("id", job);
         body.set("look", String(active));
         body.set("piece", String(piece));
@@ -104,8 +130,8 @@ export function Pass({ id }: { id: string }) {
       notify(note(e));
     } finally {
       try {
-        const r = await api("pass?id=" + encodeURIComponent(id));
-        if (r.status === "paid") setOrder(r);
+        const r = await api(endpoint);
+        if (r.status === status) setOrder(r);
       } catch {}
       setBusy(false);
     }
@@ -115,6 +141,11 @@ export function Pass({ id }: { id: string }) {
       <section className="wb-wrap wb-page">
         <h1>Look Pass</h1>
         <p role="status">{message}</p>
+        {testing && (
+          <Link className="wb-small-link" href="/account">
+            Manage testing
+          </Link>
+        )}
         <Link className="wb-small-link" href="/saved">
           Saved looks
         </Link>
@@ -123,6 +154,15 @@ export function Pass({ id }: { id: string }) {
     );
   return (
     <div className="wb-wrap wb-page">
+      {testing && (
+        <p className="wb-test-note">
+          Admin testing · $0 Look Pass ·{" "}
+          {order.sample ? "Sample outfits and prices" : "Merchant outfits"}
+          <a href="/account" className="wb-small-link">
+            Usage & settings →
+          </a>
+        </p>
+      )}
       <p className="wb-label">Your Look Pass · {look.title}</p>
       <h1>
         Compare <i>your looks.</i>
@@ -152,7 +192,7 @@ export function Pass({ id }: { id: string }) {
               >
                 <Tile item={p.item} />
                 <div>
-                  {p.owned ? (
+                  {p.owned || order.sample ? (
                     p.item.name
                   ) : (
                     <a
@@ -168,11 +208,13 @@ export function Pass({ id }: { id: string }) {
                   <small>
                     {p.owned
                       ? "Owned"
-                      : p.item.merchant +
-                        " · " +
-                        p.item.size +
-                        " · " +
-                        usd(p.item.cents)}
+                      : order.sample
+                        ? "Sample · " + usd(p.item.cents)
+                        : p.item.merchant +
+                          " · " +
+                          p.item.size +
+                          " · " +
+                          usd(p.item.cents)}
                   </small>
                 </div>
               </div>
@@ -195,8 +237,9 @@ export function Pass({ id }: { id: string }) {
         ))}
       </div>
       <p className="wb-text">
-        USD prices at purchase, before tax. Confirm current size availability
-        and delivery with each store.
+        {order.sample
+          ? "These sample outfits use WearBrief artwork. Submitting a portrait runs a real fal preview."
+          : "USD prices at purchase, before tax. Confirm current size availability and delivery with each store."}
       </p>
       <div className="wb-columns">
         <section className="wb-box">
@@ -221,7 +264,10 @@ export function Pass({ id }: { id: string }) {
               )}
             </div>
           ))}
-          {order.previews.length < 2 && (
+          {testing && !order.fitting && (
+            <p>Live try-on needs FAL_KEY in Vercel Production.</p>
+          )}
+          {order.previews.length < 2 && (!testing || order.fitting) && (
             <form
               key={active}
               onSubmit={(e) => {
@@ -238,7 +284,9 @@ export function Pass({ id }: { id: string }) {
                   onChange={(e) => pick(Number(e.target.value))}
                 >
                   {look.pieces.map((p, i) =>
-                    p.item.fitting && p.item.image && !p.owned ? (
+                    p.item.fitting &&
+                    (p.item.image || order.sample) &&
+                    !p.owned ? (
                       <option value={i} key={i}>
                         {p.item.name}
                       </option>
