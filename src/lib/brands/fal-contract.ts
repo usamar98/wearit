@@ -119,6 +119,7 @@ export const generationRequest = z
     sourceAssetId: z.uuid().optional(),
     endAssetId: z.uuid().optional(),
     script: z.string().trim().min(1).max(200)
+      .regex(/[\p{L}\p{N}]/u, "Enter a spoken line.")
       .refine((value) => value.split(/\s+/u).length <= 24, "Use up to 24 spoken words for a ten-second ad.")
       .optional(),
     modelTraits: modelTraitsSchema.optional(),
@@ -141,6 +142,7 @@ export const generationRequest = z
       .default("Garment only"),
     quantity: z.literal(1).default(1),
     rightsConfirmed: z.literal(true),
+    creatorConsent: z.literal(true).optional(),
     confirmCredits: z.int().positive(),
     confirmUsd: z.number().positive(),
     confirmPremium: z.boolean().default(false),
@@ -228,6 +230,7 @@ export type PublicJob = {
   durationSeconds?: number;
   filmDirection?: FashionFilmDirection;
   script?: string;
+  subtitleText?: string;
   productId?: string;
   campaignId?: string;
   approved?: boolean;

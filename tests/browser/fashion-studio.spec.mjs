@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { unzipSync } from "fflate";
+import { require as loadTypeScript } from "tsx/cjs/api";
 import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
+const { inspectStudioVideo } = loadTypeScript(
+  "../../src/lib/brands/video-media.ts",
+  import.meta.url,
+);
 
 async function capture(page, info, name) {
   await page.evaluate(async () => {
@@ -42,7 +49,7 @@ async function finish(page, button) {
     .toBe(true);
 }
 
-test("studio starts with cached references, checks access and takes an approved photo through to video", async ({
+test("one campaign reuses a portrait in video and creator ads with editable subtitles and ZIP export", async ({
   page,
 }, info) => {
   test.setTimeout(160000);
@@ -146,7 +153,10 @@ test("studio starts with cached references, checks access and takes an approved 
         f.origin + "/api/brands/generate?workspace=" + workspace,
       )
     ).json();
-    expect(quote.quotes.some((q) => q.key === "talking-ad")).toBe(false);
+    expect(quote.quotes.map((q) => q.key)).toEqual(
+      expect.arrayContaining(["talking-ad", "video-fashion-film-audio"]),
+    );
+    expect(quote.quotes.some((q) => q.key === "motion-transfer")).toBe(false);
     const order = randomUUID();
     await f.db.query(
       "insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",
@@ -188,22 +198,30 @@ test("studio starts with cached references, checks access and takes an approved 
     );
     expect(still.ok()).toBe(true);
     expect((await still.body()).subarray(0, 2).toString("hex")).toBe("ffd8");
-    const retired = await page.request.post(f.origin + "/api/brands/generate", {
-      data: {
-        requestKey: randomUUID(),
-        workspaceId: workspace,
-        campaignId: campaign,
-        productId: randomUUID(),
-        sourceAssetId: photo,
-        model: "talking-ad",
-        script: "New release",
-        rightsConfirmed: true,
-        confirmUsd: 1,
-        confirmCredits: 1,
-        confirmVideo: true,
+    const noConsent = await page.request.post(
+      f.origin + "/api/brands/generate",
+      {
+        data: {
+          requestKey: randomUUID(),
+          workspaceId: workspace,
+          campaignId: campaign,
+          productId: randomUUID(),
+          sourceAssetId: photo,
+          model: "talking-ad",
+          script: "New release",
+          rightsConfirmed: true,
+          confirmUsd: 1,
+          confirmCredits: 1,
+          confirmVideo: true,
+        },
       },
-    });
-    expect(retired.status()).toBe(410);
+    );
+    expect(noConsent.status()).toBe(400);
+    expect((await noConsent.json()).error).toContain("permission");
+    await expect(link("Make UGC ad")).toHaveAttribute(
+      "href",
+      new RegExp("source=" + photo),
+    );
     await link("Animate photo").click();
     await expect(page).toHaveURL(new RegExp("source=" + photo));
     await expect(button("Approved photo 1")).toHaveAttribute(
@@ -260,21 +278,243 @@ test("studio starts with cached references, checks access and takes an approved 
     ).toBeVisible();
     await page.getByRole("link", { name: /Videos for Ivory blazer/i }).click();
     await expect(link("Download video")).toBeVisible();
+    await link("Campaign").click();
+    const hub = page.getByRole("region", { name: "Campaign workspace" });
+    await expect(hub.getByText("1 approved · Open studio")).toHaveCount(2);
+    await capture(page, info, "campaign");
+    await hub.getByRole("link", { name: /UGC Ads/ }).click();
+    await expect(button("Approved look 1")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    if (mobile)
+      await page.getByRole("button", { name: /Spoken intro/ }).click();
+    await expect(button("Generate ad")).toBeDisabled();
+    await page.getByLabel("Spoken script").fill("wear ".repeat(25));
+    await expect(page.getByLabel("Spoken script")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    const line = "Meet our ivory blazer. Watch how it moves when I turn.";
+    await page.getByLabel("Spoken script").fill(line);
+    if (!mobile) await page.evaluate(() => scrollTo(0, 0));
+    await capture(page, info, "ugc");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Generate ad").click();
+    await expect(button("Check status")).toBeVisible();
+    await page.reload();
+    await finish(page, button("Approve ad"));
+    await expect(button("Approve ad")).toBeEnabled();
+    await expect(page.getByLabel("Spoken script")).toHaveValue(line);
+    await expect
+      .poll(() =>
+        page
+          .getByLabel("Spoken ad preview")
+          .evaluate((el) => el.textTracks[0]?.cues?.length),
+      )
+      .toBeGreaterThan(1);
+    await button("Subtitles on").click();
+    await expect(button("Subtitles off")).toBeVisible();
+    await button("Subtitles off").click();
+    await page.getByText("Edit subtitles", { exact: true }).click();
+    const correction = "Meet our ivory blazer. See how it moves when I turn.";
+    await page.getByLabel("Subtitle text").fill(correction);
+    await button("Save subtitles").click();
+    await expect(
+      page.getByText("Subtitles saved to this campaign."),
+    ).toBeVisible();
+    await button("Approve ad").click();
+    await expect(link("Original MP4")).toBeVisible();
+    await page.reload();
+    await page.getByText("Edit subtitles", { exact: true }).click();
+    await expect(page.getByLabel("Subtitle text")).toHaveValue(correction);
+    async function download(name) {
+      const event = page.waitForEvent("download", { timeout: 45000 });
+      await button(name).click();
+      return readFile(await (await event).path());
+    }
+    const srt = await download("Download SRT");
+    expect(srt.toString()).toContain("See how");
+    expect(srt.toString()).toContain(" --> ");
+    const encoded = await download("Download captioned MP4");
+    const movie = inspectStudioVideo(encoded);
+    expect(movie.hasAudio).toBe(true);
+    expect(movie.pictureDurationSeconds).toBeCloseTo(mobile ? 15 : 10, 0);
+    // Decode the same instant with no browser caption tracks. The label must
+    // be in the exported pixels, not just visible in the studio player.
+    const difference = await page.getByLabel("Spoken ad preview").evaluate(
+      async (preview, data) => {
+        const cue = preview.textTracks[0].cues[0];
+        const seconds = (cue.startTime + cue.endTime) / 2;
+        async function frame(src) {
+          const video = document.createElement("video");
+          video.muted = true;
+          video.playsInline = true;
+          await new Promise((resolve, reject) => {
+            video.onloadedmetadata = () => { video.currentTime = seconds; };
+            video.onseeked = resolve;
+            video.onerror = reject;
+            video.src = src;
+          });
+          const canvas = document.createElement("canvas");
+          canvas.width = 180;
+          canvas.height = 300;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(video, 0, 0, 180, 300);
+          return ctx.getImageData(0, 0, 180, 300).data;
+        }
+        const before = await frame(preview.currentSrc);
+        const after = await frame("data:video/mp4;base64," + data);
+        function change(row) {
+          let total = 0;
+          const start = row * 180 * 4;
+          const size = 48 * 180 * 4;
+          for (let i = start; i < start + size; i++)
+            total += Math.abs(before[i] - after[i]);
+          return total / size;
+        }
+        return change(198) - change(45);
+      },
+      encoded.toString("base64"),
+    );
+    expect(difference).toBeGreaterThan(1);
+    await link("Campaign").click();
+    const files = unzipSync(await download("Download campaign ZIP"));
+    expect(Object.keys(files)).toHaveLength(5);
+    expect(Object.keys(files).some((key) => key.startsWith("Photos/"))).toBe(
+      true,
+    );
+    expect(Object.keys(files).some((key) => key.startsWith("Videos/"))).toBe(
+      true,
+    );
+    const subtitle = Object.keys(files).find((key) => key.endsWith(".srt"));
+    expect(Buffer.from(files[subtitle])).toEqual(srt);
+    expect(
+      Buffer.from(files[subtitle.replace(".srt", ".txt")]).toString(),
+    ).toBe(line);
+    const saved = (
+      await f.db.query(
+        "select payload from brand_jobs where workspace_id=$1 order by created_at desc",
+        [workspace],
+      )
+    ).rows;
+    expect(saved).toHaveLength(3);
+    expect(saved[0].payload).toMatchObject({
+      campaignId: campaign,
+      sourceId: photo,
+      creatorConsent: true,
+      model: mobile ? "video-fashion-film-audio" : "talking-ad",
+    });
+    await link("Video").click();
+    await expect(link("Download video")).toBeVisible();
+    await expect(link("Original MP4")).toHaveCount(0);
     if (!mobile) {
       // A finished photograph can also be animated without ordering a new still.
       await page.goto(f.origin + "/brands/dashboard?view=video&preset=turn");
-      await page.getByLabel("Upload product photo").setInputFiles("public/studio-scroll/shirt-studio.webp");
+      await page
+        .getByLabel("Upload product photo")
+        .setInputFiles("public/studio-scroll/shirt-studio.webp");
       await page.getByRole("checkbox", { name: /permission/ }).check();
       await button("Continue to studio").click();
-      await expect(button("Studio turn")).toHaveAttribute("aria-pressed", "true");
-      await expect(button("Original product")).toHaveAttribute("aria-pressed", "true");
+      await expect(button("Studio turn")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(button("Original product")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
       await page.getByRole("checkbox", { name: /permission/ }).check();
       await button("Generate video").click();
       await finish(page, button("Approve video"));
-      const direct = (await f.db.query("select payload from brand_jobs where workspace_id=$1 order by created_at desc",[workspace])).rows;
-      expect(direct).toHaveLength(3);
+      const direct = (
+        await f.db.query(
+          "select payload from brand_jobs where workspace_id=$1 order by created_at desc",
+          [workspace],
+        )
+      ).rows;
+      expect(direct).toHaveLength(4);
       expect(direct[0].payload.motion).toBe("Slow studio turn");
     }
+    await page.goto(f.origin);
+    await link("Create campaign").last().click();
+    await expect(
+      page.getByRole("heading", { name: "Create campaign" }),
+    ).toBeVisible();
+    await capture(page, info, "create-campaign");
+    await page
+      .getByLabel("Upload product photo")
+      .setInputFiles("public/home-studio/ivory-blazer-upload.webp");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Create campaign").click();
+    await expect(button("Download campaign ZIP")).toBeDisabled();
+    const fresh = new URL(page.url()).searchParams.get("campaign");
+    expect(fresh).toBeTruthy();
+    expect(fresh).not.toBe(campaign);
+    const otherProduct = (
+      await f.db.query("select product_id from brand_campaigns where id=$1", [
+        fresh,
+      ])
+    ).rows[0].product_id;
+    const crossCampaign = await page.request.post(
+      f.origin + "/api/brands/generate",
+      {
+        data: {
+          requestKey: randomUUID(),
+          workspaceId: workspace,
+          campaignId: fresh,
+          productId: otherProduct,
+          sourceAssetId: photo,
+          model: "talking-ad",
+          script: line,
+          rightsConfirmed: true,
+          creatorConsent: true,
+          confirmUsd: 1.12,
+          confirmCredits: 23,
+          confirmPremium: true,
+          confirmVideo: true,
+        },
+      },
+    );
+    expect(crossCampaign.status()).toBe(400);
+    expect((await crossCampaign.json()).error).toContain("campaign");
+    await hub.getByRole("link", { name: /UGC Ads/ }).click();
+    await expect(button("Generate ad")).toHaveCount(0);
+    await link("Create a creator photo").click();
+    await expect(button("Creator try-on")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByText("JPEG · 9:16")).toBeVisible();
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Generate photo").click();
+    await finish(page, button("Approve photo"));
+    await button("Approve photo").click();
+    await expect(link("Make UGC ad")).toBeVisible();
+    const nextFrame = new URL(
+      await link("Make UGC ad").getAttribute("href"),
+      f.origin,
+    ).searchParams.get("source");
+    if (mobile) await link("Make UGC ad").click();
+    else
+      await page
+        .getByRole("navigation", { name: "Studio navigation" })
+        .getByRole("link", { name: "UGC Ads" })
+        .click();
+    await expect(page).toHaveURL(new RegExp("source=" + nextFrame));
+    await expect(button("Approved look 1")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(button("Generate ad")).toBeDisabled();
+    const freshJobs = (
+      await f.db.query(
+        "select payload from brand_jobs where payload->>'campaignId'=$1",
+        [fresh],
+      )
+    ).rows;
+    expect(freshJobs).toHaveLength(1);
+    expect(freshJobs[0].payload.photoPrompt).toContain("Candid creator try-on");
     expect(f.errors).toEqual([]);
     expect(pageErrors).toEqual([]);
   } finally {

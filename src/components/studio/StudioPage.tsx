@@ -112,12 +112,16 @@ export async function StudioPage({ query }: { query: StudioQuery }) {
     notFound();
   const mode = param("view");
   const view: StudioView =
-    mode === "photo" || mode === "video" || mode === "projects"
+    mode === "photo" ||
+    mode === "video" ||
+    mode === "projects" ||
+    mode === "ugc" ||
+    mode === "campaign"
       ? mode
       : id || param("new") === "1"
         ? "photo"
         : "explore";
-  const projectId = view === "photo" || view === "video" ? id : "";
+  const projectId = view === "projects" || view === "explore" ? "" : id;
   const page =
     view === "projects"
       ? Math.min(10000, Math.max(1, parseInt(param("page"), 10) || 1))
@@ -132,7 +136,14 @@ export async function StudioPage({ query }: { query: StudioQuery }) {
   const project = projectId ? session.projects[0] : undefined;
   const preset = param("preset").slice(0, 48);
   return (
-    <StudioShell session={session} view={view} preset={preset}>
+    <StudioShell
+      key={[session.workspace, projectId, source].join("/")}
+      session={session}
+      view={view}
+      preset={preset}
+      projectId={projectId}
+      source={source}
+    >
       {view === "explore" ? (
         <Explore session={session} />
       ) : view === "projects" ? (

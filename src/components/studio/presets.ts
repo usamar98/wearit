@@ -75,6 +75,17 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
   },
   {
     ...portrait,
+    id: "creator",
+    label: "Creator try-on",
+    image: "/studio-scroll/knit-studio.webp",
+    focus: "50% 9%",
+    style: "Lifestyle",
+    background: "Indoor daylight",
+    lighting: "Window light",
+    composition: "Waist-up",
+  },
+  {
+    ...portrait,
     id: "outdoor",
     label: "Golden hour",
     image: "/editorial/winter-wedding.webp",

@@ -78,6 +78,11 @@ globalThis.fetch = async (input, init) => {
             payload.resolution !== "1080P" || !Number.isInteger(payload.duration) ||
             payload.duration < 5 || payload.duration > 15) throw new Error("Invalid H3 Max request.");
         accepted.set(id, { type: "take", seconds: payload.duration });
+      } else if (url.pathname.endsWith("/o3/standard/reference-to-video")) {
+        if (payload.duration !== "10" || payload.aspect_ratio !== "9:16" ||
+          !payload.generate_audio || !payload.prompt?.includes("@Image1") ||
+          payload.image_urls?.length !== 1) throw new Error("Invalid creator try-on.");
+        accepted.set(id,{type:"take",seconds:10});
       } else if (compose) {
         accepted.set(id, fixtureAssembly(payload.tracks));
       } else if(utility) {
@@ -94,7 +99,11 @@ globalThis.fetch = async (input, init) => {
             payload.multi_prompt.reduce((seconds, shot) => seconds + Number(shot.duration), 0) !== 15) {
           return Response.json({ detail: "Invalid fashion film storyboard" }, { status: 422 });
         }
+        if (payload.generate_audio && (!payload.multi_prompt[0].prompt.includes("synchronized lips") ||
+            payload.multi_prompt[0].duration !== "7")) throw new Error("Invalid spoken introduction.");
         accepted.set(id, "fashion-film");
+      } else if (photo && /ivory blazer/i.test(payload.prompt || "")) {
+        accepted.set(id, "blazer-portrait");
       } else accepted.set(id, video);
       return Response.json({ status: "IN_QUEUE", request_id: id });
     }
@@ -103,6 +112,10 @@ globalThis.fetch = async (input, init) => {
     if (url.pathname.endsWith("/status"))
       return Response.json({ status: "COMPLETED", request_id: id });
     const video = accepted.get(id);
+    if (video === "blazer-portrait") return Response.json(
+      { images:[{ url: "https://fal.media/fixture/ivory-blazer.webp" }] },
+      { headers: { "x-fal-request-id": id } },
+    );
     if (video?.type === "take" || video?.type === "edit") {
       const file = "https://fal.media/fixture/minimax/" + id + ".mp4";
       return Response.json(video.type === "take" ? { video: { url: file } } : { video_url: file },
@@ -137,7 +150,9 @@ globalThis.fetch = async (input, init) => {
       await readFile(
         film
           ? "tests/fixtures/brand-sample.mp4"
-          : "public/editorial/holiday-party.webp",
+          : url.pathname === "/fixture/ivory-blazer.webp"
+            ? "public/home-studio/ivory-blazer-model.webp"
+            : "public/editorial/holiday-party.webp",
       ),
       { headers: { "content-type": film ? "video/mp4" : "image/webp" } },
     );

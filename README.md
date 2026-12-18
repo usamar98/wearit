@@ -27,7 +27,7 @@ Set `NEXT_PUBLIC_APP_URL` to the local origin printed by Next.js. In production,
 | Fashion Studio | `/` and `/brands/dashboard` use existing brand membership, project, media, job and credit tables. [Generation setup](docs/BRANDS-FAL.md) |
 | Outfit planning | `/pricing` describes the free planner. Eligible customers can purchase a Look Pass when enabled. It uses the existing personal Stripe destination. |
 
-The personal planner uses `/api/outfits`. Studio uses the workspace, assets, products/import and generate endpoints under `/api/brands`. Ad creation, talking creators and ad research remain closed. The existing reconciliation jobs in `vercel.json` can settle pending work.
+The personal planner uses `/api/outfits`. Studio uses the workspace, assets, products/import and generate endpoints under `/api/brands`. **Create campaign** connects AI Photography, AI Video and UGC Ads. Approve a portrait once, then create a try-on or spoken introduction, edit automatic subtitles and export approved files together. The existing reconciliation jobs in `vercel.json` can settle pending work. Ad research and the legacy ad editor remain closed.
 
 ## Verification
 

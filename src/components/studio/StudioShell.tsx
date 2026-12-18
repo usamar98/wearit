@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { createContext, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
@@ -12,6 +12,8 @@ import {
   Compass,
   CreditCard,
   FolderOpen,
+  Mic,
+  Layers,
   Menu,
   PanelLeft,
   Shirt,
@@ -25,11 +27,18 @@ import {
 } from "@/lib/brands/fashion-studio";
 import s from "./studio.module.css";
 
+export const FrameContext = createContext<{
+  frame: string;
+  chooseFrame: (id: string) => void;
+} | null>(null);
+
 const items = [
   { view: "explore", label: "Explore", icon: Compass },
   { view: "projects", label: "My projects", icon: FolderOpen },
+  { view: "campaign", label: "Create campaign", icon: Layers },
   { view: "photo", label: "AI Photography", icon: Camera },
   { view: "video", label: "AI Video", icon: Clapperboard },
+  { view: "ugc", label: "UGC Ads", icon: Mic },
 ] as const;
 const logo = (
   <Link href="/" className={s.logo} aria-label="WearBrief home">
@@ -41,19 +50,26 @@ export function StudioShell({
   session,
   view,
   preset,
+  projectId,
+  source,
   children,
 }: {
   session: StudioSession;
   view: StudioView;
   preset: string;
+  projectId: string;
+  source: string;
   children: ReactNode;
 }) {
   const menu = useRef<HTMLDialogElement>(null);
   const guide = useRef<HTMLDialogElement>(null);
   const [compact, setCompact] = useState(false);
+  const [frame, chooseFrame] = useState(source);
   const router = useRouter();
   const { workspace, signedIn, memberships } = session;
-  const next = encodeURIComponent(studioHref(view, workspace, "", preset));
+  const next = encodeURIComponent(
+    studioHref(view, workspace, projectId, preset, source),
+  );
   const name = memberships.find((m) => m.id === workspace)?.name || "My studio";
   const sidebar = (
     <div className={s.sideContent}>
@@ -89,12 +105,16 @@ export function StudioShell({
           <div key={label}>
             <span className={s.sectionLabel}>{label}</span>
             {items
-              .slice(i * 2, i * 2 + 2)
+              .slice(i ? 2 : 0, i ? undefined : 2)
               .map(({ view: key, label, icon: Icon }) => (
                 <Link
                   key={key}
                   prefetch={false}
-                  href={studioHref(key, workspace)}
+                  href={
+                    i
+                      ? studioHref(key, workspace, projectId, "", frame)
+                      : studioHref(key, workspace)
+                  }
                   aria-current={view === key ? "page" : undefined}
                   onClick={() => menu.current?.close()}
                 >
@@ -219,7 +239,9 @@ export function StudioShell({
               You have view-only access to this workspace.
             </p>
           )}
-          {children}
+          <FrameContext.Provider value={{ frame, chooseFrame }}>
+            {children}
+          </FrameContext.Provider>
         </div>
       </div>
       <dialog className={s.dialog} ref={guide} aria-labelledby="studio-guide">
@@ -244,16 +266,21 @@ export function StudioShell({
           </li>
           <li>
             <b>Review the result.</b> Check the cut, color and details. Approve
-            the photo to download it or use it in AI Video.
+            the photo to download it or use it in AI Video and UGC Ads.
           </li>
           <li>
             <b>Direct the movement.</b> Pick a motion and review the cost before
             generating. Each generation is priced separately.
           </li>
+          <li>
+            <b>Give it a voice.</b> Open UGC Ads with the same approved
+            portrait. Edit your script, check the delivery and review the
+            automatic subtitles.
+          </li>
         </ol>
         <p>
-          Find saved shots and videos in My projects. Previews and uploads use
-          no generation credits.
+          Open a campaign in My projects to download your approved files.
+          Previews and uploads use no generation credits.
         </p>
         <Link
           className={s.dark}

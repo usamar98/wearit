@@ -49,7 +49,8 @@ export function advancedPayload(
         generate_audio: true, enable_safety_checker: true,
         prompt: [
           "Use @Image1 as the appearance reference for a ten-second vertical fashion ad. Keep the same adult presenter, garment and setting.",
-          "Frame the presenter facing the camera, showing the garment clearly. Use a steady natural voice and synchronize mouth movement to each word.",
+          "Film a candid creator try-on at eye level. Begin looking directly into the lens with the mouth visible. Show the garment worn throughout. Lightly touch a visible edge, turn slightly to show the fit and return to camera. Preserve the texture, shape and colors exactly.",
+          "Use a conversational voice and synchronize mouth movement to every word. Leave a natural pause at punctuation. No captions, graphics, filters or cuts.",
           "Speak the following quoted dialogue exactly once, with no additional dialogue, narration, music, text overlays or invented claims:",
           JSON.stringify(input.script),
         ].join(" "),

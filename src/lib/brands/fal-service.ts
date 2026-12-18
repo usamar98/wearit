@@ -23,12 +23,14 @@ import {
   isAdvancedModel,
   isFashionFilmModel,
   isImageUtility,
+  supportsPhotoReference,
   findStudioQuote,
   type AdvancedModelKey,
   type GenerationInput,
   type ModelKey,
   type PublicJob,
 } from "./fal-contract";
+import { isUgcModel } from "./fashion-studio";
 import {
   models,
   memberStudioPricing,
@@ -96,7 +98,7 @@ export function presentJob(job: BrandJob): PublicJob {
     title: String(job.payload.title ?? "Product generation"),
     model: models[model].label,
     modelKey: model,
-    ...(model === "standard" && { onModelLook: job.payload.composition !== "Flat lay" && (job.payload.style === "On-model" ||
+    ...(supportsPhotoReference(model) && { onModelLook: job.payload.composition !== "Flat lay" && (job.payload.style === "On-model" ||
       job.payload.talent === "Synthetic adult model" || typeof job.payload.modelAssetId === "string") }),
     ...(model === "video-minimax" && typeof job.payload.durationSeconds === "number" && { durationSeconds: job.payload.durationSeconds }),
     ...(isFashionFilmModel(model) && isFashionFilmDirection(job.payload.filmDirection) && {
@@ -131,7 +133,7 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
   if (assetIds.length) {
     const result = await context.db
       .from("brand_assets")
-      .select("id,approved,fidelity_review")
+      .select("id,approved,fidelity_review,metadata")
       .eq("workspace_id", context.workspace.id)
       .in("id", assetIds);
     if (result.error) throw databaseError();
@@ -140,6 +142,8 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
       const asset = byId.get(job.assetId);
       if (asset) {
         job.approved = asset.approved;
+        if (job.script && typeof asset.metadata?.subtitleText === "string")
+          job.subtitleText = asset.metadata.subtitleText.slice(0, 320);
         job.review = asset.fidelity_review;
       } else job.assetId = null;
     }
@@ -346,8 +350,12 @@ export async function submitGeneration(
     input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
     input.endAssetId ? reference(context, input.endAssetId, "still") : null,
   ]);
-  if (isFashionFilmModel(input.model) && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
+  if ((isFashionFilmModel(input.model) || input.model === "talking-ad") && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
     throw new PlatformError(400, "Choose an approved photograph of the garment on its model.");
+  if (isUgcModel(input.model) && source?.kind === "image" && (
+    source.metadata?.campaignId !== input.campaignId ||
+    !(source.metadata?.syntheticModel || source.metadata?.modelAssetId || source.metadata?.style === "On-model")
+  )) throw new PlatformError(400, "Choose an approved creator portrait from this campaign.");
   if (input.model === "video-minimax" && source?.kind === "design")
     throw new PlatformError(400, "Choose an approved product photograph.");
   if (
@@ -570,6 +578,11 @@ export async function refreshGeneration(job: BrandJob) {
         ...job.result, message: "The assembled MP4 needs a framing, duration or audio review. The existing provider requests are retained.",
       });
     }
+    if (key === "talking-ad" && (!file.videoInfo?.hasAudio || Math.abs(file.videoInfo.pictureDurationSeconds - 10) > 0.5)) {
+      return settle("requires_reconciliation", {
+        ...job.result, message: "This creator clip needs an audio or duration check. No new render has been requested.",
+      });
+    }
     if (isFashionFilmModel(key) && !matchesFashionFilmOutput(file.videoInfo, key === "video-fashion-film-audio")) {
       return settle("requires_reconciliation", {
         message: "The delivered film needs a duration or audio review. The original provider request is retained.",
@@ -627,6 +640,7 @@ export async function refreshGeneration(job: BrandJob) {
           nativeAudioRequested: key === "video-fashion-film-audio",
         }),
         ...talkingScript(key, job.payload),
+        ...(key === "talking-ad" && { requestedDurationSeconds: 10, nativeAudioRequested: true }),
         ...(miniMax && { requestedDurationSeconds: job.payload.durationSeconds, adPrompt: job.payload.adPrompt, renderRequestIds }),
         ...(videoRatio && { ratio: videoRatio }),
         ...file.videoInfo,

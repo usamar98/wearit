@@ -1,5 +1,11 @@
 import type { ModelKey } from "./fal-contract";
 
+export const ugcModels = ["talking-ad", "video-fashion-film-audio"] as const;
+export type UgcModel = (typeof ugcModels)[number];
+export function isUgcModel(key: string | undefined): key is UgcModel {
+  return ugcModels.some((model) => model === key);
+}
+
 export const studioModels = [
   "standard",
   "advanced",
@@ -8,12 +14,20 @@ export const studioModels = [
   "video-pro",
   "video-cinema",
   "video-minimax",
+  ...ugcModels,
 ] as const satisfies readonly ModelKey[];
 export type StudioModel = (typeof studioModels)[number];
 export function inStudio(key: string | undefined): key is StudioModel {
   return studioModels.some((model) => model === key);
 }
-export type StudioView = "explore" | "photo" | "video" | "projects";
+export type StudioView =
+  | "explore"
+  | "photo"
+  | "video"
+  | "projects"
+  | "campaign"
+  | "ugc";
+export type CreationMode = Exclude<StudioView, "explore" | "projects">;
 export type StudioProject = {
   id: string;
   name: string;

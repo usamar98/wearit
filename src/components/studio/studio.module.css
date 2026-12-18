@@ -273,6 +273,13 @@
   margin: auto;
   padding: clamp(28px, 3.4vw, 60px) var(--inset) 64px;
 }
+.welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+}
 .headline {
   font-size: clamp(43px, 4.25vw, 74px);
   letter-spacing: -0.041em;
@@ -285,7 +292,7 @@
 }
 .heroes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   margin-top: 27px;
 }
@@ -543,6 +550,7 @@
   object-position: 50% 20%;
 }
 .quick {
+  flex-wrap: wrap;
   display: flex;
   gap: 12px;
   margin-top: 5px;
@@ -631,6 +639,7 @@
 }
 
 .heading {
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 28px;
 }
@@ -1430,6 +1439,268 @@
   }
   .form {
     padding: 14px;
+  }
+}
+.creatorCard::before {
+  background: linear-gradient(
+    90deg,
+    #d6dbd4 38%,
+    #d6dbd4de 46%,
+    transparent 69%
+  );
+}
+.creatorCard {
+  background: #d6dbd4;
+}
+.formatGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.formatGrid button,
+.campaignSteps a {
+  border: 1px solid #e2e0db;
+  border-radius: 14px;
+  padding: 16px;
+  text-align: left;
+}
+.formatGrid button {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.formatGrid button[aria-pressed="true"] {
+  background: #f6f4ef;
+  border-color: #322d25;
+  box-shadow: inset 0 0 0 0.5px #322d25;
+}
+.formatGrid button span:first-child,
+.field .scriptLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: 0 0 6px;
+}
+.field .scriptLabel {
+  margin: 0;
+}
+.scriptLabel b {
+  font-size: 13px;
+  color: #191917;
+}
+.formatGrid small,
+.campaignSteps small,
+.formatGrid button span:last-child,
+.subtitleEdit p {
+  text-align: left;
+  color: #625e58;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.formatGrid button span:last-child {
+  margin-top: 3px;
+}
+.campaignSteps {
+  display: grid;
+  gap: 10px;
+}
+.campaignSteps a {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  transition: background 0.2s;
+}
+.campaignSteps a:hover,
+.formatGrid button:hover {
+  background: var(--soft);
+}
+.campaignSteps a > span {
+  border-radius: 50%;
+  background: #f3f0eb;
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+}
+.campaignSteps a:nth-child(2) > span {
+  background: #f5eceb;
+}
+.campaignSteps a:nth-child(3) > span {
+  background: #edf0eb;
+}
+.campaignSteps a > div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.captionHint,
+.subtitleEdit summary,
+.jobNotice {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+}
+.captionHint {
+  margin-top: -4px;
+  color: #57554e;
+}
+.captionHint svg {
+  flex-shrink: 0;
+}
+.subtitleEdit {
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.subtitleEdit summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.subtitleEdit summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.subtitleEdit[open] summary::after {
+  content: "−";
+}
+.subtitleEdit > :not(summary) {
+  margin-top: 12px;
+}
+.subtitleEdit textarea {
+  padding: 12px;
+  border: 1px solid #dbdad7;
+  border-radius: 9px;
+  resize: vertical;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+  width: 100%;
+  min-height: 90px;
+}
+.jobNotice {
+  flex-wrap: wrap;
+  border-radius: 14px;
+  background: #f6f4ef;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.jobNotice span {
+  flex: 1;
+  min-width: 150px;
+}
+.jobNotice .outline {
+  margin-left: auto;
+}
+.media video::cue {
+  background: rgba(14, 14, 15, 0.83);
+  color: white;
+  font-weight: 600;
+}
+@media (min-width: 661px) {
+  .heroes .still,
+  .heroes .film {
+    height: clamp(320px, 27.7vw, 465px);
+    color: white;
+  }
+  .heroes .still > img,
+  .heroes .film video {
+    width: 100% !important;
+    object-position: 50% 8%;
+  }
+  .heroes .creatorCard > img {
+    object-position: 50% 18%;
+  }
+  .heroes .still::before,
+  .heroes .film::before {
+    background: linear-gradient(
+      0deg,
+      #17110eda 0%,
+      #17110e87 38%,
+      transparent 70%
+    );
+  }
+  .story {
+    padding: clamp(17px, 1.85vw, 30px);
+  }
+  .story h2 {
+    font-size: clamp(29px, 2.9vw, 50px);
+    margin: 0 0 6px;
+    line-height: 1.04;
+  }
+  .heroes .story p {
+    color: #fff;
+    max-width: 100%;
+    font-size: clamp(12px, 1vw, 15px);
+  }
+  .heroes .heroIcon {
+    color: white;
+    background: #19181955;
+    border: 1px solid #ffffff55;
+    backdrop-filter: blur(10px);
+  }
+  .heroes .heroLink {
+    background: #fff;
+    color: #171716;
+    margin-top: 18px;
+  }
+  .heroes .story:hover .heroLink {
+    background: #eeeae5;
+  }
+}
+@media (min-width: 661px) and (max-width: 1100px) {
+  .story h2 {
+    font-size: 27px;
+  }
+  .heroes .story p {
+    min-height: 34px;
+  }
+}
+@media (max-width: 760px) {
+  .tabs a {
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .formatGrid button,
+  .campaignSteps a {
+    padding: 12px;
+  }
+  .subtitleEdit textarea {
+    font-size: 16px;
+  }
+  .form .outline,
+  .form .primary {
+    white-space: normal;
+    min-height: 44px;
+    text-align: center;
+  }
+}
+@media (max-width: 495px) {
+  .tabs a {
+    padding-inline: 4px;
+    font-size: 12px;
+    min-height: 37px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .welcome .dark {
+    min-height: 38px;
+  }
+  .formatGrid button {
+    padding: 12px 10px;
+    font-size: 13px;
+  }
+  .formatGrid small,
+  .formatGrid button span:last-child {
+    font-size: 11px;
+  }
+  .quick {
+    gap: 6px;
+  }
+  .campaignSteps a {
+    gap: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

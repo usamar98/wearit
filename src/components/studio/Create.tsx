@@ -1,13 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Camera,
   Clapperboard,
+  Mic,
+  Layers,
   ImagePlus,
   Link2,
   UploadCloud,
@@ -15,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   studioHref,
+  type CreationMode,
   type StudioProject,
   type StudioSession,
 } from "@/lib/brands/fashion-studio";
@@ -24,12 +28,20 @@ import { studioRequest } from "@/components/brands/useAdvancedStudioJobs";
 import { motions, photos } from "./presets";
 import { ProjectShelf } from "./Explore";
 import { Shoot } from "./Shoot";
+import { FrameContext } from "./StudioShell";
 import { StyleSelect, MAX, accept, upload } from "./StyleSelect";
 import s from "./studio.module.css";
 
+const Campaign = dynamic(
+  () => import("./Campaign").then((module) => module.Campaign),
+  {
+    loading: () => <p role="status">Opening your campaign…</p>,
+  },
+);
+
 type Props = {
   session: StudioSession;
-  mode: "photo" | "video";
+  mode: CreationMode;
   project?: StudioProject;
   preset: string;
   source: string;
@@ -51,9 +63,10 @@ function Intake({ session, mode, preset }: Props) {
   );
   const workspace = useRef(session.workspace);
   const video = mode === "video";
+  const campaign = mode === "campaign" || mode === "ugc";
   const options = video ? motions : photos;
   const [style, choose] = useState(
-    options.find((p) => p.id === preset) || options[0],
+    options.find((p) => p.id === (campaign ? "creator" : preset)) || options[0],
   );
   const next = studioHref(mode, session.workspace, "", style.id);
   const disabled = busy || !session.canEdit;
@@ -169,16 +182,22 @@ function Intake({ session, mode, preset }: Props) {
             style={{ objectPosition: style.focus }}
           />
           <div>
-            <span>Style reference</span>
-            <h2>{style.label}</h2>
+            <span>
+              {campaign ? "One product · One project" : "Style reference"}
+            </span>
+            <h2>{mode === "campaign" ? "From photo to ad" : style.label}</h2>
           </div>
         </div>
         <div className={s.form}>
           <h2>{video ? "Choose a starting frame" : "Add your product"}</h2>
           <p>
-            {video
-              ? "Use a finished photograph or choose a saved project below."
-              : "Start with a clear photo of one garment. A flat lay or hanger shot works well."}
+            {mode === "campaign"
+              ? "Upload once. Approve a look, animate it in AI Video or give it a voice in UGC Ads. Open an existing project below to continue."
+              : mode === "ugc"
+                ? "Start with an adult creator wearing your product, or turn a garment photo into a creator portrait first. You’ll choose a script and review the price before rendering."
+                : video
+                  ? "Use a finished photograph or choose a saved project below."
+                  : "Start with a clear photo of one garment. A flat lay or hanger shot works well."}
           </p>
           {session.signedIn && session.canEdit && (
             <form id="studio-upload" onSubmit={start}>
@@ -280,12 +299,14 @@ function Intake({ session, mode, preset }: Props) {
               )}
             </form>
           )}
-          <StyleSelect
-            mode={mode}
-            selected={style.id}
-            disabled={busy}
-            onChange={(id) => choose(options.find((p) => p.id === id)!)}
-          />
+          {!campaign && (
+            <StyleSelect
+              mode={video ? "video" : "photo"}
+              selected={style.id}
+              disabled={busy}
+              onChange={(id) => choose(options.find((p) => p.id === id)!)}
+            />
+          )}
           {session.signedIn
             ? session.canEdit && (
                 <>
@@ -314,7 +335,13 @@ function Intake({ session, mode, preset }: Props) {
                       (link ? !url.trim() : !file || !name.trim())
                     }
                   >
-                    {busy ? "Saving project…" : "Continue to studio"}{" "}
+                    {busy
+                      ? "Saving project…"
+                      : mode === "campaign"
+                        ? "Create campaign"
+                        : mode === "ugc"
+                          ? "Continue to UGC Ads"
+                          : "Continue to studio"}{" "}
                     <ArrowRight size={16} />
                   </button>
                   <small>Review the settings and cost before generation.</small>
@@ -347,40 +374,80 @@ function Intake({ session, mode, preset }: Props) {
 
 export function Create(props: Props) {
   const { session, mode, project } = props;
+  const { frame, chooseFrame } = useContext(FrameContext)!;
+  const link = (target: CreationMode) =>
+    studioHref(target, session.workspace, project?.id, "", frame);
   return (
     <>
       <div className={s.heading}>
         <h1 className={s.headline}>
           {project
             ? project.name
-            : mode === "photo"
-              ? "AI Photography"
-              : "AI Video"}
+            : mode === "campaign"
+              ? "Create campaign"
+              : mode === "ugc"
+                ? "UGC Ads"
+                : mode === "photo"
+                  ? "AI Photography"
+                  : "AI Video"}
         </h1>
         <nav className={s.tabs} aria-label="Creation mode">
           <Link
-            href={studioHref("photo", session.workspace, project?.id)}
+            href={link("campaign")}
+            aria-current={mode === "campaign" ? "page" : undefined}
+          >
+            <Layers size={16} />
+            Campaign
+          </Link>
+          <Link
+            href={link("photo")}
             aria-current={mode === "photo" ? "page" : undefined}
           >
             <Camera size={16} />
             Photo
           </Link>
           <Link
-            href={studioHref("video", session.workspace, project?.id)}
+            href={link("video")}
             aria-current={mode === "video" ? "page" : undefined}
           >
             <Clapperboard size={16} />
             Video
           </Link>
+          <Link
+            href={link("ugc")}
+            aria-current={mode === "ugc" ? "page" : undefined}
+          >
+            <Mic size={16} />
+            UGC Ads
+          </Link>
         </nav>
       </div>
       {project ? (
         project.product?.asset_id ? (
-          <Shoot
-            {...props}
-            project={project}
-            product={{ ...project.product, asset_id: project.product.asset_id }}
-          />
+          mode === "campaign" || mode === "ugc" ? (
+            <Campaign
+              session={session}
+              mode={mode}
+              project={project}
+              product={{
+                ...project.product,
+                asset_id: project.product.asset_id,
+              }}
+              source={frame}
+              chooseFrame={chooseFrame}
+            />
+          ) : (
+            <Shoot
+              {...props}
+              mode={mode}
+              chooseFrame={chooseFrame}
+              project={project}
+              product={{
+                ...project.product,
+                asset_id: project.product.asset_id,
+              }}
+            />
+          )
         ) : (
           <p className={s.notice}>
             This project has no product photo.{" "}

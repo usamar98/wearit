@@ -1,8 +1,8 @@
 import { StudioPage } from "@/components/studio/StudioPage";
 
-const title = "AI Fashion Photography & Video Studio | WearBrief";
+const title = "AI Fashion Photography, Video & UGC Ads | WearBrief";
 const description =
-  "Turn a garment photo into on-model fashion photography and short videos. Choose a style, review your shots and animate your favorites in WearBrief.";
+  "Create on-model fashion photos, product videos and UGC ads from one garment photo. Add a spoken introduction and editable subtitles in WearBrief.";
 export const metadata = {
   title: { absolute: title },
   description,

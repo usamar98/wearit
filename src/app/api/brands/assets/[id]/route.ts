@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isUgcModel } from "@/lib/brands/fashion-studio";
 import { outputReviewCommand } from "@/lib/brands/fal-contract";
 import { PlatformError, verifyOrigin } from "@/lib/platform/server";
 import {
@@ -17,7 +18,7 @@ async function asset(req: Request, ctx: Context) {
   const id = z.uuid().parse((await ctx.params).id);
   const { data, error } = await db
     .from("brand_assets")
-    .select("id,storage_path,kind,mime,approved")
+    .select("id,storage_path,kind,mime,approved,metadata")
     .eq("workspace_id", workspace)
     .eq("id", id)
     .maybeSingle();
@@ -54,9 +55,22 @@ export async function PATCH(req: Request, ctx: Context) {
     const { db, data, user, workspace } = await asset(req, ctx);
     await limitBrandWrite(db, workspace, user.id);
     if (data.kind === "image" || data.kind === "video") {
-      const command = outputReviewCommand.parse(
-        req.body ? await readBrandJson(req, 3000) : { action: "approve" },
-      );
+      const body = req.body ? await readBrandJson(req, 3000) : { action: "approve" };
+      const subtitles = z.object({
+        action: z.literal("subtitles"),
+        text: z.string().trim().max(320).regex(/[\p{L}\p{N}]/u).transform(value => value.replace(/\s+/gu," ")),
+      }).strict().safeParse(body);
+      if (subtitles.success) {
+        if (data.kind !== "video" || !isUgcModel(data.metadata?.model))
+          throw new PlatformError(400, "Choose a spoken ad to edit its subtitles.");
+        const subtitleText = subtitles.data.text;
+        const { error } = await db.from("brand_assets")
+          .update({ metadata: { ...data.metadata, subtitleText } })
+          .eq("workspace_id", workspace).eq("id", data.id).select("id").single();
+        if (error) throw new PlatformError(503, "Subtitles could not be saved.");
+        return Response.json({ subtitleText }, { headers: { "Cache-Control": "private, no-store" } });
+      }
+      const command = outputReviewCommand.parse(body);
       const { data: updated, error } = await db.rpc("brand_review_output", {
         p_workspace: workspace,
         p_asset: data.id,

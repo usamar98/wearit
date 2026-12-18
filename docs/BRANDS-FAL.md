@@ -8,11 +8,21 @@ Studio uses the existing Supabase brand schema, private `brand-media` bucket, re
 
 Check `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` and `BRAND_PROVIDER_PAUSED`. Keep generation paused until pricing and the available balance are verified. Review the actual model rates and set `FAL_PRICING_VERIFIED_AT` to the review date. Keep `FAL_VERIFIED_BALANCE_USD` and `FAL_BALANCE_VERIFIED_AT` current. Check the application budget, minimum reserve, daily generation limits and credit value in `.env.example`. Disabled or unaffordable models stay blocked.
 
+### Creator ads
+
+Use **Create campaign** to upload a garment or import an authorized product page. In **AI Photography**, choose the creator preset and approve the on-model portrait. Select **Make UGC ad** to reuse it. A merchant who already has a licensed, on-model photograph can choose it directly. **AI Video** uses the same approved frame for motion clips.
+
+**Creator try-on** uses [Kling O3](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) for a ten-second vertical ad with up to 24 words. **Spoken intro** uses [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video) for 15 seconds in the source framing. Its first seven seconds allow 15 words, followed by two garment shots. Both use native speech. Confirm adult creator permission and the quote before rendering. Check the actual voice, mouth movement and product details before approving.
+
+The configured estimates are $1.12 and $2.52 per render. With the example $0.05 credit value these require 23 and 51 generation credits. Both require Pro access or higher. The default `BRAND_DAILY_GENERATION_USD=1` blocks both. Keep spending limits aligned with the available provider balance and intended daily spend. No additional API key is required.
+
+Automatic subtitles use the submitted script and estimated audio pauses. When audio decoding is unavailable, timing follows the script alone. Edit the wording in the player and save it to the video asset. The original script and audio remain intact. Browser MP4 rendering uses WebCodecs and Mediabunny when available. The original MP4 and SRT work as separate downloads. The ZIP contains approved photos, videos, original spoken ads, scripts and matching SRT files from the displayed project history. The browser limits ZIP inputs to 150 MB.
+
 Run `npm run build` followed by `npm run test:browser -- tests/browser/fashion-studio.spec.mjs` for a local, mocked walkthrough.
 
 ## Historical campaign tools
 
-The remaining notes describe provider capabilities from the earlier campaign application. Only the models in `src/lib/brands/fashion-studio.ts` accept new studio jobs. UGC, spoken ads and campaign packages are outside the active release.
+The remaining notes describe provider capabilities from the earlier campaign application. Only the models in `src/lib/brands/fashion-studio.ts` accept new studio jobs. The active UGC workflow and downloads are described above.
 
 Merchants review the generation quote and confirm rights to the inputs before each submission. Every generated photo and video enters the private asset library for approval. Campaign jobs retain the product and campaign so merchants can reuse approved assets and download them together.
 

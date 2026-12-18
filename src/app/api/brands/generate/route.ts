@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { falBudget } from "@/lib/brands/test-budget";
 import { PlatformError, verifyOrigin } from "@/lib/platform/server";
-import { inStudio, studioModels } from "@/lib/brands/fashion-studio";
+import { inStudio, isUgcModel, studioModels } from "@/lib/brands/fashion-studio";
 import {
   brandError,
   readBrandJson,
@@ -60,6 +60,8 @@ export async function POST(request: Request) {
     const input = generationRequest.parse(body);
     if (!inStudio(input.model) || input.batch) throw new PlatformError(410, "This tool is not available in Fashion Studio.");
     if (!input.campaignId) throw new PlatformError(400, "Choose a studio project first.");
+    if (isUgcModel(input.model) && !input.creatorConsent)
+      throw new PlatformError(400, "Confirm permission to depict this adult creator speaking in your ad.");
     return json({
       job: await submitGeneration(
         await requireBrandWorkspace(input.workspaceId),

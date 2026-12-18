@@ -9,6 +9,7 @@ import {
   Check,
   ChevronsLeftRight,
   Clapperboard,
+  Mic,
   Download,
   LoaderCircle,
   RotateCw,
@@ -22,7 +23,9 @@ import {
 } from "@/components/brands/useAdvancedStudioJobs";
 import {
   studioHref,
+  isUgcModel,
   type StudioModel,
+  type UgcModel,
   type StudioProject,
   type StudioSession,
 } from "@/lib/brands/fashion-studio";
@@ -46,7 +49,9 @@ type Props = {
   product: { id: string; name: string; asset_id: string };
   preset: string;
   source: string;
+  chooseFrame: (frame: string) => void;
 };
+type ShootModel = Exclude<StudioModel, UgcModel>;
 const active = (job: PublicJob) =>
   ["queued", "processing", "requires_reconciliation"].includes(job.state);
 const usd = new Intl.NumberFormat("en-US", {
@@ -98,6 +103,7 @@ export function Shoot({
   product,
   preset,
   source,
+  chooseFrame,
 }: Props) {
   const { workspace, canEdit } = session;
   const router = useRouter();
@@ -119,7 +125,11 @@ export function Shoot({
     ]),
   );
   const lastFrame = jobs.find(
-    (j) => j.video && j.sourceId && frames.includes(j.sourceId),
+    (j) =>
+      j.video &&
+      !isUgcModel(j.modelKey) &&
+      j.sourceId &&
+      frames.includes(j.sourceId),
   )?.sourceId;
   const frame =
     video && frames.includes(chosen)
@@ -132,9 +142,11 @@ export function Shoot({
   const motion =
     motions.find((p) => p.id === style) ||
     motions.find((p) => p.id === "push")!;
-  const [ratio, setRatio] = useState<GenerationInput["ratio"]>("4:5");
+  const [ratio, setRatio] = useState<GenerationInput["ratio"]>(
+    photo.id === "creator" ? "9:16" : "4:5",
+  );
   const [seconds, setSeconds] = useState(5);
-  const [model, setModel] = useState<StudioModel>(
+  const [model, setModel] = useState<ShootModel>(
     video ? "video-standard" : "standard",
   );
   const [direction, direct] = useState("");
@@ -153,7 +165,10 @@ export function Shoot({
   const locked = loading || busy || preparing;
   const disabled = locked || !canEdit || !!pending;
   const results = jobs.filter(
-    (j) => j.video === video && (!video || j.sourceId === frame),
+    (j) =>
+      !isUgcModel(j.modelKey) &&
+      j.video === video &&
+      (!video || j.sourceId === frame),
   );
   const current =
     focus === null ? results[0] : results.find((j) => j.id === focus);
@@ -162,6 +177,7 @@ export function Shoot({
   const thumb = result || frame;
   const available = history.quotes.filter(
     (q) =>
+      !isUgcModel(q.key) &&
       q.mode === (video ? "video" : "photography") &&
       (!q.durationSeconds || q.durationSeconds === seconds),
   );
@@ -192,7 +208,10 @@ export function Shoot({
         );
         modelSource.current = { file: withModel, id: asset.id };
       }
-      const prompt = direction.trim();
+      const prompt =
+        (!video && photo.id === "creator"
+          ? "Candid creator try-on. Adult wearing the garment, facing the lens with eyes and mouth fully visible. Natural expression, relaxed hands, clean background, no phone or text. "
+          : "") + direction.trim();
       const motionText = (
         getMotionPreset(motion.motion).prompt + (prompt ? " " + prompt : "")
       ).slice(0, 400);
@@ -224,7 +243,7 @@ export function Shoot({
               ratio,
               talent: withModel ? "My reference model" : photo.talent,
               ...(withModel && { modelAssetId: modelSource.current?.id }),
-              ...(prompt && { photoPrompt: prompt }),
+              ...(prompt && { photoPrompt: prompt.slice(0, 400) }),
             }),
       });
       if (paid) {
@@ -259,12 +278,14 @@ export function Shoot({
           campaign: project.id,
           asset: result,
         });
+      if (!video) chooseFrame(result);
       await studio.reloadHistory();
       router.refresh();
     });
   }
   function selectFrame(id: string) {
     setChosen(id);
+    chooseFrame(id);
     select(null);
     setRights(false);
   }
@@ -394,6 +415,21 @@ export function Shoot({
                     Animate photo <ArrowUpRight size={15} />
                   </Link>
                 )}
+                {(video || current.onModelLook) && (
+                  <Link
+                    className={s.outline}
+                    href={studioHref(
+                      "ugc",
+                      workspace,
+                      project.id,
+                      "",
+                      video ? frame : result,
+                    )}
+                  >
+                    <Mic size={16} />
+                    Make UGC ad
+                  </Link>
+                )}
               </>
             )}
           </div>
@@ -417,7 +453,11 @@ export function Shoot({
                   key={j.id}
                   type="button"
                   aria-pressed={j.id === current?.id}
-                  onClick={() => select(j.id)}
+                  onClick={() => {
+                    select(j.id);
+                    if (!video && j.approved && j.assetId)
+                      chooseFrame(j.assetId);
+                  }}
                 >
                   {video ? "Video" : "Photo"} {all.length - i}
                   {j.approved && <Check size={13} />}
@@ -484,7 +524,10 @@ export function Shoot({
           mode={mode}
           selected={video ? motion.id : photo.id}
           disabled={disabled}
-          onChange={pickStyle}
+          onChange={(id) => {
+            pickStyle(id);
+            if (id === "creator") setRatio("9:16");
+          }}
         />
         <p className={s.hint}>
           {video
@@ -538,7 +581,7 @@ export function Shoot({
               value={model}
               disabled={disabled}
               onChange={(e) => {
-                setModel(e.target.value as StudioModel);
+                setModel(e.target.value as ShootModel);
                 setRights(false);
               }}
             >
@@ -548,7 +591,7 @@ export function Shoot({
                 )
                 .map((q) => (
                   <option key={q.key} value={q.key}>
-                    {grade[q.key as StudioModel]}
+                    {grade[q.key as ShootModel]}
                   </option>
                 ))}
             </select>

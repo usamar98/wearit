@@ -96,6 +96,7 @@ export async function startMerchantFixture({outfit=false,testOwnerEmail,mockProv
       if (path === "/auth/v1/logout" || path.startsWith("/auth/v1/admin/users/") || path.startsWith("/storage/v1/object/list/wearit-private") || path === "/storage/v1/object/wearit-private" || (path === "/rest/v1/profiles" && url.searchParams.get("select") === "stripe_customer_id"))
         accountExit.effects.push(method+" "+path);
       if (path.startsWith("/storage/v1/object/sign/") && method === "GET") {
+        res.setHeader("Access-Control-Allow-Origin", "*");
         const key = path.slice("/storage/v1/object/sign/".length);
         if (
           signed.get(url.searchParams.get("token")) !== key ||

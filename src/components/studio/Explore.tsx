@@ -12,11 +12,16 @@ import {
   ChevronRight,
   Clapperboard,
   FolderOpen,
+  Mic,
   Pause,
   Play,
   Plus,
 } from "lucide-react";
-import { studioHref, type StudioSession } from "@/lib/brands/fashion-studio";
+import {
+  studioHref,
+  type CreationMode,
+  type StudioSession,
+} from "@/lib/brands/fashion-studio";
 import { presets } from "./presets";
 import s from "./studio.module.css";
 
@@ -202,9 +207,18 @@ function Styles({ workspace }: { workspace: string }) {
 export function Explore({ session }: { session: StudioSession }) {
   return (
     <>
-      <h1 className={s.headline}>
-        Create with <i>WearBrief.</i>
-      </h1>
+      <div className={s.welcome}>
+        <h1 className={s.headline}>
+          Create with <i>WearBrief.</i>
+        </h1>
+        <Link
+          className={s.dark}
+          href={studioHref("campaign", session.workspace)}
+        >
+          <Plus size={16} />
+          Create campaign
+        </Link>
+      </div>
       <div className={s.heroes}>
         <div className={s.still}>
           <Image
@@ -230,6 +244,29 @@ export function Explore({ session }: { session: StudioSession }) {
           </Link>
         </div>
         <Film workspace={session.workspace} />
+        <div className={s.still + " " + s.creatorCard}>
+          <Image
+            alt=""
+            src="/studio-scroll/knit-interior.webp"
+            fill
+            loading="eager"
+            sizes="(max-width: 700px) 80vw, 30vw"
+          />
+          <Link
+            className={s.story}
+            href={studioHref("ugc", session.workspace)}
+            prefetch={false}
+          >
+            <span className={s.heroIcon}>
+              <Mic size={21} />
+            </span>
+            <h2>UGC Ads</h2>
+            <p>Creator try-ons with speech and subtitles.</p>
+            <span className={s.heroLink}>
+              Create ad <ArrowUpRight size={16} />
+            </span>
+          </Link>
+        </div>
       </div>
       <Styles workspace={session.workspace} />
       {session.signedIn && session.projects.length > 0 && (
@@ -247,12 +284,12 @@ export function ProjectShelf({
 }: {
   session: StudioSession;
   page?: number;
-  mode?: "photo" | "video";
+  mode?: CreationMode;
   preset?: string;
 }) {
   const { signedIn, workspace, projects, more } = session;
   const link = studioHref("projects", workspace);
-  const next = studioHref("photo", workspace);
+  const next = studioHref("campaign", workspace);
   return (
     <section className={s.shelf} aria-label="Projects">
       <div className={s.row}>
@@ -289,7 +326,7 @@ export function ProjectShelf({
             className={s.dark}
             href={signedIn ? next : "/login?next=" + encodeURIComponent(link)}
           >
-            {signedIn ? "Create a photo" : "Log in to My projects"}
+            {signedIn ? "Create campaign" : "Log in to My projects"}
           </Link>
         </div>
       )}
@@ -297,7 +334,7 @@ export function ProjectShelf({
         {projects.map((p) => (
           <div key={p.id} className={s.tile}>
             <Link
-              href={studioHref(mode || "photo", workspace, p.id, preset)}
+              href={studioHref(mode || "campaign", workspace, p.id, preset)}
               prefetch={false}
             >
               <div className={s.cover}>
@@ -339,6 +376,14 @@ export function ProjectShelf({
                 >
                   <Clapperboard size={14} />
                   Videos
+                </Link>
+                <Link
+                  href={studioHref("ugc", workspace, p.id)}
+                  prefetch={false}
+                  aria-label={"UGC ads for " + p.name}
+                >
+                  <Mic size={14} />
+                  UGC
                 </Link>
               </div>
             )}
