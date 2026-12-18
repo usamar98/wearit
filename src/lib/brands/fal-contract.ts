@@ -1,3 +1,4 @@
+import { bananaKeys, bananaResolution, isSpeechEngine, secondRange, speechEngines, timedVideo } from "./studio-engines";
 import { z } from "zod";
 import { directorBriefSchema, directorVideoModel, type DirectorBrief } from "./fashion-director";
 import { motionNames } from "./motion-presets";
@@ -54,7 +55,7 @@ export function isImageUtility(model: string): model is ImageUtility {
   return model === "background-remove" || model === "image-upscale";
 }
 export function supportsPhotoReference(model: string) {
-  return model === "standard" || model === "advanced" || model === "editorial";
+  return !!bananaResolution(model) || model === "standard" || model === "advanced" || model === "editorial";
 }
 export function isAdvancedModel(key: string | undefined): key is AdvancedModelKey {
   return advancedModelKeys.some((model) => model === key);
@@ -82,6 +83,7 @@ export const modelKeys = [
   ...fashionFilmModels,
   "concept",
   ...advancedModelKeys,
+  ...bananaKeys, ...speechEngines, "video-muse","video-kling45","video-draft","video-finish","video-motion",
 ] as const;
 export type ModelKey = (typeof modelKeys)[number];
 export type StudioMode = "photography" | "video";
@@ -126,6 +128,7 @@ export const generationRequest = z
       .optional(),
     modelTraits: modelTraitsSchema.optional(),
     outfitProductIds: z.array(z.uuid()).min(1).max(3).optional(),
+    draftAssetId: z.uuid().optional(),
     motionAssetId: z.uuid().optional(),
     style: z.enum(photoStyles).default("Catalog"),
     background: z.enum(backdrops).default("Warm ivory seamless"),
@@ -135,7 +138,7 @@ export const generationRequest = z
     motion: z.enum(motions).default("Slow camera push-in"),
     motionPrompt: z.string().trim().min(1).max(400).optional(),
     photoPrompt: z.string().trim().min(1).max(400).optional(),
-    durationSeconds: z.int().min(miniMaxMinSeconds).max(miniMaxMaxSeconds).optional(),
+    durationSeconds: z.int().min(3).max(45).optional(),
     adPrompt: z.string().trim().min(1).max(miniMaxPromptMaxLength).optional(),
     filmDirection: z.enum(fashionFilmDirections).optional(),
     filmScript: z.string().trim().min(1).max(fashionFilmScriptMaxLength).transform(value => value.replace(/\s+/gu, " ")).optional(),
@@ -156,17 +159,49 @@ export const generationRequest = z
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
     if (input.director) {
-      const preview = input.model === "standard";
-      if (!input.campaignId || input.batch || input.modelAssetId || input.endAssetId ||
-          input.photoPrompt || input.ratio !== input.director.ratio ||
-          (preview ? !!input.sourceAssetId : !input.sourceAssetId || input.model !== directorVideoModel(input.director)) ||
-          (input.model === "video-minimax" && input.durationSeconds !== input.director.seconds))
+      const preview = supportsPhotoReference(input.model);
+      const finish = input.model === "video-finish" && input.director.engine === "video-draft";
+      if (
+        !input.campaignId ||
+        input.batch ||
+        input.modelAssetId ||
+        input.endAssetId ||
+        input.photoPrompt ||
+        input.ratio !== input.director.ratio ||
+        (preview
+          ? !!input.sourceAssetId
+          : !input.sourceAssetId || (!finish && input.model !== directorVideoModel(input.director))) ||
+        (!preview && input.motionAssetId !== input.director.motionAssetId) ||
+        ((input.model === "video-minimax" || timedVideo(input.model)) &&
+          input.durationSeconds !== input.director.seconds)
+      )
         issue("director", "Choose a campaign, matching preview and supported video length.");
     }
     if (input.photoPrompt && !supportsPhotoReference(input.model))
       issue("photoPrompt", "Photo direction requires an image edit.");
-    if (input.model === "video-minimax") {
-      if (!input.durationSeconds) issue("durationSeconds", "Choose an ad length from 5 to 30 seconds.");
+    if ((input.model === "video-finish") !== !!input.draftAssetId)
+      issue("draftAssetId", "Select the approved draft for finishing.");
+    if (["video-draft", "video-finish", "video-motion"].includes(input.model) && !input.director)
+      issue("director", "Open Fashion Director to review this shot.");
+    if (isSpeechEngine(input.model) || timedVideo(input.model)) {
+      if (!input.campaignId || !input.sourceAssetId || input.batch || input.modelAssetId || input.adPrompt)
+        issue("model", "Select one approved campaign still.");
+      if (timedVideo(input.model)) {
+        const [min, max] = secondRange(input.model);
+        if (!input.durationSeconds || input.durationSeconds < min || input.durationSeconds > max)
+          issue("durationSeconds", "Choose a supported duration.");
+      } else if (
+        input.durationSeconds !== undefined ||
+        (input.model === "ugc-voice" && (input.script?.split(/\s+/).length ?? 0) > 18)
+      )
+        issue("script", "Use up to 18 words for a short voiceover.");
+    } else if (input.model === "video-minimax") {
+      if (
+        !input.durationSeconds ||
+        input.durationSeconds < miniMaxMinSeconds ||
+        input.durationSeconds > miniMaxMaxSeconds
+      )
+        issue("durationSeconds", "Choose an ad length from 5 to 30 seconds.");
       if (!input.adPrompt) issue("adPrompt", "Describe the ad you want to create.");
       if (!input.sourceAssetId) issue("sourceAssetId", "Choose an approved product photograph.");
       if (input.batch) issue("batch", "Submit one ad at a time.");
@@ -184,7 +219,7 @@ export const generationRequest = z
     } else if (input.filmDirection !== undefined || input.filmScript !== undefined) {
       issue("filmDirection", "Choose a fashion film to use this direction.");
     }
-    if (input.motionPrompt && !["video-standard", "video-pro", "video-cinema"].includes(input.model))
+    if (input.motionPrompt && !["video-standard", "video-pro", "video-cinema","video-muse","video-kling45"].includes(input.model))
       issue("motionPrompt", "Motion direction requires an image-to-video model.");
     if (input.endAssetId && (input.model !== "video-pro" || input.endAssetId === input.sourceAssetId))
       issue("endAssetId", "Choose a different approved end frame with Kling 2.5 Pro.");
@@ -197,7 +232,11 @@ export const generationRequest = z
       ["outfit", "outfitProductIds"], ["motion-transfer", "motionAssetId"],
     ] as const;
     for (const [model, key] of advancedFields) {
-      if ((input.model === model) !== (input[key] !== undefined))
+      const uses =
+        input.model === model ||
+        (key === "script" && isSpeechEngine(input.model)) ||
+        (key === "motionAssetId" && input.model === "video-motion");
+      if (uses !== (input[key] !== undefined))
         issue(key, `${key} is required and can only be used with ${model}.`);
     }
     if (!isAdvancedModel(input.model)) return;
@@ -231,8 +270,11 @@ export type StudioQuote = {
   maxOutputs: number;
 };
 export function findStudioQuote(quotes: readonly StudioQuote[], key: ModelKey, durationSeconds?: number) {
-  return quotes.find(quote => quote.key === key &&
-    (key !== "video-minimax" || quote.durationSeconds === durationSeconds));
+  return quotes.find(
+    (quote) =>
+      quote.key === key &&
+      ((key !== "video-minimax" && !timedVideo(key)) || quote.durationSeconds === durationSeconds),
+  );
 }
 export type PublicJob = {
   director?: DirectorBrief;
@@ -242,6 +284,9 @@ export type PublicJob = {
   filmDirection?: FashionFilmDirection;
   script?: string;
   subtitleText?: string;
+  subtitleCues?: import("./subtitles").Cue[];
+  draftExpiresAt?:number;
+  draftAssetId?:string;
   productId?: string;
   campaignId?: string;
   approved?: boolean;

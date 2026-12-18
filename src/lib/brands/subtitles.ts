@@ -3,7 +3,7 @@ import type { UgcModel } from "./fashion-studio";
 export type Cue = { start: number; end: number; text: string };
 export const audioStep = 0.02;
 export const speechWindow = (model: UgcModel) =>
-  model === "talking-ad" ? 10 : 7;
+  model === "video-fashion-film-audio" ? 7 : 10;
 
 function phrases(script: string) {
   const parts: string[] = [];

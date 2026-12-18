@@ -46,9 +46,20 @@ test("Director presets have studio assets and no client-supplied remote referenc
         .success,
       false,
     );
+  for (const model of [
+    "advanced",
+    "editorial",
+    "banana-3",
+    "banana-3-2k",
+    "banana-3-4k",
+  ]) {
+    const parsed = generationRequest.parse({ ...request, model });
+    const body = providerInput(parsed, product, "garment");
+    assert.equal((body.image_urls as string[])[0], "garment");
+  }
   for (const extra of [
     { model: "video-standard" },
-    { model: "advanced" },
+    { model: "tryon" },
     { sourceAssetId: randomUUID() },
     { campaignId: undefined },
     { modelAssetId: randomUUID() },

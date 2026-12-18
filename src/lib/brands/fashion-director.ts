@@ -1,3 +1,9 @@
+import {
+  cameraKeys,
+  cameraMoves,
+  motionReference,
+  videoEngines,
+} from "./studio-engines";
 import { z } from "zod";
 import { getMotionPreset } from "./motion-presets";
 
@@ -62,7 +68,7 @@ export const directorShots = [
   { id: "reveal", name: "Outfit reveal", motion: "Outfit reveal" },
   { id: "custom", name: "Custom", motion: "Full outfit presentation" },
 ] as const;
-export const directorLengths = [5, 10, 15, 20, 25, 30] as const;
+export const directorLengths = [5, 10, 15, 20, 25, 30, 35, 40, 45] as const;
 export const directorBriefSchema = z
   .object({
     model: z.union([z.enum(cast.map((item) => item.id)), z.uuid()]),
@@ -75,9 +81,24 @@ export const directorBriefSchema = z
     shot: z.enum(directorShots.map((item) => item.id)),
     prompt: z.string().trim().max(300),
     ratio: z.enum(["9:16", "16:9"]),
-    seconds: z.union(directorLengths.map((s) => z.literal(s))),
+    seconds: z.int().min(3).max(45),
+    camera: z.enum(cameraKeys).optional(),
+    engine: z.enum(videoEngines).optional(),
+    motionAssetId: z.uuid().optional(),
   })
   .strict()
+  .refine(
+    (v) =>
+      motionReference(v.engine)
+        ? !!v.motionAssetId &&
+          v.seconds <= (v.engine === "motion-transfer" ? 10 : 30)
+        : !v.motionAssetId &&
+          v.seconds >= 5 &&
+          (v.seconds <= 30 ||
+            v.engine === "video-kling45" ||
+            v.engine === "video-draft"),
+    "Check video duration and movement reference.",
+  )
   .refine(
     (value) =>
       value.location === "custom" ? !!value.place : value.place === undefined,
@@ -108,18 +129,95 @@ export function uploadedLocation(brief: DirectorBrief) {
 }
 
 export function directorVideoModel(brief: DirectorBrief) {
+  if (brief.engine && brief.engine !== "classic") return brief.engine;
   return brief.seconds === 5 ? "video-standard" : "video-minimax";
+}
+
+// Keep actions separate from camera direction so a locked shot never asks
+// for simultaneous tracking. Longer takes get a distinct middle and finish.
+const choreography = {
+  street: [
+    "Walk naturally along the pavement, letting the garment move with each stride.",
+    "Glance to the side, slip one hand into a visible pocket if present and turn back to the lens.",
+    "Slow to a stop and settle into a relaxed three-quarter stance.",
+  ],
+  runway: [
+    "Walk confidently toward the lens at an even runway pace, with a natural arm swing.",
+    "Pause at the mark, pivot a quarter turn and let the fabric settle before stepping forward.",
+    "Plant both feet, shift weight and hold a strong front pose.",
+  ],
+  reveal: [
+    "Step into the light to reveal the full silhouette.",
+    "Turn slowly to show the side line, then release the hem so its natural drape is visible.",
+    "Return to a still full-length pose.",
+  ],
+  editorial: [
+    "Shift from a relaxed stance to a long, angular pose with a direct gaze.",
+    "Turn one shoulder to the light, adjust the fabric once and step smoothly into a new pose.",
+    "Lower the hands, turn toward the lens and hold.",
+  ],
+  luxury: [
+    "Enter a pool of soft light with a measured step.",
+    "Brush the fabric gently to show texture and weight, then make a slow quarter turn.",
+    "Hold the silhouette in the light.",
+  ],
+};
+
+function suggestedMotion(brief: DirectorBrief) {
+  if (brief.motionAssetId || motionReference(brief.engine))
+    return "Follow the uploaded performance, preserving its full range of poses and timing.";
+  if (brief.shot === "custom")
+    return getMotionPreset(shotPreset(brief.shot).motion).prompt;
+  const [start, middle, finish] = choreography[brief.shot];
+  if (brief.seconds <= 5) return start + " " + finish;
+  const first = Math.round(brief.seconds * 0.35),
+    last = Math.round(brief.seconds * 0.8);
+  return (
+    "0–" +
+    first +
+    "s. " +
+    start +
+    " " +
+    first +
+    "–" +
+    last +
+    "s. " +
+    middle +
+    " " +
+    last +
+    "–" +
+    brief.seconds +
+    "s. " +
+    finish
+  );
 }
 
 export function directorMotion(brief: DirectorBrief) {
   const shot = shotPreset(brief.shot);
-  const direction = brief.prompt.trim() || getMotionPreset(shot.motion).prompt;
-  return (shot.id === "custom" ? "" : shot.name + ". ") + direction;
+  const direction = brief.prompt.trim() || suggestedMotion(brief);
+  return (
+    (shot.id === "custom" ? "" : shot.name + ". ") +
+    direction +
+    (brief.camera && brief.camera !== "auto"
+      ? (/[.!?]$/.test(direction) ? " " : ". ") +
+        cameraMoves[brief.camera] +
+        "."
+      : "")
+  );
 }
 
 export function directorVideoFields(brief: DirectorBrief) {
   const motion = shotPreset(brief.shot).motion;
   const prompt = directorMotion(brief);
+  if (brief.engine && brief.engine !== "classic")
+    return {
+      model: brief.engine,
+      motion,
+      ...(brief.engine !== "motion-transfer" && {
+        durationSeconds: brief.seconds,
+      }),
+      ...(brief.motionAssetId && { motionAssetId: brief.motionAssetId }),
+    };
   return brief.seconds === 5
     ? { model: "video-standard" as const, motion, motionPrompt: prompt }
     : {
@@ -137,6 +235,16 @@ export function matchesDirectorPreview(saved: unknown, brief: DirectorBrief) {
     parsed.success &&
     JSON.stringify(parsed.data) ===
       JSON.stringify(directorBriefSchema.parse(brief))
+  );
+}
+
+// The renderer can change independently of the approved shot. The entire
+// creative brief, reference clip and requested duration must still match.
+export function matchesOpeningFrame(saved: unknown, brief: DirectorBrief) {
+  const scene = directorBriefSchema.safeParse(saved);
+  return (
+    scene.success &&
+    matchesDirectorPreview({ ...scene.data, engine: brief.engine }, brief)
   );
 }
 

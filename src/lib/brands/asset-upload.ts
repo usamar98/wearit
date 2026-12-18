@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { PlatformError, type adminDb } from "@/lib/platform/server";
-import { inspectStudioVideo, usableClipLength } from "./video-media";
+import { inspectStudioVideo } from "./video-media";
 
 type Db = ReturnType<typeof adminDb>;
 type UploadKind = "product" | "logo" | "model" | "video" | "location";
@@ -11,8 +11,8 @@ async function prepareMedia(input: Buffer, video: boolean) {
     let info;
     try { info = inspectStudioVideo(input); }
     catch { throw new PlatformError(400, "Choose a self-contained MP4 video with a readable duration."); }
-    if (!usableClipLength(info.durationSeconds, true))
-      throw new PlatformError(400, "Upload a motion reference between 3 and 10 seconds.");
+    if (info.durationSeconds < 3 || info.durationSeconds > 30)
+      throw new PlatformError(400, "Upload a motion reference between 3 and 30 seconds.");
     return { bytes: input, extension: "mp4", mime: "video/mp4", metadata: { ...info, purpose: "motion-reference" } };
   }
   const source = sharp(input, { limitInputPixels: 24_000_000, failOn: "error" });

@@ -47,6 +47,22 @@ type Props = {
 };
 type Studio = ReturnType<typeof useAdvancedStudioJobs>;
 const formats = {
+  "ugc-muse": {
+    label: "Creator dialogue",
+    icon: UserRound,
+    timing: "10s · 720p",
+    copy: "Muse Video 2 · Speak directly to camera.",
+    limit: 24,
+    chars: 200,
+  },
+  "ugc-voice": {
+    label: "Studio voiceover",
+    icon: Mic,
+    timing: "Up to 10s · 720p",
+    copy: "Eleven v4 · Narration over a silent try-on.",
+    limit: 18,
+    chars: 200,
+  },
   "talking-ad": {
     label: "Creator try-on",
     icon: UserRound,
@@ -66,6 +82,8 @@ const formats = {
 };
 
 function starterLine(name: string, model: UgcModel) {
+  if (model === "ugc-voice")
+    return "See the fit in motion. Watch the fabric move with every step and turn.";
   if (model === "video-fashion-film-audio") {
     const line = defaultFashionFilmScript(name);
     return (
@@ -199,14 +217,19 @@ function AdForm({
         <span>
           {!valid
             ? "Enter a spoken line within the word limit."
-            : intro
-              ? "The creator speaks for the first 7 seconds. Use a short English line."
-              : "Write in the creator’s voice. Use only accurate product details."}
+            : model === "ugc-voice"
+              ? "Rachel narrates off camera. The clip ends with the narration or at 10 seconds."
+              : intro
+                ? "The creator speaks for the first 7 seconds. Use a short English line."
+                : "Write in the creator’s voice. Use only accurate product details."}
         </span>
       </label>
       <div className={s.captionHint}>
         <Captions size={18} />
-        Automatic subtitles · Editable after rendering
+        {model.startsWith("ugc-")
+          ? "Scribe v2 subtitles"
+          : "Automatic subtitles"}{" "}
+        · Editable after rendering
       </div>
       {quote ? (
         <>
@@ -262,8 +285,10 @@ function AdForm({
                   disabled={blocked}
                   onChange={(event) => confirm(event.target.checked)}
                 />
-                I have permission to show this adult creator wearing the product
-                and speaking these words with AI. I approve the cost above.
+                {model === "ugc-voice"
+                  ? "I have permission to show this adult creator with AI narration."
+                  : "I have permission to show this adult creator wearing the product and speaking these words with AI."}{" "}
+                I approve the cost above.
               </label>
               <button
                 type="submit"
@@ -383,6 +408,14 @@ function CampaignSteps({
           );
         })}
       </div>
+      {approved.some((j) => !j.video && j.assetId === frame) && (
+        <Link
+          className={s.outline}
+          href={studioHref("video", workspace, project.id, "walk", frame)}
+        >
+          <Clapperboard size={16} /> Animate approved photo
+        </Link>
+      )}
       <button
         type="button"
         className={s.primary}
@@ -445,7 +478,7 @@ export function Campaign(props: Props) {
     ) || original;
   const takes = ads.filter((j) => j.sourceId === frame);
   const first = takes[0]?.modelKey;
-  const model = preferred || (isUgcModel(first) ? first : "talking-ad");
+  const model = preferred || (isUgcModel(first) ? first : "ugc-muse");
   const take = focus
     ? takes.find((j) => j.id === focus && j.modelKey === model)
     : takes.find((j) => j.modelKey === model);

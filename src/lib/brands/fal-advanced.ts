@@ -4,6 +4,7 @@ export type AdvancedReferences = {
   locationUrl?: string;
   garmentUrls?: string[];
   motionUrl?: string;
+  draftId?: string;
   endFrameUrl?: string;
 };
 

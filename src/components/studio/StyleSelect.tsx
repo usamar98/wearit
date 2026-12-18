@@ -10,10 +10,10 @@ export async function upload(
   workspace: string,
   file: File,
   name: string,
-  kind: "model" | "product" | "location",
+  kind: "model" | "product" | "location" | "video",
 ) {
   if (file.size > MAX || !file.size)
-    throw new Error("Choose a JPG, PNG or WebP image under 3 MB.");
+    throw new Error("Choose a file up to 3 MB.");
   const form = new FormData();
   form.append("kind", kind);
   form.append("name", name);

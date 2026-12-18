@@ -1,4 +1,7 @@
 import "server-only";
+import { isSpeechEngine, motionReference, timedVideo } from "./studio-engines";
+import { speechAudio } from "./speech-audio";
+import { advanceSpeech, scribeCues } from "./speech-workflow";
 import { randomUUID } from "node:crypto";
 import { adminDb, PlatformError } from "@/lib/platform/server";
 import { limitBrandWrite, requireBrandWorkspace } from "./server";
@@ -31,7 +34,7 @@ import {
   type PublicJob,
 } from "./fal-contract";
 import { isUgcModel } from "./fashion-studio";
-import { castMember, directorBriefSchema, directorVideoFields, matchesDirectorPreview, uploadedLocation } from "./fashion-director";
+import { castMember, directorBriefSchema, directorVideoFields, matchesOpeningFrame, matchesDirectorPreview, uploadedLocation } from "./fashion-director";
 import {
   models,
   memberStudioPricing,
@@ -85,7 +88,7 @@ function jobModel(job: BrandJob) {
 }
 function talkingScript(model: ModelKey, payload: BrandJob["payload"]) {
   const script = model === "video-fashion-film-audio" ? payload.filmScript
-    : model === "talking-ad" ? payload.script : undefined;
+    : (model === "talking-ad" || isSpeechEngine(model)) ? payload.script : undefined;
   return typeof script === "string" ? { script: script.slice(0, 200) } : {};
 }
 
@@ -103,7 +106,8 @@ export function presentJob(job: BrandJob): PublicJob {
     modelKey: model,
     ...(supportsPhotoReference(model) && { onModelLook: job.payload.composition !== "Flat lay" && (job.payload.style === "On-model" ||
       job.payload.talent === "Synthetic adult model" || typeof job.payload.modelAssetId === "string") }),
-    ...(model === "video-minimax" && typeof job.payload.durationSeconds === "number" && { durationSeconds: job.payload.durationSeconds }),
+    ...(typeof job.payload.draftAssetId==="string" && {draftAssetId:job.payload.draftAssetId}),
+    ...(typeof job.payload.durationSeconds === "number" && { durationSeconds: job.payload.durationSeconds }),
     ...(isFashionFilmModel(model) && isFashionFilmDirection(job.payload.filmDirection) && {
       filmDirection: job.payload.filmDirection,
     }),
@@ -147,6 +151,8 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
         job.approved = asset.approved;
         if (job.script && typeof asset.metadata?.subtitleText === "string")
           job.subtitleText = asset.metadata.subtitleText.slice(0, 320);
+        if (job.script && Array.isArray(asset.metadata?.subtitleCues)) job.subtitleCues = asset.metadata.subtitleCues;
+        if (job.modelKey==="video-draft" && typeof asset.metadata?.draftExpiresAt==="number") job.draftExpiresAt=asset.metadata.draftExpiresAt;
         job.review = asset.fidelity_review;
       } else job.assetId = null;
     }
@@ -159,9 +165,9 @@ export async function studioInfo(context: Context, campaignId?: string, model?: 
 async function reference(
   context: Context,
   assetId: string | undefined | null,
-  kind: "product" | "model" | "location" | "still" | "clip" | "motion",
+  kind: "product" | "model" | "location" | "still" | "clip" | "motion" | "movement" | "draft",
 ) {
-  const isClip = kind === "clip" || kind === "motion";
+  const isClip = kind === "clip" || kind === "motion" || kind==="movement" || kind==="draft";
   if (!assetId) throw new PlatformError(400, isClip ? "Choose a source video." : "Add a source photograph first.");
   const workspace = context.workspace.id;
   const { data, error } = await context.db
@@ -196,7 +202,7 @@ async function reference(
         ? "Choose an approved product still."
         : "Choose an approved matching workspace reference.",
     );
-  if (isClip) {
+  if (isClip && kind!=="draft") {
     let seconds = data.metadata?.durationSeconds;
     if (typeof seconds !== "number") {
       // Previously generated clips predate stored timing. Inspect their private original on demand.
@@ -207,7 +213,10 @@ async function reference(
       try { seconds = inspectStudioVideo(bytes).durationSeconds; }
       catch { throw new PlatformError(400, "Choose an MP4 with a readable video duration."); }
     }
-    if (!usableClipLength(seconds, kind === "motion"))
+    if(kind==="movement") {
+      if(typeof seconds!=="number" || seconds<3 || seconds>30 || data.metadata?.purpose!=="motion-reference")
+        throw new PlatformError(400,"Upload a 3–30 second MP4 reference.");
+    } else if (!usableClipLength(seconds, kind === "motion"))
       throw new PlatformError(400, kind === "motion" ? "Choose a motion reference between 3 and 10 seconds." : "Choose a video up to 10 seconds long.");
   }
   const signed = await context.db.storage
@@ -265,14 +274,14 @@ export async function submitGeneration(
   if (!["owner", "editor"].includes(context.role))
     throw new PlatformError(403, "Editing access is required.");
   const director = input.director;
-  const preview = director && input.model === "standard" ? director : undefined;
+  const preview = director && supportsPhotoReference(input.model) ? director : undefined;
   const locationId = preview && uploadedLocation(preview);
   if (preview) {
     const preset = castMember(preview.model);
     input = { ...input, style:"On-model", composition:"Full-length portrait", ratio:preview.ratio,
       talent:preset ? "Synthetic adult model" : "My reference model",
       modelAssetId:preset ? undefined : preview.model };
-  } else if (director) {
+  } else if (director && input.model!=="video-finish") {
     // Both the video direction and billable duration come from the reviewed brief.
     input = { ...input, ...directorVideoFields(director) };
   }
@@ -359,23 +368,65 @@ export async function submitGeneration(
   }
   const useSelection = video || Boolean(input.sourceAssetId) || input.model === "reframe" || isImageUtility(input.model);
   const sourceKind = input.model === "video-upscale" ? "clip" : useSelection ? "still" : "product";
-  const [source, model, garments, motion, endFrame, location] = await Promise.all([
+  const [source, model, garments, motion, endFrame, location, draft] = await Promise.all([
     garment ? reference(context, useSelection ? input.sourceAssetId : garment.asset_id, sourceKind) : null,
     input.modelAssetId ? reference(context, input.modelAssetId, "model") : null,
     input.model === "outfit" ? outfitReferences(context, input.outfitProductIds ?? []) : [],
-    input.model === "motion-transfer" ? reference(context, input.motionAssetId, "motion") : null,
+    motionReference(input.model) || preview?.motionAssetId
+      ? reference(
+          context,
+          input.motionAssetId ?? preview?.motionAssetId,
+          director?.engine === "video-motion" ? "movement" : "motion",
+        )
+      : null,
     input.endAssetId ? reference(context, input.endAssetId, "still") : null,
     locationId ? reference(context, locationId, "location") : null,
+    input.draftAssetId ? reference(context, input.draftAssetId, "draft") : null,
   ]);
-  if (director && video && (source?.kind !== "image" || source.metadata?.campaignId !== input.campaignId ||
-      !matchesDirectorPreview(source.metadata?.director, director)))
+  if (
+    motion &&
+    director &&
+    (motion.metadata?.purpose !== "motion-reference" ||
+      Math.ceil(Number(motion.metadata?.durationSeconds)) !== director.seconds)
+  )
+    throw new PlatformError(400, "The clip duration must match the motion quote.");
+  const meta = draft?.metadata;
+  const draftId = meta?.draftId;
+  if (
+    input.model === "video-finish" &&
+    (!director ||
+      !meta ||
+      typeof draftId !== "string" ||
+      meta.model !== "video-draft" ||
+      meta.productId !== input.productId ||
+      meta.campaignId !== input.campaignId ||
+      meta.sourceId !== source?.id ||
+      !matchesDirectorPreview(meta.director, director) ||
+      meta.requestedDurationSeconds !== input.durationSeconds ||
+      typeof meta.draftExpiresAt !== "number" ||
+      meta.draftExpiresAt <= Date.now())
+  )
+    throw new PlatformError(400, "Choose a current, approved Kling draft from this scene.");
+  if (
+    director &&
+    video &&
+    (source?.kind !== "image" ||
+      source.metadata?.campaignId !== input.campaignId ||
+      !matchesOpeningFrame(source.metadata?.director, director))
+  )
     throw new PlatformError(400, "Choose the approved preview for this exact scene and campaign.");
-  if ((isFashionFilmModel(input.model) || input.model === "talking-ad") && (source?.kind === "design" || source?.metadata?.composition === "Flat lay"))
+  if (
+    (isFashionFilmModel(input.model) || input.model === "talking-ad") &&
+    (source?.kind === "design" || source?.metadata?.composition === "Flat lay")
+  )
     throw new PlatformError(400, "Choose an approved photograph of the garment on its model.");
-  if (isUgcModel(input.model) && source?.kind === "image" && (
-    source.metadata?.campaignId !== input.campaignId ||
-    !(source.metadata?.syntheticModel || source.metadata?.modelAssetId || source.metadata?.style === "On-model")
-  )) throw new PlatformError(400, "Choose an approved creator portrait from this campaign.");
+  if (
+    isUgcModel(input.model) &&
+    source?.kind === "image" &&
+    (source.metadata?.campaignId !== input.campaignId ||
+      !(source.metadata?.syntheticModel || source.metadata?.modelAssetId || source.metadata?.style === "On-model"))
+  )
+    throw new PlatformError(400, "Choose an approved creator portrait from this campaign.");
   if (input.model === "video-minimax" && source?.kind === "design")
     throw new PlatformError(400, "Choose an approved product photograph.");
   if (
@@ -412,16 +463,16 @@ export async function submitGeneration(
     videoDesk && source ? await framedSource(context.db, source.path, videoDesk.ratio) : source?.url,
     model?.url,
     !director && campaign?.data ? { ...campaign.data.brief, desk } : undefined,
-    { garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url, locationUrl: location?.url },
+    {draftId:typeof draftId==="string"?draftId:undefined, garmentUrls: garments.map(item => item.url), motionUrl: motion?.url, endFrameUrl: endFrame?.url, locationUrl: location?.url },
   );
-  const reservationKey = input.batch
+  const reservationKey = draft ? "finish/"+draft.id : input.batch
     ? "batch/" + input.batch.id + "/" + input.productId
     : input.requestKey;
   const payload = {
     ...input,
     ...videoSettings,
     // Only server-validated, newly reserved Studio renders may dispatch follow-up stages.
-    ...(input.model === "video-minimax" && { studioRender: 1 }),
+    ...((input.model === "video-minimax" || isSpeechEngine(input.model)) && { studioRender: 1 }),
     ...(desk && { campaignFormat: desk.format }),
     ...(!video && desk?.location && models[input.model].kind === "edit" && { campaignLocation: desk.location }),
     requestKey: reservationKey,
@@ -480,7 +531,8 @@ export async function submitGeneration(
 export async function refreshGeneration(job: BrandJob) {
   const key = jobModel(job);
   const miniMax = key === "video-minimax";
-  if (job.state === "completed" || job.state === "failed" || (miniMax && job.state === "requires_reconciliation"))
+  const speech=isSpeechEngine(key);
+  if (job.state === "completed" || job.state === "failed" || ((miniMax || speech) && job.state === "requires_reconciliation"))
     return presentJob(job);
   const age = Date.now() - Date.parse(job.created_at);
   async function settle(
@@ -559,9 +611,36 @@ export async function refreshGeneration(job: BrandJob) {
   const videoRatio = campaignDeskSchema.shape.ratio.optional().parse(job.payload.videoRatio);
   try {
     let data: unknown;
+    let transcript:unknown;
     let renderRequestIds: string[] | undefined;
     const failed = () => settle("failed", { message: "The provider reported a server failure. Reserved credits were released." });
-    if (miniMax) {
+    if (speech) {
+      const price = findStudioQuote(studioQuotes(process.env), key);
+      const step = await advanceSpeech(job, endpoint, {
+        poll,
+        latest,
+        save: saveProgress,
+        result: readResult,
+        audio: async (data) => {
+          const take = await importFalMedia(data, true);
+          if (!take.videoInfo?.hasAudio || Math.abs(take.videoInfo.pictureDurationSeconds - 10) > 0.6) return null;
+          return speechAudio(take.bytes).catch(() => null);
+        },
+        canSubmit:
+          job.payload.studioRender === 1 &&
+          !!price?.enabled &&
+          price.estimatedUsd <= falBudget().ceiling &&
+          Math.round(price.estimatedUsd * 1e6) <= job.estimate_micros,
+        submit: (name, body) => dispatch(name, body, job.id),
+      });
+      if (step.kind === "working") return presentJob(step.job);
+      if (step.kind === "review") return settle("requires_reconciliation", step.job.result);
+      if (step.kind === "failed") return failed();
+      if (step.kind !== "ready") return presentJob(job);
+      data = step.data;
+      renderRequestIds = step.requestIds;
+      transcript = step.transcript;
+    } else if (miniMax) {
       if (job.result.miniMaxReview) return settle("requires_reconciliation", job.result);
       const progress = { poll, latest, save: saveProgress, now: Date.now() };
       const price = findStudioQuote(studioQuotes(process.env), key, Number(job.payload.durationSeconds));
@@ -596,6 +675,33 @@ export async function refreshGeneration(job: BrandJob) {
       data = output.data;
     }
     const file = await importFalMedia(data, video, fetch, isImageUtility(key) ? {key,source:job.payload.utilitySource as UtilitySource} : undefined);
+    const delivered = file.videoInfo?.pictureDurationSeconds ?? 0;
+    const subtitleCues = scribeCues(transcript, delivered);
+    const draft = data as { draft_id?: unknown; draft_expires_at?: unknown };
+    if (
+      key === "video-draft" &&
+      (typeof draft.draft_id !== "string" ||
+        !draft.draft_id ||
+        typeof draft.draft_expires_at !== "number" ||
+        draft.draft_expires_at <= Date.now())
+    )
+      return settle("requires_reconciliation", {
+        ...job.result,
+        message: "The provider did not return a usable draft. Check the existing render.",
+      });
+    if (
+      (speech &&
+        (!file.videoInfo?.hasAudio ||
+          delivered <= 0 ||
+          delivered > 10.6 ||
+          (key === "ugc-muse" && delivered < 9.4))) ||
+      (timedVideo(key) &&
+        Math.abs(delivered - Number(job.payload.durationSeconds)) > (key === "video-motion" ? 1.1 : 0.55))
+    )
+      return settle("requires_reconciliation", {
+        ...job.result,
+        message: "The delivered film needs a duration or audio review. Keep the existing request.",
+      });
     if (miniMax && !matchesMiniMaxOutput(file.videoInfo, Number(job.payload.durationSeconds), videoRatio)) {
       return settle("requires_reconciliation", {
         ...job.result, message: "The assembled MP4 needs a framing, duration or audio review. The existing provider requests are retained.",
@@ -664,6 +770,14 @@ export async function refreshGeneration(job: BrandJob) {
           nativeAudioRequested: key === "video-fashion-film-audio",
         }),
         ...talkingScript(key, job.payload),
+        ...(speech && {
+          renderRequestIds,
+          requestedDurationSeconds: 10,
+          ...(subtitleCues.length && { subtitleCues, subtitleText: subtitleCues.map((c) => c.text).join(" ") }),
+        }),
+        ...(timedVideo(key) && { requestedDurationSeconds: job.payload.durationSeconds }),
+        ...(key === "video-draft" && { draftId: draft.draft_id, draftExpiresAt: draft.draft_expires_at }),
+        ...(key === "video-finish" && { draftAssetId: job.payload.draftAssetId }),
         ...(key === "talking-ad" && { requestedDurationSeconds: 10, nativeAudioRequested: true }),
         ...(miniMax && { requestedDurationSeconds: job.payload.durationSeconds, adPrompt: job.payload.adPrompt, renderRequestIds }),
         ...(videoRatio && { ratio: videoRatio }),
@@ -674,16 +788,16 @@ export async function refreshGeneration(job: BrandJob) {
         }),
         ...(typeof job.payload.modelAssetId === "string" && { modelAssetId: job.payload.modelAssetId }),
         ...(key === "outfit" && { outfitProductIds: job.payload.outfitProductIds }),
-        ...(key === "motion-transfer" && { motionAssetId: job.payload.motionAssetId }),
+        ...(motionReference(key) && { motionAssetId: job.payload.motionAssetId }),
       },
     });
     if (record.error) throw databaseError();
     return presentJob(record.data as BrandJob);
   } catch {
-    if (miniMax && age > 3600_000) {
+    if ((miniMax||speech) && age > 3600_000) {
       const reason = "The existing provider stage needs review. Reserved spend is held pending reconciliation.";
       // Mark only the stale stage. An acknowledgement or concurrent poll can already have advanced the job.
-      const held = await saveProgress(job, { ...job.result, message: reason, miniMaxReview: true });
+      const held = await saveProgress(job, { ...job.result, message: reason, ...(speech?{speechHold:true}:{miniMaxReview:true}) });
       return held ? settle("requires_reconciliation", held.result) : presentJob(await latest());
     }
     if (age > 3600_000 && job.state !== "requires_reconciliation")

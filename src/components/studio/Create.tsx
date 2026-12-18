@@ -71,7 +71,7 @@ function Intake({ session, mode, preset }: Props) {
   );
   const workspace = useRef(session.workspace);
   const video = mode === "video";
-  const director = video && preset === "director";
+  const director = video && /^director(?:-|$)/.test(preset);
   const campaign = mode === "campaign" || mode === "ugc";
   const options = video ? motions : photos;
   const [style, choose] = useState(
@@ -79,7 +79,7 @@ function Intake({ session, mode, preset }: Props) {
       (p) => p.id === (director ? "cinema" : campaign ? "creator" : preset),
     ) || options[0],
   );
-  const selectedPreset = director ? "director" : style.id;
+  const selectedPreset = director ? preset : style.id;
   const next = studioHref(mode, session.workspace, "", selectedPreset);
   const disabled = busy || !session.canEdit;
   useEffect(
@@ -406,7 +406,7 @@ function Intake({ session, mode, preset }: Props) {
 
 export function Create(props: Props) {
   const { session, mode, project } = props;
-  const director = mode === "video" && props.preset === "director";
+  const director = mode === "video" && /^director(?:-|$)/.test(props.preset);
   const { frame, chooseFrame } = useContext(FrameContext)!;
   const link = (target: CreationMode) =>
     studioHref(target, session.workspace, project?.id, "", frame);
@@ -493,6 +493,7 @@ export function Create(props: Props) {
         project.product?.asset_id ? (
           director ? (
             <Director
+              preset={props.preset}
               key={project.id}
               session={session}
               project={project}

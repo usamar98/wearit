@@ -43,6 +43,16 @@ import {
   shotPreset,
   type DirectorBrief,
 } from "@/lib/brands/fashion-director";
+import {
+  cameraLabels,
+  cameraKeys,
+  cameraMoves,
+  engineNames,
+  videoEngines,
+  photoEngines,
+  motionReference,
+  type PhotoEngine,
+} from "@/lib/brands/studio-engines";
 import { upload } from "./StyleSelect";
 import {
   DirectorPicker,
@@ -55,6 +65,7 @@ import s from "./studio.module.css";
 import d from "./director.module.css";
 
 type Props = {
+  preset?: string;
   session: StudioSession;
   project: StudioProject;
   product: { id: string; name: string; asset_id: string };
@@ -182,14 +193,37 @@ function SceneEditor(
     },
     [placeUrl],
   );
-  const quote = findStudioQuote(studio.history.quotes, "standard");
+  const [quality, setQuality] = useState<PhotoEngine>("banana-3");
+  const [clip, chooseClip] = useState<{ file: File; url: string }>();
+  const [reading, read] = useState(false);
+  useEffect(
+    () => () => {
+      if (clip) URL.revokeObjectURL(clip.url);
+    },
+    [clip],
+  );
+  const motion = motionReference(brief.engine);
+  const maxSeconds =
+    brief.engine === "motion-transfer"
+      ? 10
+      : brief.engine === "video-kling45" || brief.engine === "video-draft"
+        ? 45
+        : 30;
+  const quote = findStudioQuote(studio.history.quotes, quality);
   const videoQuote = findStudioQuote(
     studio.history.quotes,
     directorVideoModel(brief),
     brief.seconds,
   );
   const unavailable = blocked || preparing;
-  const missing = brief.shot === "custom" && !brief.prompt.trim();
+  const missing =
+    (brief.shot === "custom" && !brief.prompt.trim()) ||
+    (motion && (reading || (!brief.motionAssetId && !clip)));
+  const finishQuote = findStudioQuote(
+    studio.history.quotes,
+    "video-finish",
+    brief.seconds,
+  );
   function edit(changes: Partial<DirectorBrief>) {
     confirm(false);
     warn("");
@@ -241,10 +275,36 @@ function SceneEditor(
     try {
       const model = await persist("model");
       const location = await persist("location");
-      const scene = directorBriefSchema.parse({ ...brief, model, location });
+      let motionAssetId = brief.motionAssetId;
+      if (motion && clip) {
+        const cached = uploads.current.get(clip.file);
+        if (cached) motionAssetId = cached;
+        else {
+          const asset = await upload(
+            workspace,
+            clip.file,
+            "Director movement",
+            "video",
+          );
+          if (
+            Math.ceil(Number(asset.metadata?.durationSeconds)) !== brief.seconds
+          )
+            throw new Error(
+              "The file and player disagree on timing. Export a constant-frame-rate MP4 and choose it again.",
+            );
+          motionAssetId = asset.id;
+          uploads.current.set(clip.file, asset.id);
+        }
+      }
+      const scene = directorBriefSchema.parse({
+        ...brief,
+        model,
+        location,
+        motionAssetId,
+      });
       const ok = await studio.submit({
         ...confirmation(work, quote, scene),
-        model: "standard",
+        model: quality,
       });
       if (ok) onStart();
     } catch (e) {
@@ -322,6 +382,124 @@ function SceneEditor(
               : "Leave blank to use the suggested movement."}
           </span>
         </label>
+        <label className={s.field}>
+          Video engine
+          <select
+            value={brief.engine || "classic"}
+            disabled={unavailable}
+            onChange={(e) => {
+              const engine = e.target.value as DirectorBrief["engine"];
+              chooseClip(undefined);
+              read(false);
+              edit({
+                engine,
+                motionAssetId: undefined,
+                seconds: Math.max(
+                  5,
+                  Math.min(
+                    brief.seconds,
+                    engine === "video-kling45" || engine === "video-draft"
+                      ? 45
+                      : 30,
+                  ),
+                ),
+              });
+            }}
+          >
+            {videoEngines.map((key) => (
+              <option key={key} value={key}>
+                {engineNames[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+        {motion && (
+          <div className={d.motionUpload}>
+            <label className={s.field}>
+              Movement reference
+              <span>
+                One visible adult, head to toe. MP4 · 3–{maxSeconds}s · up to 3
+                MB. The reference controls timing. Audio is removed.
+              </span>
+              <input
+                type="file"
+                accept="video/mp4"
+                disabled={unavailable}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  edit({ motionAssetId: undefined });
+                  chooseClip(undefined);
+                  read(false);
+                  if (!file) return;
+                  if (
+                    file.size > 3 * 1024 * 1024 ||
+                    !file.size ||
+                    file.type !== "video/mp4"
+                  ) {
+                    warn("Choose an MP4 up to 3 MB.");
+                    e.target.value = "";
+                    return;
+                  }
+                  read(true);
+                  chooseClip({ file, url: URL.createObjectURL(file) });
+                }}
+              />
+            </label>
+            {(clip || brief.motionAssetId) && (
+              <video
+                key={clip?.url || brief.motionAssetId}
+                controls
+                muted
+                playsInline
+                preload="metadata"
+                aria-label="Movement reference preview"
+                src={clip?.url || assetUrl(workspace, brief.motionAssetId!)}
+                onError={() => {
+                  read(false);
+                  warn("Choose a playable MP4.");
+                  chooseClip(undefined);
+                }}
+                onLoadedMetadata={(e) => {
+                  if (!clip) return;
+                  const seconds = e.currentTarget.duration;
+                  read(false);
+                  if (
+                    !Number.isFinite(seconds) ||
+                    seconds < 3 ||
+                    seconds > maxSeconds
+                  ) {
+                    chooseClip(undefined);
+                    warn(
+                      "Choose a movement reference between 3 and " +
+                        maxSeconds +
+                        " seconds.",
+                    );
+                    return;
+                  }
+                  edit({ seconds: Math.ceil(seconds) });
+                }}
+              />
+            )}
+          </div>
+        )}
+        {brief.engine !== "motion-transfer" && (
+          <fieldset disabled={unavailable} className={d.styles}>
+            <legend>Camera movement</legend>
+            <div>
+              {cameraKeys.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === (brief.camera || "auto")}
+                  onClick={() => edit({ camera: key })}
+                >
+                  {cameraLabels[key]}
+                </button>
+              ))}
+            </div>
+            <small>{cameraMoves[brief.camera || "auto"]}</small>
+          </fieldset>
+        )}
         <div className={s.pair + " " + d.formatPair}>
           <label className={s.field}>
             Format
@@ -342,7 +520,7 @@ function SceneEditor(
             <select
               aria-label="Video duration"
               value={brief.seconds}
-              disabled={unavailable}
+              disabled={unavailable || motion}
               onChange={(event) =>
                 edit({
                   seconds: Number(
@@ -351,14 +529,34 @@ function SceneEditor(
                 })
               }
             >
-              {directorLengths.map((n) => (
+              {(motion
+                ? [brief.seconds]
+                : directorLengths.filter((n) => n <= maxSeconds)
+              ).map((n) => (
                 <option key={n} value={n}>
-                  {n} seconds
+                  {motion && missing ? "From clip" : n + " seconds"}
                 </option>
               ))}
             </select>
           </label>
         </div>
+        <label className={s.field}>
+          Preview quality
+          <select
+            disabled={unavailable}
+            value={quality}
+            onChange={(e) => {
+              setQuality(e.target.value as PhotoEngine);
+              confirm(false);
+            }}
+          >
+            {Object.entries(photoEngines).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className={d.prices}>
           <Price
             quote={quote}
@@ -366,12 +564,29 @@ function SceneEditor(
             workspace={workspace}
             label="Still preview · Now"
           />
-          <Price
-            quote={videoQuote}
-            studio={studio}
-            workspace={workspace}
-            label={brief.seconds + "s video · After approval"}
-          />
+          {motion && missing ? (
+            <p>Select a movement clip for the video price.</p>
+          ) : (
+            <Price
+              quote={videoQuote}
+              studio={studio}
+              workspace={workspace}
+              label={
+                brief.seconds +
+                (brief.engine === "video-draft"
+                  ? "s draft · After approval"
+                  : "s video · After approval")
+              }
+            />
+          )}
+          {brief.engine === "video-draft" && (
+            <Price
+              label="Optional 1080p finish · Separate charge"
+              quote={finishQuote}
+              studio={studio}
+              workspace={workspace}
+            />
+          )}
         </div>
         {session.canEdit && (
           <>
@@ -382,7 +597,8 @@ function SceneEditor(
                 disabled={unavailable || !quote?.enabled}
                 onChange={(event) => confirm(event.target.checked)}
               />
-              I have commercial rights to these images and permission from any
+              I have commercial rights to these{" "}
+              {motion ? "images and video" : "images"} and permission from any
               adult model shown. I approve the preview cost.
             </label>
             {error && (
@@ -449,12 +665,42 @@ function SceneReview(
   const { workspace, canEdit } = session;
   const router = useRouter();
   const [permission, confirm] = useState(false);
-  const brief = preview.director;
+  const [renderEngine, setRenderEngine] = useState(preview.director.engine);
+  const brief: DirectorBrief = film?.director || {
+    ...preview.director,
+    engine: renderEngine,
+  };
+  const alternatives = videoEngines.filter(
+    (id) =>
+      motionReference(id) === !!brief.motionAssetId &&
+      (id === "motion-transfer"
+        ? brief.seconds <= 10
+        : brief.seconds <= 30 ||
+          id === "video-kling45" ||
+          id === "video-draft"),
+  );
   const model = reference(workspace, "model", brief.model);
   const place = reference(workspace, "location", brief.location, brief.place);
+  const finishing = film?.modelKey === "video-draft";
+  const [now, tick] = useState(() => Date.now());
+  const until = finishing ? film.draftExpiresAt : undefined;
+  useEffect(() => {
+    if (!until || until <= now) return;
+    const timer = window.setTimeout(
+      () => tick(Date.now()),
+      Math.min(2147483647, Math.max(0, until - Date.now())),
+    );
+    return () => window.clearTimeout(timer);
+  }, [now, until]);
+  const expired = finishing && (!until || until <= now);
+  const alreadyFinished =
+    finishing &&
+    studio.history.jobs.some(
+      (j) => j.draftAssetId === film.assetId && !!j.assetId,
+    );
   const videoQuote = findStudioQuote(
     studio.history.quotes,
-    directorVideoModel(brief),
+    finishing ? "video-finish" : directorVideoModel(brief),
     brief.seconds,
   );
   const job = film || preview;
@@ -496,7 +742,13 @@ function SceneReview(
       return;
     const ok = await studio.submit({
       ...confirmation(work, videoQuote, brief),
-      ...directorVideoFields(brief),
+      ...(finishing
+        ? {
+            model: "video-finish",
+            draftAssetId: film.assetId,
+            durationSeconds: brief.seconds,
+          }
+        : directorVideoFields(brief)),
       sourceAssetId: preview.assetId,
     });
     if (ok) {
@@ -536,7 +788,19 @@ function SceneReview(
           {shotPreset(brief.shot).name} · {brief.ratio} · {brief.seconds}s
         </b>
         {brief.place && <p>{brief.place}</p>}
-        <p>{brief.prompt || directorMotion(brief)}</p>
+        <p>{directorMotion(brief)}</p>
+        <p>{film?.model || engineNames[brief.engine || "classic"]}</p>
+        {finishing && (
+          <p>
+            {expired
+              ? "This draft has expired."
+              : alreadyFinished
+                ? "The 1080p version is saved with this campaign."
+                : "Finish by " +
+                  new Date(film.draftExpiresAt!).toLocaleDateString() +
+                  ". Approving the draft is free."}
+          </p>
+        )}
       </div>
       {issue ? (
         <p role="status" className={s.notice}>
@@ -557,18 +821,54 @@ function SceneReview(
               onClick={approve}
             >
               <Check size={17} />
-              {film ? "Approve video" : "Approve preview"}
+              {finishing
+                ? "Approve draft"
+                : film
+                  ? "Approve video"
+                  : "Approve preview"}
             </button>
           )}
         </>
       ) : (
         <>
-          {!film && (
+          {(!film || (finishing && !expired && !alreadyFinished)) && (
             <>
+              {!film && (
+                <label className={s.field}>
+                  Render engine
+                  <select
+                    disabled={blocked}
+                    value={brief.engine || "classic"}
+                    onChange={(e) => {
+                      setRenderEngine(
+                        e.target.value as DirectorBrief["engine"],
+                      );
+                      confirm(false);
+                    }}
+                  >
+                    {alternatives.map((id) => (
+                      <option value={id} key={id}>
+                        {engineNames[id]}
+                      </option>
+                    ))}
+                  </select>
+                  <span>
+                    Changing the engine keeps your approved frame and direction.
+                  </span>
+                </label>
+              )}
               <Price
                 quote={videoQuote}
                 studio={studio}
-                label={brief.seconds + "s MP4 · " + brief.ratio}
+                label={
+                  brief.seconds +
+                  "s MP4 · " +
+                  (finishing
+                    ? "1080p finish"
+                    : brief.engine === "video-draft"
+                      ? "480p draft"
+                      : brief.ratio)
+                }
                 workspace={workspace}
               />
               {videoQuote?.enabled && canEdit && (
@@ -590,7 +890,13 @@ function SceneReview(
                     disabled={blocked || !ready || !permission}
                   >
                     <Clapperboard size={16} />
-                    {showFilm ? "Generate another video" : "Generate video"}
+                    {finishing
+                      ? "Render 1080p finish"
+                      : brief.engine === "video-draft"
+                        ? "Generate 480p draft"
+                        : showFilm
+                          ? "Generate another video"
+                          : "Generate video"}
                   </button>
                 </>
               )}
@@ -650,6 +956,19 @@ function SceneReview(
 
 export function Director(props: Props) {
   const { session, project, product } = props;
+  const preset = props.preset?.split("-")[1];
+  const initial: DirectorBrief = {
+    ...defaultDirectorBrief,
+    shot: directorShots.find((s) => s.id === preset)?.id || "runway",
+    camera:
+      preset === "street" ? "track" : preset === "editorial" ? "orbit" : "auto",
+    engine:
+      preset === "motion"
+        ? "video-motion"
+        : preset === "draft"
+          ? "video-draft"
+          : "video-muse",
+  };
   const { workspace } = session;
   const studio = useAdvancedStudioJobs(workspace, "studio", project.id);
   const { history, loading, busy, error } = studio;
@@ -915,7 +1234,7 @@ export function Director(props: Props) {
           <SceneEditor
             key={preview?.id || "empty"}
             {...work}
-            initial={preview?.director || defaultDirectorBrief}
+            initial={preview?.director || initial}
             previous={previews.map((p) => p.director)}
             cancel={still ? () => edit(false) : undefined}
           />

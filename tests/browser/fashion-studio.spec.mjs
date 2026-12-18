@@ -52,6 +52,171 @@ async function finish(page, button) {
     .toBe(true);
 }
 
+test("New engines carry a director preset through approval, motion, draft finishing and Scribe subtitles", async ({
+  page,
+}, info) => {
+  test.setTimeout(160000);
+  const f = await startMerchantFixture({
+    mockProviders: true,
+    fixtureFalBudget: "10",
+  });
+  const mobile = info.project.name === "mobile";
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const link = (name) => page.getByRole("link", { name, exact: true });
+  const queries = async () =>
+    (
+      await f.db.query(
+        "select payload,result from brand_jobs order by created_at",
+      )
+    ).rows;
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    await page.goto(f.origin);
+    await link(
+      mobile ? "Use Motion control preset" : "Use Streetwear walk preset",
+    ).click();
+    await link("Log in to add your photo").click();
+    await page.getByLabel("Email address").fill(f.email);
+    await page.getByLabel("Password", { exact: true }).fill(f.password);
+    await button("Sign in").click();
+    await expect(page).toHaveURL(/view=video.*preset=director-/);
+    await page
+      .getByLabel("Upload product photo")
+      .setInputFiles("public/home-studio/ivory-blazer-upload.webp");
+    await page.getByLabel("Product name").fill("Ivory blazer");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Set up your scene").click();
+    await expect(page).toHaveURL(/campaign=[\w-]+/);
+    const params = new URL(page.url()).searchParams;
+    const workspace = params.get("workspace"),
+      campaign = params.get("campaign");
+    const order = randomUUID();
+    await f.db.query(
+      "insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",
+      [order, workspace],
+    );
+    await f.db.query(
+      "select brand_confirm_payment($1,$2,$3,'cus_fixture',29900,$4)",
+      [order, "cs_" + order, "pi_" + order, new Date().toISOString()],
+    );
+    await page.reload();
+
+    await expect(page.getByLabel("Preview quality")).toHaveValue("banana-3");
+    if (mobile) {
+      await expect(page.getByLabel("Video engine")).toHaveValue("video-motion");
+      await page
+        .locator('input[accept="video/mp4"]')
+        .setInputFiles("public/studio-films/movement.mp4");
+      await expect(page.getByLabel("Video duration")).toHaveValue("7");
+    } else {
+      await expect(button("Streetwear")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      await expect(button("Tracking")).toHaveAttribute("aria-pressed", "true");
+      await page.getByLabel("Video engine").selectOption("video-draft");
+    }
+    await capture(page, info, "director-engine");
+    await page.getByRole("checkbox", { name: /preview cost/ }).check();
+    await button("Generate preview").click();
+    await finish(page, button("Approve preview"));
+    await button("Approve preview").click();
+    await page.getByRole("checkbox", { name: /video cost/ }).check();
+    await page
+      .getByLabel("Render engine")
+      .selectOption(mobile ? "motion-transfer" : "classic");
+    await expect(
+      page.getByRole("checkbox", { name: /video cost/ }),
+    ).not.toBeChecked();
+    expect(await queries()).toHaveLength(1);
+    await page
+      .getByLabel("Render engine")
+      .selectOption(mobile ? "video-motion" : "video-draft");
+    await page.getByRole("checkbox", { name: /video cost/ }).check();
+    await button(mobile ? "Generate video" : "Generate 480p draft").click();
+    if (!mobile) {
+      await finish(page, button("Approve draft"));
+      const draft = (await queries())[1];
+      expect(draft.payload.model).toBe("video-draft");
+      const api = f.origin + "/api/brands/generate";
+      const info = await (
+        await page.request.get(api + "?workspace=" + workspace)
+      ).json();
+      const q = info.quotes.find(
+        (q) => q.key === "video-finish" && q.durationSeconds === 5,
+      );
+      const submit = () =>
+        page.request.post(api, {
+          data: {
+            model: "video-finish",
+            draftAssetId: draft.result.assetId,
+            director: draft.payload.director,
+            productId: draft.payload.productId,
+            sourceAssetId: draft.payload.sourceId,
+            workspaceId: workspace,
+            campaignId: campaign,
+            requestKey: randomUUID(),
+            ratio: "9:16",
+            durationSeconds: 5,
+            rightsConfirmed: true,
+            confirmVideo: true,
+            confirmPremium: true,
+            confirmCredits: q.credits,
+            confirmUsd: q.estimatedUsd,
+          },
+        });
+      expect((await submit()).status()).toBe(400);
+      await button("Approve draft").click();
+      await expect(button("Render 1080p finish")).toBeDisabled();
+      expect(await queries()).toHaveLength(2);
+      await page.reload();
+      await page.getByRole("checkbox", { name: /video cost/ }).check();
+      await button("Render 1080p finish").click();
+    }
+    await finish(page, button("Approve video"));
+    await button("Approve video").click();
+    await link("Make UGC ad").click();
+    await page
+      .getByRole("button", {
+        name: mobile ? /Creator dialogue/ : /Studio voiceover/,
+      })
+      .click();
+    await page.getByLabel("Spoken script").fill("Ready. Go.");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Generate ad").click();
+    await expect(button("Check status")).toBeVisible();
+    await button("Check status").click();
+    await page.reload();
+    await finish(page, button("Approve ad"));
+    await expect
+      .poll(() =>
+        page
+          .getByLabel("Spoken ad preview")
+          .evaluate((el) => el.textTracks[0]?.cues?.[0]?.startTime),
+      )
+      .toBeCloseTo(0.32, 2);
+    await button("Approve ad").click();
+    await link("Campaign").click();
+    const download = page.waitForEvent("download");
+    await button("Download campaign ZIP").click();
+    const zipped = unzipSync(await readFile(await (await download).path()));
+    expect(
+      Buffer.from(
+        zipped[Object.keys(zipped).find((k) => k.endsWith(".srt"))],
+      ).toString(),
+    ).toContain("00:00:00,320");
+    expect((await queries()).map((j) => j.payload.model)).toEqual(
+      mobile
+        ? ["banana-3", "video-motion", "ugc-muse"]
+        : ["banana-3", "video-draft", "video-finish", "ugc-voice"],
+    );
+    expect(errors).toEqual([]);
+    expect(f.errors).toEqual([]);
+  } finally {
+    await f.close();
+  }
+});
 test("Fashion Director verifies the scene, approval and cost before animating a campaign", async ({
   page,
 }, info) => {
@@ -140,6 +305,8 @@ test("Fashion Director verifies the scene, approval and cost before animating a 
         .setInputFiles("public/editorial/winter-edit.webp");
     else await button("Hotel lounge").click();
     const line = "Walk past the window, turn towards the light and pause.";
+    await page.getByLabel("Video engine").selectOption("classic");
+    await page.getByLabel("Preview quality").selectOption("standard");
     await button("Custom").click();
     await page.getByLabel("Describe the video").fill(line);
     if (mobile) await page.getByLabel("Video duration").selectOption("10");
@@ -241,6 +408,7 @@ test("Fashion Director verifies the scene, approval and cost before animating a 
     });
     expect(jobs[1].payload[mobile ? "adPrompt" : "motionPrompt"]).toBe(line);
     await link("Open campaign").click();
+    await expect(link("Animate approved photo")).toHaveAttribute("href",new RegExp("source="+preview));
     await expect(button("Download campaign ZIP")).toBeEnabled();
     await expect(page.getByAltText("Approved campaign photo")).toHaveAttribute(
       "src",
@@ -321,9 +489,29 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
       await button("Hide sidebar").click();
       await button("Show sidebar").click();
     }
+    if (await button("Pause example").isVisible())
+      await button("Pause example").click();
     await button("Play example").click();
     await expect(button("Pause example")).toBeVisible();
     await button("Pause example").click();
+    await page
+      .getByRole("slider", { name: "Compare product with try-on" })
+      .press("ArrowRight");
+    await expect(
+      page.getByRole("slider", { name: "Compare product with try-on" }),
+    ).toHaveValue("43");
+    await expect(link("Use Streetwear walk preset")).toHaveAttribute(
+      "href",
+      /preset=director-street/,
+    );
+    await expect(link("Use Motion control preset")).toHaveAttribute(
+      "href",
+      /preset=director-motion/,
+    );
+    await page
+      .getByRole("heading", { name: "See the techniques" })
+      .scrollIntoViewIfNeeded();
+    await capture(page, info, "examples");
     await button("Video").click();
     await expect(link("Studio portrait · photo")).toHaveCount(0);
     await button("Photo").click();
@@ -385,7 +573,19 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     expect(quote.quotes.map((q) => q.key)).toEqual(
       expect.arrayContaining(["talking-ad", "video-fashion-film-audio"]),
     );
-    expect(quote.quotes.some((q) => q.key === "motion-transfer")).toBe(false);
+    expect(quote.quotes.map((q) => q.key)).toEqual(
+      expect.arrayContaining([
+        "video-motion",
+        "motion-transfer",
+        "video-kling45",
+        "video-muse",
+        "video-draft",
+        "video-finish",
+        "ugc-muse",
+        "ugc-voice",
+      ]),
+    );
+    expect(quote.quotes.some((q) => q.key === "video-upscale")).toBe(false);
     const order = randomUUID();
     await f.db.query(
       "insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",
@@ -398,7 +598,9 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     await page.reload();
     await expect(button("Generate photo")).toBeDisabled();
     await expect(page.getByText("JPEG · 4:5")).toBeVisible();
+    await expect(page.getByLabel("Quality")).toHaveValue("banana-3");
     await capture(page, info, "photo");
+    await page.getByLabel("Quality").selectOption("standard");
     await page.locator("summary").click();
     if (mobile)
       await page
@@ -460,6 +662,8 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     await button("Runway walk").click();
     await page.getByLabel("Duration").selectOption("30");
     await expect(page.getByText("MP4 · 30s")).toBeVisible();
+    await expect(page.getByLabel("Quality")).toHaveValue("video-muse");
+    await page.getByLabel("Quality").selectOption("video-minimax");
     await expect(page.getByLabel("Quality")).toHaveValue("video-minimax");
     if (!mobile) {
       await page.getByLabel("Duration").selectOption("5");
@@ -518,6 +722,7 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     );
     if (mobile)
       await page.getByRole("button", { name: /Spoken intro/ }).click();
+    else await page.getByRole("button", { name: /Creator try-on/ }).click();
     await expect(button("Generate ad")).toBeDisabled();
     await page.getByLabel("Spoken script").fill("wear ".repeat(25));
     await expect(page.getByLabel("Spoken script")).toHaveAttribute(

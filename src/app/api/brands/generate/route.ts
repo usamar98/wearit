@@ -59,6 +59,8 @@ export async function POST(request: Request) {
     }
     const input = generationRequest.parse(body);
     if (!inStudio(input.model) || input.batch) throw new PlatformError(410, "This tool is not available in Fashion Studio.");
+    if (input.model === "motion-transfer" && !input.director)
+      throw new PlatformError(400, "Confirm the reference clip and frame in AI Fashion Director.");
     if (!input.campaignId) throw new PlatformError(400, "Choose a studio project first.");
     if (isUgcModel(input.model) && !input.creatorConsent)
       throw new PlatformError(400, "Confirm permission to depict this adult creator speaking in your ad.");

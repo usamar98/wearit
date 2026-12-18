@@ -116,8 +116,11 @@ export function StudioShell({
                           key,
                           workspace,
                           projectId,
-                          key === "video" && (!frame || preset === "director")
-                            ? "director"
+                          key === "video" &&
+                            (!frame || /^director(?:-|$)/.test(preset))
+                            ? /^director(?:-|$)/.test(preset)
+                              ? preset
+                              : "director"
                             : "",
                           frame,
                         )
@@ -277,13 +280,14 @@ export function StudioShell({
             the photo to download it or use it in AI Video and UGC Ads.
           </li>
           <li>
-            <b>Direct the movement.</b> Pick a motion and review the cost before
-            generating. Each generation is priced separately.
+            <b>Direct the movement.</b> Choose a camera move, or upload an MP4
+            of an adult performance to guide the timing.
           </li>
           <li>
             <b>Direct a fashion film.</b> Open AI Fashion Director in AI Video
-            to select a model and location. Approve the still preview before
-            starting the film.
+            to choose a model and location. Approve the opening frame, then
+            render directly or review a Kling draft before a separate 1080p
+            finish.
           </li>
           <li>
             <b>Give it a voice.</b> Open UGC Ads with the same approved
@@ -293,7 +297,8 @@ export function StudioShell({
         </ol>
         <p>
           Open a campaign in My projects to download your approved files.
-          Previews and uploads use no generation credits.
+          Uploads and approvals are free. Each generated preview, draft and
+          final render has its own price.
         </p>
         <Link
           className={s.dark}

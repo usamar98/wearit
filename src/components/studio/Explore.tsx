@@ -13,7 +13,6 @@ import {
   Clapperboard,
   FolderOpen,
   Mic,
-  Pause,
   Play,
   Plus,
 } from "lucide-react";
@@ -22,37 +21,15 @@ import {
   type CreationMode,
   type StudioSession,
 } from "@/lib/brands/fashion-studio";
+import { Reel, StudioExamples } from "./StudioExamples";
+import x from "./examples.module.css";
 import { presets } from "./presets";
 import s from "./studio.module.css";
 
 function Film({ workspace }: { workspace: string }) {
-  const film = useRef<HTMLVideoElement>(null);
-  const [playing, play] = useState(false);
-  const [error, fail] = useState(false);
-  useEffect(() => {
-    const el = film.current;
-    if (!el) return;
-    const offscreen = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) el.pause();
-    });
-    offscreen.observe(el);
-    return () => offscreen.disconnect();
-  }, []);
   return (
     <div className={s.film}>
-      <video
-        ref={film}
-        muted
-        playsInline
-        loop
-        preload="none"
-        poster="/home-studio/motion-poster.webp"
-        src="/brands-examples/motion.webm"
-        aria-hidden
-        onPlay={() => play(true)}
-        onPause={() => play(false)}
-        onError={() => fail(true)}
-      />
+      <Reel name="editorial" title="Editorial campaign" hero />
       <Link
         className={s.story}
         href={studioHref("video", workspace, "", "director")}
@@ -62,29 +39,12 @@ function Film({ workspace }: { workspace: string }) {
           <Clapperboard size={21} />
         </span>
         <h2>AI Video</h2>
-        <p>Direct a fashion shoot or animate a photo.</p>
+        <p>Direct the model, movement and camera.</p>
         <span className={s.heroLink}>
           Create video <ArrowUpRight size={16} />
         </span>
       </Link>
-      {!error && (
-        <button
-          type="button"
-          aria-label={playing ? "Pause example" : "Play example"}
-          className={s.play}
-          onClick={() =>
-            playing
-              ? film.current?.pause()
-              : film.current?.play().catch(() => fail(true))
-          }
-        >
-          {playing ? (
-            <Pause size={16} fill="currentColor" />
-          ) : (
-            <Play size={16} fill="currentColor" />
-          )}
-        </button>
-      )}
+      <span className={x.reference}>Reference film</span>
     </div>
   );
 }
@@ -207,10 +167,16 @@ function Styles({ workspace }: { workspace: string }) {
 export function Explore({ session }: { session: StudioSession }) {
   return (
     <>
-      <div className={s.welcome}>
-        <h1 className={s.headline}>
-          Create with <i>WearBrief.</i>
-        </h1>
+      <div className={s.welcome + " " + x.welcome}>
+        <div>
+          <h1 className={s.headline}>
+            Create with <i>WearBrief.</i>
+          </h1>
+          <p>
+            One garment, one campaign. Keep your photos, films and creator ads
+            together.
+          </p>
+        </div>
         <Link
           className={s.dark}
           href={studioHref("campaign", session.workspace)}
@@ -219,7 +185,7 @@ export function Explore({ session }: { session: StudioSession }) {
           Create campaign
         </Link>
       </div>
-      <div className={s.heroes}>
+      <div className={s.heroes + " " + x.heroes}>
         <div className={s.still}>
           <Image
             alt=""
@@ -268,6 +234,7 @@ export function Explore({ session }: { session: StudioSession }) {
           </Link>
         </div>
       </div>
+      <StudioExamples workspace={session.workspace} />
       <Styles workspace={session.workspace} />
       {session.signedIn && session.projects.length > 0 && (
         <ProjectShelf session={session} />

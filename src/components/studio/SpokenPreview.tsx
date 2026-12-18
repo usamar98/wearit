@@ -38,8 +38,12 @@ export function SpokenPreview({
   const [text, edit] = useState(job.subtitleText || job.script || "");
   const changed = text.trim() !== (job.subtitleText || job.script || "");
   const cues = useMemo(
-    () => timeSubtitles(text, model, levels),
-    [text, model, levels],
+    () =>
+      job.subtitleCues?.length &&
+      job.subtitleCues.map((c) => c.text).join(" ") === text.trim()
+        ? job.subtitleCues
+        : timeSubtitles(text, model, levels),
+    [text, model, levels, job.subtitleCues],
   );
   const [show, toggle] = useState(true);
   const [progress, report] = useState<number | null>(null);
@@ -216,7 +220,9 @@ export function SpokenPreview({
         <p>
           {analyzing
             ? "Timing the subtitles…"
-            : "Timing is estimated from the script and available audio pauses. Check it against the voice. Edits change the subtitles only."}
+            : cues === job.subtitleCues
+              ? "Scribe v2 timed these subtitles to the voice. Review the words before approval."
+              : "Timing is estimated from the script and available audio pauses. Check it against the voice. Edits change the subtitles only."}
         </p>
         <label className={s.field}>
           Subtitle text

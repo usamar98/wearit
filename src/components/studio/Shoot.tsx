@@ -37,6 +37,14 @@ import {
   type PublicJob,
   type GenerationInput,
 } from "@/lib/brands/fal-contract";
+import {
+  engineNames,
+  photoEngines,
+  timedVideo,
+  cameraKeys,
+  cameraLabels,
+  cameraMoves,
+} from "@/lib/brands/studio-engines";
 import { getMotionPreset } from "@/lib/brands/motion-presets";
 import { motions, photos } from "./presets";
 import { StyleSelect, accept, upload } from "./StyleSelect";
@@ -51,7 +59,10 @@ type Props = {
   source: string;
   chooseFrame: (frame: string) => void;
 };
-type ShootModel = Exclude<StudioModel, UgcModel>;
+type ShootModel = Exclude<
+  StudioModel,
+  UgcModel | "video-draft" | "video-finish" | "video-motion" | "motion-transfer"
+>;
 const active = (job: PublicJob) =>
   ["queued", "processing", "requires_reconciliation"].includes(job.state);
 const usd = new Intl.NumberFormat("en-US", {
@@ -60,15 +71,15 @@ const usd = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 3,
 });
 const grade = {
-  standard: "Standard",
-  advanced: "Fine · 1K",
-  editorial: "Editorial · 2K",
+  ...photoEngines,
+  "video-kling45": engineNames["video-kling45"],
+  "video-muse": engineNames["video-muse"],
   "video-standard": "Standard",
   "video-pro": "Pro",
   "video-cinema": "Cinema",
   "video-minimax": "MiniMax",
 };
-const lengths = [5, 10, 15, 20, 25, 30];
+const lengths = [5, 10, 15, 20, 25, 30, 35, 40, 45];
 
 function Compare({ src }: { src: string }) {
   const [percent, move] = useState(50);
@@ -147,8 +158,9 @@ export function Shoot({
   );
   const [seconds, setSeconds] = useState(5);
   const [model, setModel] = useState<ShootModel>(
-    video ? "video-standard" : "standard",
+    video ? "video-muse" : "banana-3",
   );
+  const [camera, move] = useState<keyof typeof cameraMoves>("auto");
   const [direction, direct] = useState("");
   const [reference, setReference] = useState<File>();
   const [rights, setRights] = useState(false);
@@ -177,7 +189,7 @@ export function Shoot({
   const thumb = result || frame;
   const available = history.quotes.filter(
     (q) =>
-      !isUgcModel(q.key) &&
+      Object.hasOwn(grade, q.key) &&
       q.mode === (video ? "video" : "photography") &&
       (!q.durationSeconds || q.durationSeconds === seconds),
   );
@@ -213,7 +225,9 @@ export function Shoot({
           ? "Candid creator try-on. Adult wearing the garment, facing the lens with eyes and mouth fully visible. Natural expression, relaxed hands, clean background, no phone or text. "
           : "") + direction.trim();
       const motionText = (
-        getMotionPreset(motion.motion).prompt + (prompt ? " " + prompt : "")
+        (camera === "auto" ? "" : "Camera: " + cameraMoves[camera] + ". ") +
+        getMotionPreset(motion.motion).prompt +
+        (prompt ? " " + prompt : "")
       ).slice(0, 400);
       const paid = await studio.submit({
         workspaceId: workspace,
@@ -229,9 +243,10 @@ export function Shoot({
           ? {
               sourceAssetId: frame,
               motion: motion.motion,
+              ...(timedVideo(model) && { durationSeconds: seconds }),
               ...(mini
                 ? { durationSeconds: seconds, adPrompt: motionText }
-                : prompt
+                : prompt || camera !== "auto"
                   ? { motionPrompt: motionText }
                   : {}),
             }
@@ -563,7 +578,9 @@ export function Shoot({
                 onChange={(e) => {
                   const n = Number(e.target.value);
                   setSeconds(n);
-                  if (n > 5) setModel("video-minimax");
+                  if (n > 30) setModel("video-kling45");
+                  else if (n > 5 && !timedVideo(model))
+                    setModel("video-minimax");
                   setRights(false);
                 }}
               >
@@ -587,7 +604,11 @@ export function Shoot({
             >
               {available
                 .filter(
-                  (q) => !video || seconds === 5 || q.key === "video-minimax",
+                  (q) =>
+                    !video ||
+                    seconds === 5 ||
+                    q.key === "video-minimax" ||
+                    timedVideo(q.key),
                 )
                 .map((q) => (
                   <option key={q.key} value={q.key}>
@@ -597,6 +618,26 @@ export function Shoot({
             </select>
           </label>
         </div>
+        {video && (
+          <label className={s.field}>
+            Camera movement
+            <select
+              disabled={disabled}
+              value={camera}
+              onChange={(e) => {
+                move(e.target.value as keyof typeof cameraMoves);
+                setRights(false);
+              }}
+            >
+              {cameraKeys.map((id) => (
+                <option key={id} value={id}>
+                  {cameraLabels[id]}
+                </option>
+              ))}
+            </select>
+            <span>{cameraMoves[camera]}</span>
+          </label>
+        )}
         <details className={s.direction}>
           <summary>
             <SlidersHorizontal size={15} />

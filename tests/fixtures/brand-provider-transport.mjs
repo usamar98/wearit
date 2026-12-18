@@ -68,12 +68,32 @@ globalThis.fetch = async (input, init) => {
         throw new Error("Fixture connection closed after submission");
       const video = ["/image-to-video", "/reference-to-video", "/motion-control", "/upscale/video"].some(suffix => url.pathname.endsWith(suffix));
       const utility = url.pathname.endsWith("/bria/background/remove") ? "cutout" : url.pathname.endsWith("/clarity-upscaler") ? "upscale" : null;
-      const photo = ["/nano-banana/edit", "/nano-banana-2", "/nano-banana-2/edit", "/image-editing/reframe"].some(suffix => url.pathname.endsWith(suffix));
+      const photo = ["/nano-banana-3/edit", "/nano-banana-pro/edit","/nano-banana/edit", "/nano-banana-2", "/nano-banana-2/edit", "/image-editing/reframe"].some(suffix => url.pathname.endsWith(suffix));
       const compose = url.pathname.endsWith("/ffmpeg-api/compose");
-      if (!video && !photo && !utility && !compose)
+      const extra=["/kling/v4.5-preview/draft-to-video","/fal-ai/elevenlabs/speech-to-text/scribe-v2","/elevenlabs/tts/eleven-v4","/fal-ai/ffmpeg-api/merge-audio-video"].includes(url.pathname);
+      if (!video && !photo && !utility && !compose && !extra)
         throw new Error("Unexpected fixture model");
       const id = "fixture-" + randomUUID();
-      if (url.pathname.endsWith("/minimax/h3-max/image-to-video")) {
+      if(url.pathname==="/kling/v4.5-preview/image-to-video" || url.pathname==="/meta/muse-video-2/image-to-video"){
+        if(!Number.isInteger(payload.duration) || !(payload.image_url || payload.start_image_url) || !payload.prompt)throw new Error("Invalid film");
+        accepted.set(id,{type:"take",seconds:payload.duration,draft:payload.resolution==="480p"});
+      } else if(url.pathname.endsWith("/draft-to-video")){
+        const draft=accepted.get(payload.draft_id);
+        if(!draft?.draft || Object.keys(payload).length!==1) throw new Error("Unapproved draft");
+        accepted.set(id,{type:"take",seconds:draft.seconds});
+      } else if(url.pathname.endsWith("/motion-control")){
+        if(!payload.video_url || !payload.image_url || payload.keep_original_sound!==false) throw Error("Motion file missing");
+        accepted.set(id,{type:"take",seconds:7});
+      } else if(url.pathname.endsWith("/eleven-v4")){
+        if(!payload.text)throw Error("No script");
+        accepted.set(id,"speech");
+      } else if(url.pathname.endsWith("/merge-audio-video")){
+        if(!payload.audio_url||!payload.video_url)throw Error("No tracks");
+        accepted.set(id,{type:"take",seconds:10});
+      } else if(url.pathname.endsWith("/scribe-v2")){
+        if(!/^data:audio\/mp4;base64,|^https:\/\/fal\.media\/fixture\/speech\.mp3$/.test(payload.audio_url))throw Error("No audio track");
+        accepted.set(id,"transcript");
+      } else if (url.pathname.endsWith("/minimax/h3-max/image-to-video")) {
         if (typeof payload.prompt !== "string" || !payload.prompt.trim() || !payload.image_url ||
             payload.resolution !== "1080P" || !Number.isInteger(payload.duration) ||
             payload.duration < 5 || payload.duration > 15) throw new Error("Invalid H3 Max request.");
@@ -112,13 +132,15 @@ globalThis.fetch = async (input, init) => {
     if (url.pathname.endsWith("/status"))
       return Response.json({ status: "COMPLETED", request_id: id });
     const video = accepted.get(id);
+    if(video==="speech")return Response.json({audio:{url:"https://fal.media/fixture/speech.mp3"}});
+    if(video==="transcript")return Response.json({words:[{type:"word",start:0.32,end:0.8,text:"Ready."},{type:"word",start:2.15,end:3.5,text:"Go."}]});
     if (video === "blazer-portrait") return Response.json(
       { images:[{ url: "https://fal.media/fixture/ivory-blazer.webp" }] },
       { headers: { "x-fal-request-id": id } },
     );
     if (video?.type === "take" || video?.type === "edit") {
       const file = "https://fal.media/fixture/minimax/" + id + ".mp4";
-      return Response.json(video.type === "take" ? { video: { url: file } } : { video_url: file },
+      return Response.json(video.type === "take" ? { video: { url: file },...(video.draft&&{draft_id:id,draft_expires_at:Date.now()+86400000}) } : { video_url: file },
         { headers: { "x-fal-request-id": id } });
     }
     if(typeof video==="object") return Response.json({image:{url:"https://fal.media/fixture/"+id+".png"}},{headers:{"x-fal-request-id":id}});

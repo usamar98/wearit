@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { isUgcModel } from "@/lib/brands/fashion-studio";
 import { approvedPackage } from "@/lib/brands/campaign-package";
 import { completeMicroPack, hasApprovedPackPhoto, microPackStatus } from "@/lib/brands/micro-pack";
 import { isMicroLook } from "@/lib/brands/micro-look";
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
           continue;
         }
         if (photo && typeof info?.sourceId === "string") asset.metadata = { ...asset.metadata, sourceId: info.sourceId };
-        if ((info?.model === "talking-ad" || info?.model === "video-fashion-film-audio") && typeof info.script === "string" && info.script.trim())
+        if (isUgcModel(info?.model) && typeof info.script === "string" && info.script.trim())
           asset.metadata = { ...asset.metadata, script: info.script.slice(0, 200) };
       }
     }

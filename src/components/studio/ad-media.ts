@@ -170,11 +170,14 @@ export async function campaignPackage(workspace: string, jobs: PublicJob[]) {
       files[base + ".txt"] = strToU8(job.script);
       files[base + ".srt"] = strToU8(
         subtitleFile(
-          timeSubtitles(
-            job.subtitleText || job.script,
-            job.modelKey,
-            await audioLevels(file),
-          ),
+          job.subtitleCues?.length &&
+            job.subtitleCues.map((c) => c.text).join(" ") === job.subtitleText
+            ? job.subtitleCues
+            : timeSubtitles(
+                job.subtitleText || job.script,
+                job.modelKey,
+                await audioLevels(file),
+              ),
         ),
       );
     }

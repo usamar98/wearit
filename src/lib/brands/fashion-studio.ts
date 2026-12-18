@@ -1,12 +1,24 @@
+import { bananaKeys, speechEngines } from "./studio-engines";
 import type { ModelKey } from "./fal-contract";
 
-export const ugcModels = ["talking-ad", "video-fashion-film-audio"] as const;
+export const ugcModels = [
+  ...speechEngines,
+  "talking-ad",
+  "video-fashion-film-audio",
+] as const;
 export type UgcModel = (typeof ugcModels)[number];
 export function isUgcModel(key: string | undefined): key is UgcModel {
   return ugcModels.some((model) => model === key);
 }
 
 export const studioModels = [
+  ...bananaKeys,
+  "video-muse",
+  "video-kling45",
+  "video-draft",
+  "video-finish",
+  "video-motion",
+  "motion-transfer",
   "standard",
   "advanced",
   "editorial",

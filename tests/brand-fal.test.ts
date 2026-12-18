@@ -100,7 +100,7 @@ test("registry rejects missing switches, stale price checks and invalid credit a
   const quotes = studioQuotes(allowed, now);
   assert.deepEqual(
     quotes.filter(q => q.durationSeconds === undefined).map(q => q.credits),
-    [1, 2, 3, 1, 2, 5, 7, 12, 34, 51, 1, 23, 2, 2, 1, 14, 6, 1, 3],
+    [1, 2, 3, 1, 2, 5, 7, 12, 34, 51, 1, 23, 2, 2, 1, 14, 6, 1, 3, 2, 3, 4, 17, 17],
   );
   assert.equal(quotes.find((m) => m.key === "concept")?.enabled, false);
   assert.ok(

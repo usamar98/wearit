@@ -2,20 +2,28 @@
 
 ## Active Fashion Studio
 
-Open `/brands/dashboard` or the homepage. Homepage references are files in `public`. Adding a product saves a draft. Only explicit confirmation submits a paid generation. Studio supports Nano Banana edits, five-second Kling videos and MiniMax H3 Max videos from 5 to 30 seconds in five-second steps. Review and approve each result before downloading. Use **Animate photo** to pass an approved asset to video generation.
+Open `/brands/dashboard` or the homepage. Homepage references are files in `public`. Adding a product saves a draft. Only explicit confirmation submits a paid generation. Use **Create campaign** to keep photography, motion and creator ads together. Older engines remain selectable. A failed request never silently starts another paid render. Review and approve each result before downloading. Use **Animate photo** to pass an approved asset to video generation.
 
 Studio uses the existing Supabase brand schema, private `brand-media` bucket, reconciliation cron, member wallet and Stripe business products. The planner's Look Pass and testing allowance are separate. No additional keys or migrations are needed for an existing installation with the brand migrations applied.
 
 Check `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` and `BRAND_PROVIDER_PAUSED`. Keep generation paused until pricing and the available balance are verified. Review the actual model rates and set `FAL_PRICING_VERIFIED_AT` to the review date. Keep `FAL_VERIFIED_BALANCE_USD` and `FAL_BALANCE_VERIFIED_AT` current. Check the application budget, minimum reserve, daily generation limits and credit value in `.env.example`. Disabled or unaffordable models stay blocked.
 
+### Photography and pricing
+
+[Google Nano Banana 3 Edit](https://fal.ai/models/google/nano-banana-3/edit) supports 1K, 2K and 4K in Photography and Director. The rate is token-based. WearBrief reserves $0.08 at 1K, $0.11 at 2K or $0.19 at 4K per image to cover image output, written direction, model and location references and reasoning. These are application estimates. Confirm actual usage in the fal dashboard. Standard, Fine and Editorial select the previous Nano Banana, Nano Banana 2 and Nano Banana Pro paths.
+
 ### AI Fashion Director
 
 Open **AI Video → AI Fashion Director** or the AI Video card in **Create campaign**. Start with a product photo or authorized merchant link. Choose a studio model or upload a permitted adult reference. Location presets use written scene directions. A location photo supplies a separate background reference. The editor also accepts a written location, shot style, custom movement and vertical or wide framing.
 
-1. Confirm the still price to generate an opening frame. This uses the standard image edit with the garment first, the model second and any private location photo third. Uploading a product or opening the editor never submits a render.
+1. Confirm the still price to generate an opening frame. This uses the selected photo engine with the garment first, the model second and any private location photo third. Uploading a product or opening the editor never submits a render.
 2. Compare the still with the garment and approve it to save the campaign photo. Editing the brief requires a new preview. Approving a preview does not start a video.
-3. Confirm the video price to animate that exact approved frame. Director uses the existing five-second Kling path or the MiniMax path for 10–30 seconds in five-second steps. The server checks workspace, product, campaign, approval and saved scene before reserving the video job.
+3. Confirm the video price to animate that exact approved frame. [Muse Video 2](https://fal.ai/models/meta/muse-video-2/image-to-video) offers 720p from 5 to 30 seconds. [Kling 4.5 Preview](https://fal.ai/models/kling/v4.5-preview/image-to-video) offers 480p drafts or direct 1080p from 5 to 45 seconds. Select in five-second steps. The Classic option uses Kling 2.5 for five seconds and MiniMax for longer videos up to 30 seconds. The server checks workspace, product, campaign, approval and saved scene before reserving the video job.
 4. Reopen the campaign to review saved takes, reuse the portrait in UGC Ads or download approved files in the campaign ZIP. **Animate a photo** remains available for an existing image.
+
+Use **Render engine** to switch compatible renderers before submitting. Track, orbit, push-in, tilt-up and locked framing guide the prompt. These directions cannot guarantee exact camera coordinates. For a performance reference use [Kling 3 Pro Motion Control](https://fal.ai/models/fal-ai/kling-video/v3/pro/motion-control) with an authorized, self-contained 3–30 second MP4 up to 3 MB. The 2.6 fallback supports 3–10 seconds. Timing comes from the uploaded clip. Charges for 3 Pro reserve the next whole second. The original sound is disabled.
+
+A [1080p finish](https://fal.ai/models/kling/v4.5-preview/draft-to-video) requires a separately approved 480p draft. WearBrief checks the stored provider expiry, with a maximum provider window of 14 days. At the listed rates a five-second draft costs $0.245 plus $0.985 if finished, or $1.23 combined. Going straight to 1080p costs $0.985. The server resolves the provider ID from an authorized workspace asset and keys the finish reservation by draft asset. No new reservation occurs on approval.
 
 The brief lives in the existing job payload and generated asset metadata. Private location uploads use image assets with `metadata.purpose` set to `location-reference`. They cannot serve as approved campaign photos. The existing permissions, balance checks and cost limits apply. No new API credentials or SQL changes are required.
 
@@ -23,13 +31,26 @@ The brief lives in the existing job payload and generated asset metadata. Privat
 
 Use **Create campaign** to upload a garment or import an authorized product page. In **AI Photography**, choose the creator preset and approve the on-model portrait. Select **Make UGC ad** to reuse it. A merchant who already has a licensed, on-model photograph can choose it directly. **AI Video** uses the same approved frame for motion clips.
 
+**Creator dialogue** starts a 10-second 720p Muse video with native speech and up to 24 words. **Studio voiceover** generates silent modeling direction for Muse, then narrates up to 18 words with [Eleven v4](https://fal.ai/models/elevenlabs/tts/eleven-v4). The [audio merge](https://fal.ai/models/fal-ai/ffmpeg-api/merge-audio-video) ends with the shorter track, up to ten seconds. Check the end of the narration. The job reserves each workflow once and stores intermediate queue IDs so polling can resume after a reload. Ambiguous submissions are held for review.
+
+[Scribe v2](https://fal.ai/models/fal-ai/elevenlabs/speech-to-text/scribe-v2) supplies timed words for both new options. Native speech uses the remuxed AAC audio. Voiceover uses the TTS audio. The ZIP includes the original script and the active SRT. Estimates of $0.808 and $0.826 include the video, one minute of transcription allowance and, where needed, narration and mixing. Review current rates before enabling production billing.
+
 **Creator try-on** uses [Kling O3](https://fal.ai/models/fal-ai/kling-video/o3/standard/reference-to-video) for a ten-second vertical ad with up to 24 words. **Spoken intro** uses [Kling 3 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video) for 15 seconds in the source framing. Its first seven seconds allow 15 words, followed by two garment shots. Both use native speech. Confirm adult creator permission and the quote before rendering. Check the actual voice, mouth movement and product details before approving.
 
-The configured estimates are $1.12 and $2.52 per render. With the example $0.05 credit value these require 23 and 51 generation credits. Both require Pro access or higher. The default `BRAND_DAILY_GENERATION_USD=1` blocks both. Keep spending limits aligned with the available provider balance and intended daily spend. No additional API key is required.
+The two older ad options have estimates of $1.12 and $2.52 per render. With the example $0.05 credit value these require 23 and 51 generation credits. Both require Pro access or higher. The default `BRAND_DAILY_GENERATION_USD=1` blocks both. Keep spending limits aligned with the available provider balance and intended daily spend. No additional API key is required.
 
-Automatic subtitles use the submitted script and estimated audio pauses. When audio decoding is unavailable, timing follows the script alone. Edit the wording in the player and save it to the video asset. The original script and audio remain intact. Browser MP4 rendering uses WebCodecs and Mediabunny when available. The original MP4 and SRT work as separate downloads. The ZIP contains approved photos, videos, original spoken ads, scripts and matching SRT files from the displayed project history. The browser limits ZIP inputs to 150 MB.
+Older engines, edited subtitles and clips without usable word timings use the script or corrected text and estimated audio pauses. When audio decoding is unavailable, timing follows the script alone. Edit the wording in the player and save it to the video asset. The original script and audio remain intact. Browser MP4 rendering uses WebCodecs and Mediabunny when available. The original MP4 and SRT work as separate downloads. The ZIP contains approved photos, videos, original spoken ads, scripts and matching SRT files from the displayed project history. The browser limits ZIP inputs to 150 MB.
 
 Run `npm run build` followed by `npm run test:browser -- tests/browser/fashion-studio.spec.mjs` for a local, mocked walkthrough.
+
+### Homepage reference films
+
+The local muted cuts in `public/studio-films` use [Mixkit Free License](https://mixkit.co/license/#videoFree) footage. These are edited creative references, separate from customer output. Their posters are frames from the edits. No provider call or external video request occurs during playback.
+
+- Editorial uses [urban portrait](https://mixkit.co/free-stock-video/stylish-model-posing-in-urban-setting-100678/) and [fashion editorial](https://mixkit.co/free-stock-video/model-posing-for-fashion-editorial-100697/).
+- Streetwear uses [city walk](https://mixkit.co/free-stock-video/man-walking-among-traffic-in-the-city-101/) and [crosswalk](https://mixkit.co/free-stock-video/couple-on-crosswalk-in-slow-motion-133/).
+- Movement uses [studio turn](https://mixkit.co/free-stock-video/cat-walk-of-a-young-beautiful-model-wearing-a-white-52270/).
+- Camera direction uses [editorial menswear](https://mixkit.co/free-stock-video/catwalk-of-a-man-modeling-old-fashion-clothes-41472/).
 
 ## Historical campaign tools
 

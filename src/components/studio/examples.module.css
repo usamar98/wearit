@@ -1,0 +1,256 @@
+.welcome p {
+  color: #64625e;
+  line-height: 1.5;
+  margin: 9px 0 0;
+  font-size: 14px;
+}
+.welcome > a {
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 14px;
+  box-shadow: 0 4px 10px #211c1414;
+}
+.heroes.heroes {
+  gap: clamp(12px, 1.35vw, 24px);
+}
+.heroes > div {
+  background-color: #282622;
+}
+.heroes h2 {
+  text-shadow: 0 2px 13px #0002;
+}
+.play {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 3;
+  top: 15px;
+  right: 15px;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #12110e66;
+  backdrop-filter: blur(12px);
+  color: white;
+  border: 1px solid #fff7;
+}
+.play:hover {
+  background: #111a;
+}
+.reference {
+  z-index: 1;
+  position: absolute;
+  top: 25px;
+  right: 65px;
+  pointer-events: none;
+  font-size: 11px;
+  text-shadow: 0 1px 4px #171615;
+  color: white;
+}
+.examples {
+  margin-top: clamp(32px, 3.3vw, 57px);
+  container-type: inline-size;
+}
+.examples header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.examples h2 {
+  font: 500 clamp(25px, 2.5vw, 38px) / 1.12 var(--serif);
+  letter-spacing: -0.034em;
+}
+.examples p {
+  font-size: 13px;
+  color: #64625e;
+  line-height: 1.55;
+  letter-spacing: -0.008em;
+}
+.examples header p {
+  font-size: 12px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.45vw, 22px);
+}
+.frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 4/5;
+  border-radius: 16px;
+  background: #edece7;
+}
+.frame video,
+.compare,
+.compare img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.compare img {
+  object-position: 50% 12%;
+}
+.compare input[type="range"] {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.compare:focus-within {
+  outline: 3px solid #292826;
+  outline-offset: -4px;
+}
+.handle {
+  position: absolute;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 100%;
+  background: #fff;
+  display: grid;
+  place-content: center;
+}
+.handle svg {
+  width: 35px;
+  height: 35px;
+  padding: 7px;
+  background: #fff;
+  color: #191917;
+  box-shadow: 0 1px 12px #201a1620;
+  border-radius: 50%;
+}
+.compare:focus-within .handle svg {
+  outline: 3px solid #986642;
+}
+.compare span {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-size: 11px;
+  border-radius: 30px;
+  padding: 5px 11px;
+  background: #1a1815aa;
+  color: white;
+  pointer-events: none;
+}
+.compare span + span {
+  left: auto;
+  right: 12px;
+}
+.grid a {
+  display: block;
+  padding: 14px 0 0;
+}
+.grid h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 5px;
+  line-height: 1.28;
+  font-family: inherit;
+  font-size: clamp(15px, 1.15vw, 19px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.grid h3 svg {
+  transition: transform 0.2s;
+}
+.grid a:hover svg {
+  transform: translate(2px, -2px);
+}
+@container (max-width:800px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 25px;
+  }
+}
+@container (max-width:480px) {
+  .grid {
+    gap: 22px 12px;
+  }
+  .grid a {
+    padding: 10px 0 0;
+  }
+  .grid p {
+    font-size: 12px;
+  }
+  .grid h3 {
+    font-size: 14px;
+  }
+  .frame {
+    border-radius: 12px;
+  }
+  .compare span {
+    bottom: 6px;
+    left: 5px;
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+  .compare span + span {
+    left: auto;
+    right: 5px;
+  }
+  .frame .play {
+    top: 8px;
+    right: 8px;
+    width: 33px;
+    height: 33px;
+  }
+}
+@container (max-width:310px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 1101px) {
+  .heroes.heroes {
+    grid-template-columns: 1fr 1.18fr 1fr;
+  }
+  .heroes > div:nth-child(2) video {
+    object-position: 50% 32%;
+  }
+}
+@media (max-width: 1100px) {
+  .reference {
+    top: 63px;
+    right: 12px;
+    font-size: 10px;
+  }
+  .welcome p {
+    max-width: 420px;
+  }
+}
+@media (max-width: 660px) {
+  .welcome p {
+    font-size: 13px;
+  }
+  .heroes .reference {
+    top: auto;
+    bottom: 11px;
+    right: 11px;
+  }
+  .heroes .play {
+    top: 12px;
+    right: 12px;
+  }
+  .heroes > div:nth-child(2) video {
+    object-position: 50% 28%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid h3 svg {
+    transition: none;
+  }
+}

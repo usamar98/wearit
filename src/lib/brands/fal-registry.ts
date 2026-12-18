@@ -15,7 +15,8 @@ import { miniMaxEndpoint, miniMaxMinSeconds, miniMaxMaxSeconds, miniMaxShotInput
 import type { Brief, Product } from "./content";
 import { deskFormatLabels } from "./campaign-desk-options";
 import type { BrandPlan } from "./plans";
-import { castMember, previewPrompt, uploadedLocation } from "./fashion-director";
+import { bananaResolution, engineNames, isSpeechEngine, photoEngines, secondRange, secondsRates, timedVideo } from "./studio-engines";
+import { castMember, previewPrompt, uploadedLocation, directorMotion } from "./fashion-director";
 import { canonicalOrigin } from "../seo/environment";
 
 type Definition = {
@@ -30,7 +31,51 @@ type Definition = {
   maxOutputs: number;
 };
 
+// Image estimates reserve a buffer for token-based editing, including scene references.
+const banana = (key: "banana-3" | "banana-3-2k" | "banana-3-4k", micros: number): Definition => ({
+  endpoint: "google/nano-banana-3/edit",
+  label: photoEngines[key],
+  micros,
+  billingUnit: "estimated image",
+  kind: "edit",
+  minimumPlan: key === "banana-3" ? "starter" : "pro",
+  premium: key !== "banana-3",
+  commercial: true,
+  maxOutputs: 1,
+});
+const film = (endpoint: string, label: string, micros: number, entry = false): Definition => ({
+  endpoint,
+  label,
+  micros,
+  billingUnit: "render",
+  kind: "video",
+  minimumPlan: entry ? "starter" : "pro",
+  premium: !entry,
+  commercial: true,
+  maxOutputs: 1,
+});
+const kling45 = "kling/v4.5-preview/image-to-video";
+const muse = "meta/muse-video-2/image-to-video";
 export const models: Record<ModelKey, Definition> = {
+  "banana-3": banana("banana-3", 80000),
+  "banana-3-2k": banana("banana-3-2k", 110000),
+  "banana-3-4k": banana("banana-3-4k", 190000),
+  "video-muse": film(muse, engineNames["video-muse"], secondsRates["video-muse"], true),
+  "video-kling45": film(kling45, engineNames["video-kling45"], secondsRates["video-kling45"]),
+  "video-draft": film(kling45, engineNames["video-draft"], secondsRates["video-draft"]),
+  "video-finish": film(
+    "kling/v4.5-preview/draft-to-video",
+    "Kling 4.5 · 1080p finish",
+    secondsRates["video-finish"],
+  ),
+  "video-motion": film(
+    "fal-ai/kling-video/v3/pro/motion-control",
+    engineNames["video-motion"],
+    secondsRates["video-motion"],
+  ),
+  // 10 s Muse + one minute Scribe. Voice adds up to 200 TTS characters and 10 s mux.
+  "ugc-muse": film(muse, "Muse Video 2 · Talking creator", 808000, true),
+  "ugc-voice": film(muse, "Muse Video 2 · Eleven v4 voiceover", 826000),
   standard: {
     endpoint: "fal-ai/nano-banana/edit",
     label: "Nano Banana · catalog edit",
@@ -260,6 +305,12 @@ export function studioQuotes(env: Config, now = Date.now()): StudioQuote[] {
     };
   }
   return modelKeys.flatMap(key => {
+    if (timedVideo(key)) {
+      const [min, max] = secondRange(key);
+      return Array.from({ length: max - min + 1 }, (_, i) =>
+        quoteFor(key, secondsRates[key] * (i + min), i + min),
+      );
+    }
     if (key !== "video-minimax") return [quoteFor(key, models[key].micros)];
     return Array.from({ length: miniMaxMaxSeconds - miniMaxMinSeconds + 1 }, (_, index) => {
       const seconds = miniMaxMinSeconds + index;
@@ -350,16 +401,67 @@ export function providerInput(
   if (input.model === "concept")
     throw new Error("Concept generation is unavailable.");
   if (!product || !imageUrl) throw new Error("A product photo is required.");
-  if (input.director && input.model === "standard") {
+  const resolution =
+    bananaResolution(input.model) ??
+    (input.model === "editorial" ? "2K" : input.model === "advanced" ? "1K" : undefined);
+  const photoOptions = bananaResolution(input.model)
+    ? { resolution, enable_web_search: false, enable_image_search: false }
+    : {};
+  if (input.director && supportsPhotoReference(input.model)) {
     const preset = castMember(input.director.model);
     const portrait = preset ? new URL(preset.image, canonicalOrigin).href : modelUrl;
     const location = uploadedLocation(input.director);
     if (!portrait || (location && !references?.locationUrl))
       throw new Error("Select a model and location for the preview.");
     return {
+      ...(resolution && { resolution, enable_web_search: false }),
+      ...photoOptions,
       prompt: previewPrompt(input.director, product.name),
       image_urls: [imageUrl, portrait, ...(location ? [references!.locationUrl] : [])],
-      aspect_ratio: input.director.ratio, output_format: "jpeg", num_images: 1, limit_generations: true,
+      aspect_ratio: input.director.ratio,
+      output_format: "jpeg",
+      num_images: 1,
+      limit_generations: true,
+    };
+  }
+  if (input.model === "video-finish") {
+    if (!references?.draftId) throw new Error("An approved draft is required.");
+    return { draft_id: references.draftId };
+  }
+  if (timedVideo(input.model) || isSpeechEngine(input.model)) {
+    const direction = input.director
+      ? directorMotion(input.director)
+      : input.motionPrompt || getMotionPreset(input.motion).prompt;
+    const action =
+      input.model === "ugc-voice"
+        ? "Silent fashion B-roll for voiceover. No speaking or lip motion. Show the fabric, adjust the cuff, then step back and turn slowly."
+        : input.model === "ugc-muse"
+          ? "Creator films a candid try-on facing camera. Natural gestures, clear voice, lips synchronized. Speak only this exact line once: " +
+            JSON.stringify(input.script)
+          : input.model === "video-motion"
+            ? "Match the reference performer's timing, poses and footwork. " + direction
+            : direction;
+    const prompt = [
+      action,
+      "Keep the same adult, exact outfit, pattern, color, seams and hem. Natural fabric response, stable face and continuous grounded footwork. No captions, graphics or added logos.",
+    ].join(" ");
+    if (input.model === "video-motion") {
+      if (!references?.motionUrl) throw new Error("Choose a motion clip.");
+      return {
+        image_url: imageUrl,
+        video_url: references.motionUrl,
+        character_orientation: "video",
+        keep_original_sound: false,
+        prompt,
+      };
+    }
+    if (input.model === "video-muse" || isSpeechEngine(input.model))
+      return { image_url: imageUrl, prompt, duration: input.durationSeconds ?? 10, resolution: "720p" };
+    return {
+      prompt,
+      start_image_url: imageUrl,
+      duration: input.durationSeconds,
+      resolution: input.model === "video-draft" ? "480p" : "1080p",
     };
   }
   if (input.model === "video-minimax") {
@@ -450,6 +552,7 @@ export function providerInput(
     fidelity,
   ].filter(Boolean).join(" ");
   const edit = {
+    ...photoOptions,
     prompt,
     image_urls: modelUrl ? [imageUrl, modelUrl] : [imageUrl],
     aspect_ratio: input.ratio,
