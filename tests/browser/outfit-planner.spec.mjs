@@ -39,7 +39,7 @@ test("a guest can edit an example, keep pieces, reuse a saved look and take a ca
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   try {
-    await page.goto(f.origin);
+    await page.goto(f.origin + "/personal");
     await expect(
       page.getByRole("heading", { name: /Get the look/ }),
     ).toBeVisible();

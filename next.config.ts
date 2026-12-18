@@ -5,7 +5,7 @@ const noIndex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
 // Chrome includes the origin on native POSTs from these first-party forms.
 // Cross-origin links still receive no referrer.
 const privateFormPages = new Set(["login", "signup", "account", "billing", "brands/billing"]);
-const privateAreas = ["account", "api", "auth", "billing", "brands/billing", "login", "signup", "privacy", "refunds", "terms"];
+const privateAreas = ["account", "api", "auth", "billing", "brands/billing", "brands/dashboard", "login", "signup", "privacy", "refunds", "terms"];
 
 const config: NextConfig = {
   poweredByHeader: false,

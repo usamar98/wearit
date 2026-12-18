@@ -34,7 +34,7 @@ async function signatureOf(payload: object) {
   return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key"] | "standard" | "video-standard", campaign?: string, pricing?: StudioPricing, sourceId?: string) {
+export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key"] | "standard" | "video-standard" | "studio", campaign?: string, pricing?: StudioPricing, sourceId?: string) {
   const router = useRouter();
   const [history, setHistory] = useState<History>({ quotes: [], ...pricing, jobs: [] });
   const [selectedId, selectJob] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key
   const locked = useRef(false);
   const version = useRef(0);
   const pending = useRef<{ signature: string; key: string } | null>(null);
-  const query = new URLSearchParams({ workspace, model: tool, ...(campaign ? { campaign } : {}), ...(sourceId ? { source: sourceId } : {}) });
+  const query = new URLSearchParams({ workspace, ...(tool !== "studio" && {model: tool}), ...(campaign ? { campaign } : {}), ...(sourceId ? { source: sourceId } : {}) });
   const endpoint = "/api/brands/generate?" + query;
   const storageKey = "wearbrief:studio-request:" + workspace + ":" + tool + ":" + (campaign ?? "");
 
@@ -138,7 +138,7 @@ export function useAdvancedStudioJobs(workspace: string, tool: AdvancedTool["key
     });
   }
   return {
-    history, busy, loading, error, selectJob, submit, review, action,
+    history, busy, loading, error, selectJob, submit, review, action, reloadHistory:load,
     selected: selectedId === null ? history.jobs[0] : history.jobs.find(item => item.id === selectedId),
     refresh: (id?: string) => action(() => id ? refreshJob(id) : load()),
   };

@@ -1,41 +1,19 @@
-import { Landing } from "@/components/outfits/Landing";
-import { description } from "@/lib/site";
-import { canonicalOrigin } from "@/lib/seo/environment";
+import { StudioPage } from "@/components/studio/StudioPage";
+
+const title = "AI Fashion Photography & Video Studio | WearBrief";
+const description =
+  "Turn a garment photo into on-model fashion photography and short videos. Choose a style, review your shots and animate your favorites in WearBrief.";
 export const metadata = {
-  title: { absolute: "Outfit Planner for Every Budget | WearBrief" },
+  title: { absolute: title },
   description,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "WearBrief · Get the look within your budget",
+    title,
     description,
-    images: ["/editorial/holiday-party.webp"],
+    images: ["/home-studio/ivory-blazer-model.webp"],
   },
 };
 
 export default function Home() {
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            name: "WearBrief",
-            url: canonicalOrigin,
-            applicationCategory: "LifestyleApplication",
-            operatingSystem: "Web",
-            description,
-            offers: {
-              "@type": "Offer",
-              price: "0",
-              priceCurrency: "USD",
-              name: "Outfit planner",
-            },
-          }),
-        }}
-      />
-      <Landing />
-    </>
-  );
+  return <StudioPage query={{}} />;
 }

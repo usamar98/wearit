@@ -1,5 +1,19 @@
 # WearBrief for Brands generation
 
+## Active Fashion Studio
+
+Open `/brands/dashboard` or the homepage. Homepage references are files in `public`. Adding a product saves a draft. Only explicit confirmation submits a paid generation. Studio supports Nano Banana edits, five-second Kling videos and MiniMax H3 Max videos from 5 to 30 seconds in five-second steps. Review and approve each result before downloading. Use **Animate photo** to pass an approved asset to video generation.
+
+Studio uses the existing Supabase brand schema, private `brand-media` bucket, reconciliation cron, member wallet and Stripe business products. The planner's Look Pass and testing allowance are separate. No additional keys or migrations are needed for an existing installation with the brand migrations applied.
+
+Check `FAL_KEY`, `ENABLE_BRAND_GENERATION`, `ENABLE_VIDEO_GENERATION` and `BRAND_PROVIDER_PAUSED`. Keep generation paused until pricing and the available balance are verified. Review the actual model rates and set `FAL_PRICING_VERIFIED_AT` to the review date. Keep `FAL_VERIFIED_BALANCE_USD` and `FAL_BALANCE_VERIFIED_AT` current. Check the application budget, minimum reserve, daily generation limits and credit value in `.env.example`. Disabled or unaffordable models stay blocked.
+
+Run `npm run build` followed by `npm run test:browser -- tests/browser/fashion-studio.spec.mjs` for a local, mocked walkthrough.
+
+## Historical campaign tools
+
+The remaining notes describe provider capabilities from the earlier campaign application. Only the models in `src/lib/brands/fashion-studio.ts` accept new studio jobs. UGC, spoken ads and campaign packages are outside the active release.
+
 Merchants review the generation quote and confirm rights to the inputs before each submission. Every generated photo and video enters the private asset library for approval. Campaign jobs retain the product and campaign so merchants can reuse approved assets and download them together.
 
 Video ads opens with a 15-second, three-shot fashion ad. Use an approved on-model product photo and choose a runway walk, editorial modeling sequence or spoken product introduction. The presenter delivers one editable line during the opening shot. The intro uses Kling’s native audio. Review the garment in motion and listen to the delivery before approving the MP4 for the campaign ZIP. [Kling 3 Pro input schema and pricing](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/llms.txt)

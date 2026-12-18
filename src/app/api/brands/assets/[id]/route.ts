@@ -21,7 +21,7 @@ async function asset(req: Request, ctx: Context) {
     .eq("workspace_id", workspace)
     .eq("id", id)
     .maybeSingle();
-  if (error || !data) throw new PlatformError(404, "Asset unavailable.");
+  if (error || !data || !data.storage_path.startsWith(workspace + "/")) throw new PlatformError(404, "Asset unavailable.");
   return { workspace, user, db, data };
 }
 export async function GET(req: Request, ctx: Context) {

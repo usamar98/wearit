@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import "./globals.css";
-import { OutfitNav } from "@/components/outfits/Nav";
+import { OutfitNav, SiteFooter } from "@/components/outfits/Nav";
 import "./outfit.css";
 import "./planner.css";
 import { VerificationHead } from "./verification-head";
@@ -73,9 +73,11 @@ export default function RootLayout({
         <a className="skip-link" href="#main">Skip to content</a>
         <OutfitNav />
         <main id="main">{children}</main>
-        <footer className="wb-foot wb-wrap">
+        <SiteFooter>
           <Link className="wordmark" href="/">Wear<i>Brief</i>.</Link>
           <nav aria-label="Support and policies">
+            <Link href="/brands/dashboard">Fashion studio</Link>
+            <Link href="/personal">Outfit planner</Link>
             <Link href="/outfit-budget-calculator">Budget calculator</Link>
             <Link href="/pricing">Pricing</Link>
             <Link href="/account">Account</Link>
@@ -84,7 +86,7 @@ export default function RootLayout({
             <Link href="/terms">Terms</Link>
             <Link href="/refunds">Refunds</Link>
           </nav>
-        </footer>
+        </SiteFooter>
       </body>
     </html>
   );

@@ -21,6 +21,7 @@ export const backdrops = [
   "City street",
   "Natural landscape",
   "Indoor daylight",
+  "Evening interior with warm, defocused lights",
 ] as const;
 export const lights = [
   "Soft daylight",
@@ -130,6 +131,7 @@ export const generationRequest = z
     ratio: z.enum(ratios).default("4:5"),
     motion: z.enum(motions).default("Slow camera push-in"),
     motionPrompt: z.string().trim().min(1).max(400).optional(),
+    photoPrompt: z.string().trim().min(1).max(400).optional(),
     durationSeconds: z.int().min(miniMaxMinSeconds).max(miniMaxMaxSeconds).optional(),
     adPrompt: z.string().trim().min(1).max(miniMaxPromptMaxLength).optional(),
     filmDirection: z.enum(fashionFilmDirections).optional(),
@@ -149,6 +151,8 @@ export const generationRequest = z
   .superRefine((input, ctx) => {
     const issue = (path: string, message: string) =>
       ctx.addIssue({ code: "custom", path: [path], message });
+    if (input.photoPrompt && !supportsPhotoReference(input.model))
+      issue("photoPrompt", "Photo direction requires an image edit.");
     if (input.model === "video-minimax") {
       if (!input.durationSeconds) issue("durationSeconds", "Choose an ad length from 5 to 30 seconds.");
       if (!input.adPrompt) issue("adPrompt", "Describe the ad you want to create.");

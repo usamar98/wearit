@@ -149,6 +149,10 @@ export async function POST(req: Request) {
   try {
     verifyOrigin(req);
     const input = command.parse(await readBrandJson(req));
+    if (!["ensureFirstWorkspace", "deskCampaign", "selectCampaignPhoto"].includes(input.action) ||
+      (input.action === "deskCampaign" && input.brief.desk.format !== "photography")) {
+      throw new PlatformError(410, "This workspace action has been retired.");
+    }
     if (input.action === "ensureFirstWorkspace") {
       const user = await requireUser();
       const db = adminDb();
@@ -162,7 +166,7 @@ export async function POST(req: Request) {
       // The onboarding RPC locks by owner and reuses this key across tabs and retries.
       const created = await db.rpc("brand_onboard_workspace", {
         p_user: user.id, p_key: user.id, p_name: "My studio", p_business_type: null,
-        p_output: "Static ad", p_live: brandBillingLive(),
+        p_output: "Product photography", p_live: brandBillingLive(),
       });
       if (created.error) throw new PlatformError(409, "Your studio could not be opened. Please try again.");
       return Response.json({ id: created.data });

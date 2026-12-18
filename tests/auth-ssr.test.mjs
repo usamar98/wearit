@@ -297,8 +297,9 @@ test("WearBrief signup, PKCE callback, password login, verified private session,
       /password/,
     );
     assert.equal(browser.size, 0);
-    const login = await post("login", { email, password, next: "/brands/dashboard" });
-    assert.equal(login.headers.get("location"), appOrigin + next);
+    const studio = "/brands/dashboard?view=video&preset=walk";
+    const login = await post("login", { email, password, next: studio });
+    assert.equal(login.headers.get("location"), appOrigin + studio);
     assert.equal((await dispatch("/account", null, requireUser)).id, user.id);
     await post("logout", {});
     assert.equal(browser.size, 0);

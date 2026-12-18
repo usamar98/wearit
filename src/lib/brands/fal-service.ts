@@ -5,6 +5,7 @@ import { limitBrandWrite, requireBrandWorkspace } from "./server";
 import { inspectStudioVideo, matchesFashionFilmOutput, matchesMiniMaxOutput, usableClipLength } from "./video-media";
 import { fashionFilmDuration, fashionFilmPresets, isFashionFilmDirection } from "./fashion-film";
 import { planMiniMaxAd } from "./minimax-ad";
+import { falBudget } from "./test-budget";
 import { miniMaxStartingFrame } from "./minimax-frame";
 import { campaignDeskSchema, deskVideoDirection, isDeskVideo, type CampaignDeskChoices } from "./campaign-desk-options";
 import { advanceMiniMax, type QueueOutput } from "./minimax-workflow";
@@ -389,6 +390,8 @@ export async function submitGeneration(
   const payload = {
     ...input,
     ...videoSettings,
+    // Only server-validated, newly reserved Studio renders may dispatch follow-up stages.
+    ...(input.model === "video-minimax" && { studioRender: 1 }),
     ...(desk && { campaignFormat: desk.format }),
     ...(!video && desk?.location && models[input.model].kind === "edit" && { campaignLocation: desk.location }),
     requestKey: reservationKey,
@@ -530,9 +533,26 @@ export async function refreshGeneration(job: BrandJob) {
     const failed = () => settle("failed", { message: "The provider reported a server failure. Reserved credits were released." });
     if (miniMax) {
       if (job.result.miniMaxReview) return settle("requires_reconciliation", job.result);
-      const step = await advanceMiniMax(job, {
-        settleOnly: true, poll, latest, save: saveProgress, now: Date.now(),
-      });
+      const progress = { poll, latest, save: saveProgress, now: Date.now() };
+      const price = findStudioQuote(studioQuotes(process.env), key, Number(job.payload.durationSeconds));
+      const step = await advanceMiniMax(job, job.payload.studioRender !== 1
+        ? { ...progress, settleOnly: true }
+        : {
+          ...progress,
+          result: readResult,
+          canSubmit: !!price?.enabled && price.estimatedUsd <= falBudget().ceiling &&
+            Math.round(price.estimatedUsd * 1e6) <= job.estimate_micros,
+          submit: (stageEndpoint, body) => dispatch(stageEndpoint, body, job.id),
+          source: async () => {
+            const asset = await db.from("brand_assets").select("storage_path").eq("workspace_id", job.workspace_id)
+              .eq("id", job.payload.sourceId).eq("approved", true).maybeSingle();
+            if (asset.error || !asset.data?.storage_path?.startsWith(job.workspace_id + "/")) throw databaseError();
+            if (videoRatio) return framedSource(db, asset.data.storage_path, videoRatio);
+            const signed = await db.storage.from(BUCKET).createSignedUrl(asset.data.storage_path, 3600);
+            if (signed.error || !signed.data?.signedUrl) throw databaseError();
+            return signed.data.signedUrl;
+          },
+        });
       if (step.kind === "working") return presentJob(step.job);
       if (step.kind === "review") return settle("requires_reconciliation", step.job.result);
       if (step.kind === "failed") return failed();

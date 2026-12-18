@@ -43,7 +43,7 @@ export default async function BusinessBilling({ searchParams }: {
   const owner = selected?.role === "owner" && selected.brand_workspaces.owner_id === user.id;
 
   return <AccountShell label="Your account" title="Business billing">
-    <div className="member-links"><Link href="/account">Account</Link><Link href="/billing">Personal billing</Link></div>
+    <div className="member-links"><Link href={selected ? "/brands/dashboard?workspace="+selected.workspace_id : "/brands/dashboard"}>Open studio</Link><Link href="/account">Account</Link><Link href="/billing">Personal billing</Link></div>
     {typeof query.notice === "string" && <p className="member-note" role="status">{query.notice}</p>}
     {query.checkout === "returned" && <p className="member-note" role="status">Your payment history updates after Stripe confirms payment.</p>}
     {query.checkout === "cancelled" && <p className="member-note" role="status">Checkout was closed. You can return to your payment options below.</p>}

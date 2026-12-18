@@ -430,6 +430,7 @@ export function providerInput(
     desk && "Prepare this photograph for the campaign format: " + deskFormatLabels[desk.format] + ".",
     desk?.hook && "Frame the product for this opening hook: " + desk.hook,
     desk?.prompt && "Merchant's creative direction for the photograph: " + desk.prompt,
+    input.photoPrompt && "Photographer's direction: " + field(input.photoPrompt, 400),
     "Lighting: " + input.lighting + ". Composition: " + input.composition + " in " + input.ratio + ".",
     photoDirection[input.style],
     fidelity,

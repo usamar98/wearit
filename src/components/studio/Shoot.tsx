@@ -1,0 +1,691 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronsLeftRight,
+  Clapperboard,
+  Download,
+  LoaderCircle,
+  RotateCw,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
+import {
+  useAdvancedStudioJobs,
+  studioRequest,
+} from "@/components/brands/useAdvancedStudioJobs";
+import {
+  studioHref,
+  type StudioModel,
+  type StudioProject,
+  type StudioSession,
+} from "@/lib/brands/fashion-studio";
+import { assetUrl } from "@/lib/brands/content";
+import { saveWorkspace } from "@/lib/brands/merchant-journey";
+import {
+  findStudioQuote,
+  ratios,
+  type PublicJob,
+  type GenerationInput,
+} from "@/lib/brands/fal-contract";
+import { getMotionPreset } from "@/lib/brands/motion-presets";
+import { motions, photos } from "./presets";
+import { StyleSelect, accept, upload } from "./StyleSelect";
+import s from "./studio.module.css";
+
+type Props = {
+  session: StudioSession;
+  mode: "photo" | "video";
+  project: StudioProject;
+  product: { id: string; name: string; asset_id: string };
+  preset: string;
+  source: string;
+};
+const active = (job: PublicJob) =>
+  ["queued", "processing", "requires_reconciliation"].includes(job.state);
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 3,
+});
+const grade = {
+  standard: "Standard",
+  advanced: "Fine · 1K",
+  editorial: "Editorial · 2K",
+  "video-standard": "Standard",
+  "video-pro": "Pro",
+  "video-cinema": "Cinema",
+  "video-minimax": "MiniMax",
+};
+const lengths = [5, 10, 15, 20, 25, 30];
+
+function Compare({ src }: { src: string }) {
+  const [percent, move] = useState(50);
+  return (
+    <div className={s.compare}>
+      <Image
+        src={src}
+        alt="Original product for comparison"
+        fill
+        unoptimized
+        style={{ clipPath: "inset(0 " + (100 - percent) + "% 0 0)" }}
+      />
+      <div style={{ left: percent + "%" }}>
+        <ChevronsLeftRight size={20} />
+      </div>
+      <input
+        type="range"
+        aria-label="Reveal original photo"
+        min={0}
+        max={100}
+        value={percent}
+        onChange={(e) => move(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+export function Shoot({
+  session,
+  mode,
+  project,
+  product,
+  preset,
+  source,
+}: Props) {
+  const { workspace, canEdit } = session;
+  const router = useRouter();
+  const video = mode === "video";
+  const studio = useAdvancedStudioJobs(workspace, "studio", project.id);
+  const { history, busy, loading, error } = studio;
+  const jobs = history.jobs.filter(
+    (j) => j.productId === product.id && j.campaignId === project.id,
+  );
+  const shots = jobs.filter(
+    (j) => !j.video && j.state === "completed" && j.approved && j.assetId,
+  );
+  const [chosen, setChosen] = useState(source);
+  const frames = Array.from(
+    new Set([
+      ...shots.map((j) => j.assetId!),
+      ...(project.cover ? [project.cover] : []),
+      product.asset_id,
+    ]),
+  );
+  const lastFrame = jobs.find(
+    (j) => j.video && j.sourceId && frames.includes(j.sourceId),
+  )?.sourceId;
+  const frame =
+    video && frames.includes(chosen)
+      ? chosen
+      : video
+        ? lastFrame || frames[0]
+        : product.asset_id;
+  const [style, pickStyle] = useState(preset);
+  const photo = photos.find((p) => p.id === style) || photos[0];
+  const motion =
+    motions.find((p) => p.id === style) ||
+    motions.find((p) => p.id === "push")!;
+  const [ratio, setRatio] = useState<GenerationInput["ratio"]>("4:5");
+  const [seconds, setSeconds] = useState(5);
+  const [model, setModel] = useState<StudioModel>(
+    video ? "video-standard" : "standard",
+  );
+  const [direction, direct] = useState("");
+  const [reference, setReference] = useState<File>();
+  const [rights, setRights] = useState(false);
+  const [preparing, prepare] = useState(false);
+  const [alert, setAlert] = useState("");
+  const [compare, setCompare] = useState(false);
+  const preview = useRef<HTMLElement>(null);
+  const [focus, select] = useState<string | null>(null);
+  const lock = useRef(false);
+  const modelSource = useRef<{ file: File; id: string } | null>(null);
+  const mini = model === "video-minimax";
+  const quote = findStudioQuote(history.quotes, model, seconds);
+  const pending = jobs.find(active);
+  const locked = loading || busy || preparing;
+  const disabled = locked || !canEdit || !!pending;
+  const results = jobs.filter(
+    (j) => j.video === video && (!video || j.sourceId === frame),
+  );
+  const current =
+    focus === null ? results[0] : results.find((j) => j.id === focus);
+  const result = current?.state === "completed" ? current.assetId : null;
+  const url = (asset: string) => assetUrl(workspace, asset);
+  const thumb = result || frame;
+  const available = history.quotes.filter(
+    (q) =>
+      q.mode === (video ? "video" : "photography") &&
+      (!q.durationSeconds || q.durationSeconds === seconds),
+  );
+  const quotedPrice =
+    quote?.credits == null ? null : history.complimentary ? 0 : quote.credits;
+
+  async function generate(event: FormEvent) {
+    event.preventDefault();
+    if (
+      disabled ||
+      lock.current ||
+      !rights ||
+      !quote?.enabled ||
+      !quote.credits
+    )
+      return;
+    lock.current = true;
+    prepare(true);
+    setAlert("");
+    try {
+      const withModel = !video && photo.talent !== "Garment only" && reference;
+      if (withModel && modelSource.current?.file !== withModel) {
+        const asset = await upload(
+          workspace,
+          withModel,
+          "Model reference",
+          "model",
+        );
+        modelSource.current = { file: withModel, id: asset.id };
+      }
+      const prompt = direction.trim();
+      const motionText = (
+        getMotionPreset(motion.motion).prompt + (prompt ? " " + prompt : "")
+      ).slice(0, 400);
+      const paid = await studio.submit({
+        workspaceId: workspace,
+        campaignId: project.id,
+        productId: product.id,
+        model,
+        rightsConfirmed: true,
+        confirmCredits: quote.credits,
+        confirmUsd: quote.estimatedUsd,
+        confirmPremium: quote.premium,
+        confirmVideo: video,
+        ...(video
+          ? {
+              sourceAssetId: frame,
+              motion: motion.motion,
+              ...(mini
+                ? { durationSeconds: seconds, adPrompt: motionText }
+                : prompt
+                  ? { motionPrompt: motionText }
+                  : {}),
+            }
+          : {
+              style: photo.style,
+              composition: photo.composition,
+              lighting: photo.lighting,
+              background: photo.background,
+              ratio,
+              talent: withModel ? "My reference model" : photo.talent,
+              ...(withModel && { modelAssetId: modelSource.current?.id }),
+              ...(prompt && { photoPrompt: prompt }),
+            }),
+      });
+      if (paid) {
+        select(null);
+        setRights(false);
+        setCompare(false);
+        if (window.matchMedia("(max-width:760px)").matches)
+          preview.current?.scrollIntoView({
+            behavior: "instant",
+            block: "start",
+          });
+      }
+    } catch (e) {
+      setAlert(e instanceof Error ? e.message : "Could not start generation.");
+    } finally {
+      lock.current = false;
+      prepare(false);
+    }
+  }
+  async function approve() {
+    if (!current || !result || locked || !canEdit) return;
+    await studio.action(async () => {
+      await studioRequest(url(result), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve" }),
+      });
+      if (!video)
+        await saveWorkspace({
+          action: "selectCampaignPhoto",
+          workspace,
+          campaign: project.id,
+          asset: result,
+        });
+      await studio.reloadHistory();
+      router.refresh();
+    });
+  }
+  function selectFrame(id: string) {
+    setChosen(id);
+    select(null);
+    setRights(false);
+  }
+  const review = current?.review?.status === "open";
+  return (
+    <div className={s.stage}>
+      <section className={s.preview} ref={preview} aria-label="Project preview">
+        <div className={s.media}>
+          {result && video ? (
+            <video
+              key={result}
+              src={url(result)}
+              controls
+              playsInline
+              preload="metadata"
+              aria-label="Generated video"
+            />
+          ) : (
+            <Image
+              key={thumb}
+              src={url(thumb)}
+              alt={
+                result
+                  ? "Generated photo"
+                  : video
+                    ? "Starting frame"
+                    : "Original product"
+              }
+              unoptimized
+              width={900}
+              height={1150}
+            />
+          )}
+          {!video && result && compare && (
+            <Compare src={url(product.asset_id)} />
+          )}
+          <span className={s.tag}>
+            {result
+              ? compare
+                ? "Original"
+                : current?.approved
+                  ? "Approved"
+                  : "For review"
+              : video
+                ? "First frame"
+                : "Original"}
+          </span>
+          {!video && result && (
+            <button
+              className={s.compareButton}
+              type="button"
+              aria-pressed={compare}
+              onClick={() => setCompare(!compare)}
+            >
+              <ChevronsLeftRight size={15} />
+              {compare ? "Show result" : "Compare"}
+            </button>
+          )}
+          {pending && (
+            <div role="status" className={s.pending}>
+              <LoaderCircle className={s.spin} size={20} />
+              <span>
+                {pending.statusDetail ||
+                  (pending.state === "requires_reconciliation"
+                    ? "Checking the provider response. Your job is saved."
+                    : "Creating your " +
+                      (pending.video ? "video" : "photo") +
+                      ". You can return to this project later.")}
+              </span>
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => void studio.refresh(pending.id)}
+              >
+                <RotateCw size={14} />
+                Check status
+              </button>
+            </div>
+          )}
+        </div>
+        {result && current && (
+          <div className={s.review}>
+            {!current.approved ? (
+              <>
+                {review ? (
+                  <p role="status">
+                    This result has a reported garment issue. Choose another
+                    take or generate a replacement.
+                  </p>
+                ) : (
+                  <p>Check the color, texture and fit before approving.</p>
+                )}
+                {canEdit && !review && (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    className={s.dark}
+                    onClick={approve}
+                  >
+                    <Check size={17} />
+                    Approve {video ? "video" : "photo"}
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <a
+                  download
+                  className={s.outline}
+                  href={url(result) + "&download=1"}
+                >
+                  <Download size={16} />
+                  Download {video ? "video" : "photo"}
+                </a>
+                {!video && (
+                  <Link
+                    className={s.dark}
+                    href={studioHref(
+                      "video",
+                      workspace,
+                      project.id,
+                      "",
+                      result,
+                    )}
+                  >
+                    <Clapperboard size={16} />
+                    Animate photo <ArrowUpRight size={15} />
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {results.some((j) => j.assetId) && (
+          <div className={s.history} role="group" aria-label="Saved takes">
+            <button
+              type="button"
+              onClick={() => {
+                select("");
+                setCompare(false);
+              }}
+              aria-pressed={!result}
+            >
+              {video ? "First frame" : "Original"}
+            </button>
+            {results
+              .filter((j) => j.assetId)
+              .map((j, i, all) => (
+                <button
+                  key={j.id}
+                  type="button"
+                  aria-pressed={j.id === current?.id}
+                  onClick={() => select(j.id)}
+                >
+                  {video ? "Video" : "Photo"} {all.length - i}
+                  {j.approved && <Check size={13} />}
+                </button>
+              ))}
+          </div>
+        )}
+        {current?.state === "failed" && (
+          <p role="status">
+            {current.statusDetail ||
+              "The last generation failed. You can try again."}
+          </p>
+        )}
+        {(alert || error) && (
+          <p className={s.error} role="alert">
+            {alert || error}{" "}
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => {
+                setAlert("");
+                void studio.refresh();
+              }}
+            >
+              Refresh details
+            </button>
+          </p>
+        )}
+      </section>
+      <form className={s.form} onSubmit={generate}>
+        <h2>{video ? "Direct your video" : "Set up your shoot"}</h2>
+        {video && (
+          <div className={s.frames}>
+            <b>Starting frame</b>
+            <div>
+              {frames.map((id, i) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-pressed={frame === id}
+                  aria-label={
+                    id === product.asset_id
+                      ? "Original product"
+                      : "Approved photo " + (frames.length - i - 1)
+                  }
+                  onClick={() => selectFrame(id)}
+                  disabled={locked}
+                >
+                  <Image src={url(id)} alt="" unoptimized fill />
+                </button>
+              ))}
+            </div>
+            {frame === product.asset_id && (
+              <p>
+                For a walking shot, start with a full-length photo of a model.{" "}
+                <Link href={studioHref("photo", workspace, project.id)}>
+                  Create one
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
+        <StyleSelect
+          mode={mode}
+          selected={video ? motion.id : photo.id}
+          disabled={disabled}
+          onChange={pickStyle}
+        />
+        <p className={s.hint}>
+          {video
+            ? "Best with " +
+              getMotionPreset(motion.motion).framing.toLowerCase() +
+              "."
+            : photo.composition +
+              " · " +
+              photo.lighting +
+              " · " +
+              photo.background}
+        </p>
+        <div className={s.pair}>
+          {!video ? (
+            <label className={s.field}>
+              Aspect ratio
+              <select
+                value={ratio}
+                onChange={(e) => setRatio(e.target.value as typeof ratio)}
+                disabled={disabled}
+              >
+                {ratios.map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className={s.field}>
+              Duration
+              <select
+                value={seconds}
+                disabled={disabled}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setSeconds(n);
+                  if (n > 5) setModel("video-minimax");
+                  setRights(false);
+                }}
+              >
+                {lengths.map((n) => (
+                  <option value={n} key={n}>
+                    {n} seconds
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className={s.field}>
+            Quality
+            <select
+              value={model}
+              disabled={disabled}
+              onChange={(e) => {
+                setModel(e.target.value as StudioModel);
+                setRights(false);
+              }}
+            >
+              {available
+                .filter(
+                  (q) => !video || seconds === 5 || q.key === "video-minimax",
+                )
+                .map((q) => (
+                  <option key={q.key} value={q.key}>
+                    {grade[q.key as StudioModel]}
+                  </option>
+                ))}
+            </select>
+          </label>
+        </div>
+        <details className={s.direction}>
+          <summary>
+            <SlidersHorizontal size={15} />
+            Creative direction <span>Optional</span>
+          </summary>
+          <label className={s.field}>
+            {video ? "Motion notes" : "Photographer’s notes"}
+            <textarea
+              rows={3}
+              maxLength={video ? 180 : 400}
+              value={direction}
+              disabled={disabled}
+              onChange={(e) => direct(e.target.value)}
+              placeholder={
+                video
+                  ? "Keep the model centered as she turns…"
+                  : "Relaxed pose, soft shadows, arms at the sides…"
+              }
+            />
+          </label>
+          {!video && photo.talent !== "Garment only" && (
+            <div className={s.fileRow}>
+              <label className={s.field}>
+                Adult model reference
+                <input
+                  type="file"
+                  accept={accept}
+                  disabled={disabled}
+                  onChange={(e) => setReference(e.target.files?.[0])}
+                />
+                <span>
+                  {reference?.name ||
+                    "Without a reference, we’ll create an AI model."}
+                </span>
+              </label>
+              {reference && (
+                <button
+                  type="button"
+                  aria-label="Remove model"
+                  disabled={disabled}
+                  onClick={(e) => {
+                    const input =
+                      e.currentTarget.parentElement?.querySelector("input");
+                    if (input) input.value = "";
+                    setReference(undefined);
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          )}
+        </details>
+        {loading ? (
+          <p role="status">Loading your saved work and pricing…</p>
+        ) : quote ? (
+          <>
+            <div className={s.quote} aria-live="polite">
+              <div>
+                <b>{video ? "MP4 · " + seconds + "s" : "JPEG · " + ratio}</b>
+                {quotedPrice !== null && (
+                  <strong>
+                    {quotedPrice} {quotedPrice === 1 ? "credit" : "credits"}
+                  </strong>
+                )}
+              </div>
+              <span>{quote.label}</span>
+              <span>
+                Estimated provider cost {usd.format(quote.estimatedUsd)}
+                {history.complimentary
+                  ? " · Complimentary access"
+                  : history.generationCredits != null
+                    ? " · " + history.generationCredits + " credits left"
+                    : ""}
+              </span>
+              {mini && seconds > 15 && (
+                <span>Two generated shots combined in one video.</span>
+              )}
+            </div>
+            {!quote.enabled ? (
+              <div className={s.notice} role="status">
+                {quote.reason}{" "}
+                {quote.billingRequired ? (
+                  <Link href={"/brands/billing?workspace=" + workspace}>
+                    View billing
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => void studio.refresh()}
+                  >
+                    Check again
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <label className={s.permission}>
+                  <input
+                    type="checkbox"
+                    checked={rights}
+                    disabled={disabled}
+                    onChange={(e) => setRights(e.target.checked)}
+                  />
+                  I have permission to send these images for generation and
+                  approve the cost above.
+                </label>
+                <button
+                  className={s.primary}
+                  type="submit"
+                  disabled={disabled || !rights}
+                >
+                  <Sparkles size={16} />
+                  {preparing
+                    ? "Starting…"
+                    : pending
+                      ? "In progress"
+                      : "Generate " + (video ? "video" : "photo")}
+                </button>
+              </>
+            )}
+          </>
+        ) : (
+          <p role="status">
+            Pricing is unavailable.{" "}
+            <button type="button" onClick={() => void studio.refresh()}>
+              Retry
+            </button>
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}

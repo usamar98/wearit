@@ -1,0 +1,283 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { startMerchantFixture } from "../brand-workspace-fixture.mjs";
+
+async function capture(page, info, name) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      Array.from(document.images)
+        .filter((img) => {
+          const rect = img.getBoundingClientRect();
+          return (
+            rect.width &&
+            rect.top < innerHeight &&
+            rect.left < innerWidth &&
+            rect.right > 0 &&
+            rect.bottom > 0
+          );
+        })
+        .map((img) => img.decode()),
+    );
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath(name + ".png") });
+}
+async function finish(page, button) {
+  await expect
+    .poll(
+      async () => {
+        if (await button.isVisible()) return true;
+        const refresh = page.getByRole("button", { name: "Check status" });
+        if ((await refresh.isVisible()) && (await refresh.isEnabled()))
+          await refresh.click();
+        return button.isVisible();
+      },
+      { timeout: 40000, intervals: [400, 700, 1100] },
+    )
+    .toBe(true);
+}
+
+test("studio starts with cached references, checks access and takes an approved photo through to video", async ({
+  page,
+}, info) => {
+  test.setTimeout(160000);
+  const f = await startMerchantFixture({
+    mockProviders: true,
+    mockMerchantPage: true,
+    fixtureFalBudget: "10",
+  });
+  const pageErrors = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const link = (name) => page.getByRole("link", { name, exact: true });
+  const mobile = info.project.name === "mobile";
+  try {
+    await page.goto(f.origin);
+    await expect(
+      page.getByRole("heading", { name: /Create with WearBrief/ }),
+    ).toBeVisible();
+    await capture(page, info, "explore");
+    if (!mobile) {
+      for (const width of [320, 768, 1024]) {
+        await page.setViewportSize({ width, height: 830 });
+        await capture(page, info, "explore-" + width);
+      }
+      await page.setViewportSize({ width: 1440, height: 960 });
+    }
+    expect((await f.db.query("select id from brand_jobs")).rows).toHaveLength(
+      0,
+    );
+    if (mobile) {
+      await button("Open menu").click();
+      await expect(
+        page.getByRole("navigation", { name: "Studio navigation" }),
+      ).toBeVisible();
+      await button("Close menu").click();
+    } else {
+      await button("Studio guide").click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await button("Hide sidebar").click();
+      await button("Show sidebar").click();
+    }
+    await button("Play example").click();
+    await expect(button("Pause example")).toBeVisible();
+    await button("Pause example").click();
+    await button("Video").click();
+    await expect(link("Studio portrait · photo")).toHaveCount(0);
+    await button("Photo").click();
+    await link("Window light · photo").click();
+    await link("Log in to add your photo").click();
+    await page.getByLabel("Email address").fill(f.email);
+    await page.getByLabel("Password", { exact: true }).fill(f.password);
+    await button("Sign in").click();
+    await expect(page).toHaveURL(/view=photo.*preset=natural/);
+    await expect(button("Window light")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await capture(page, info, "intake");
+    if (mobile) {
+      await page
+        .getByLabel("Upload product photo")
+        .setInputFiles("public/home-studio/ivory-blazer-upload.webp");
+      await page.getByLabel("Product name").fill("Ivory blazer");
+    } else {
+      await button("Product URL").click();
+      await page
+        .getByLabel("Product page URL")
+        .fill("https://store.fixture.com/products/ivory-blazer");
+    }
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Continue to studio").click();
+    await expect(page).toHaveURL(/campaign=[\w-]+/);
+    const params = new URL(page.url()).searchParams;
+    const workspace = params.get("workspace"),
+      campaign = params.get("campaign");
+    await expect(link("View billing")).toBeVisible();
+    expect((await f.db.query("select id from brand_jobs")).rows).toHaveLength(
+      0,
+    );
+    expect(
+      (
+        await page.request.get(
+          f.origin +
+            "/brands/dashboard?workspace=" +
+            randomUUID() +
+            "&campaign=" +
+            campaign,
+        )
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await page.request.get(
+          f.origin + "/api/brands/generate?workspace=" + randomUUID(),
+        )
+      ).ok(),
+    ).toBe(false);
+    const quote = await (
+      await page.request.get(
+        f.origin + "/api/brands/generate?workspace=" + workspace,
+      )
+    ).json();
+    expect(quote.quotes.some((q) => q.key === "talking-ad")).toBe(false);
+    const order = randomUUID();
+    await f.db.query(
+      "insert into brand_checkout_orders(id,owner_id,workspace_id,request_key,plan,price_id,list_cents,generation,research,workspace_limit) select $1,owner_id,id,gen_random_uuid(),'pro','price_fixture',29900,350,500,3 from brand_workspaces where id=$2",
+      [order, workspace],
+    );
+    await f.db.query(
+      "select brand_confirm_payment($1,$2,$3,'cus_fixture',29900,$4)",
+      [order, "cs_" + order, "pi_" + order, new Date().toISOString()],
+    );
+    await page.reload();
+    await expect(button("Generate photo")).toBeDisabled();
+    await expect(page.getByText("JPEG · 4:5")).toBeVisible();
+    await capture(page, info, "photo");
+    await page.locator("summary").click();
+    if (mobile)
+      await page
+        .getByLabel("Adult model reference")
+        .setInputFiles("public/home-studio/ivory-blazer-model.webp");
+    await page.getByLabel("Photographer’s notes").fill("Soft shadows");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Generate photo").click();
+    await expect(button("Check status")).toBeVisible();
+    await page.reload();
+    await finish(page, button("Approve photo"));
+    await button("Compare").click();
+    await page
+      .getByRole("slider", { name: "Reveal original photo" })
+      .press("ArrowLeft");
+    await expect(page.getByRole("slider")).toHaveValue("49");
+    await button("Show result").click();
+    await button("Approve photo").click();
+    await expect(link("Download photo")).toHaveAttribute("href", /download=1/);
+    const photo = (await link("Download photo").getAttribute("href"))
+      .split("?")[0]
+      .split("/")
+      .pop();
+    const still = await page.request.get(
+      f.origin + (await link("Download photo").getAttribute("href")),
+    );
+    expect(still.ok()).toBe(true);
+    expect((await still.body()).subarray(0, 2).toString("hex")).toBe("ffd8");
+    const retired = await page.request.post(f.origin + "/api/brands/generate", {
+      data: {
+        requestKey: randomUUID(),
+        workspaceId: workspace,
+        campaignId: campaign,
+        productId: randomUUID(),
+        sourceAssetId: photo,
+        model: "talking-ad",
+        script: "New release",
+        rightsConfirmed: true,
+        confirmUsd: 1,
+        confirmCredits: 1,
+        confirmVideo: true,
+      },
+    });
+    expect(retired.status()).toBe(410);
+    await link("Animate photo").click();
+    await expect(page).toHaveURL(new RegExp("source=" + photo));
+    await expect(button("Approved photo 1")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await button("Runway walk").click();
+    await page.getByLabel("Duration").selectOption("30");
+    await expect(page.getByText("MP4 · 30s")).toBeVisible();
+    await expect(page.getByLabel("Quality")).toHaveValue("video-minimax");
+    if (!mobile) {
+      await page.getByLabel("Duration").selectOption("5");
+      await page.getByLabel("Quality").selectOption("video-standard");
+    }
+    await capture(page, info, "video");
+    await page.getByRole("checkbox", { name: /permission/ }).check();
+    await button("Generate video").click();
+    await finish(page, button("Approve video"));
+    await button("Approve video").click();
+    await expect(link("Download video")).toHaveAttribute("href", /download=1/);
+    const clip = await page.request.get(
+      f.origin + (await link("Download video").getAttribute("href")),
+    );
+    expect(clip.ok()).toBe(true);
+    expect((await clip.body()).subarray(4, 8).toString()).toBe("ftyp");
+    const jobs = (
+      await f.db.query("select payload from brand_jobs where workspace_id=$1", [
+        workspace,
+      ])
+    ).rows;
+    expect(jobs).toHaveLength(2);
+    expect(
+      jobs.find((j) => j.payload.model === "standard").payload,
+    ).toMatchObject({ photoPrompt: "Soft shadows", lighting: "Window light" });
+    if (mobile)
+      expect(
+        jobs.find((j) => j.payload.model === "standard").payload.modelAssetId,
+      ).toBeTruthy();
+    expect(
+      jobs.find(
+        (j) =>
+          j.payload.model === (mobile ? "video-minimax" : "video-standard"),
+      ).payload,
+    ).toMatchObject({
+      sourceId: photo,
+      motion: "Runway walk",
+      ...(mobile && { durationSeconds: 30 }),
+    });
+    await page.reload();
+    await expect(link("Download video")).toBeVisible();
+    await page.goto(f.origin + "/brands/dashboard?view=projects");
+    await expect(
+      page.getByRole("link", { name: /ivory blazer/i }).first(),
+    ).toBeVisible();
+    await page.getByRole("link", { name: /Videos for Ivory blazer/i }).click();
+    await expect(link("Download video")).toBeVisible();
+    if (!mobile) {
+      // A finished photograph can also be animated without ordering a new still.
+      await page.goto(f.origin + "/brands/dashboard?view=video&preset=turn");
+      await page.getByLabel("Upload product photo").setInputFiles("public/studio-scroll/shirt-studio.webp");
+      await page.getByRole("checkbox", { name: /permission/ }).check();
+      await button("Continue to studio").click();
+      await expect(button("Studio turn")).toHaveAttribute("aria-pressed", "true");
+      await expect(button("Original product")).toHaveAttribute("aria-pressed", "true");
+      await page.getByRole("checkbox", { name: /permission/ }).check();
+      await button("Generate video").click();
+      await finish(page, button("Approve video"));
+      const direct = (await f.db.query("select payload from brand_jobs where workspace_id=$1 order by created_at desc",[workspace])).rows;
+      expect(direct).toHaveLength(3);
+      expect(direct[0].payload.motion).toBe("Slow studio turn");
+    }
+    expect(f.errors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await f.close();
+  }
+});

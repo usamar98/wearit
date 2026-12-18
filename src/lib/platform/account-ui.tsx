@@ -77,6 +77,7 @@ export async function LoginForm({
   const heading = recovery ? "Reset your password"
     : signup ? "Create your account" : "Welcome back";
   const description = recovery ? "Enter your email and we’ll send you a reset link."
+    : next.startsWith("/brands/dashboard") ? "Continue to your fashion studio with Google or email."
     : signup ? "Register with Google or your email address."
     : "Sign in to manage your WearBrief account and billing.";
 

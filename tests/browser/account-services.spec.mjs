@@ -27,8 +27,8 @@ test("signup, recovery, login and billing work while retired tools cannot start 
     await db.query("select brand_create_workspace($1, 'Existing business')", [alice]);
 
     await main.getByRole("button", { name: "Sign out" }).click();
-    await expect(main.getByRole("heading", { name: /Get the look/ })).toBeVisible();
-    await page.getByRole("banner").getByRole("link",{name:"Log in"}).click();
+    await expect(main.getByRole("heading", { name: /Create with WearBrief/ })).toBeVisible();
+    await main.getByRole("link",{name:"Log in",exact:true}).click();
     await expect(main.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await main.getByRole("link", { name: "Forgot password?" }).click();
     await expect(main.getByRole("heading", { name: "Reset your password" })).toBeVisible();
@@ -36,7 +36,7 @@ test("signup, recovery, login and billing work while retired tools cannot start 
     await main.getByRole("button", { name: "Email reset link" }).click();
     await expect(main.getByRole("status")).toContainText("a reset link is on its way");
 
-    await page.goto(origin + "/login?next=%2Fbrands%2Fdashboard");
+    await page.goto(origin + "/login?next=%2Fbrands%2Fstudio%2Fimage-ads");
     await page.getByLabel("Email address").fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await main.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -57,8 +57,8 @@ test("signup, recovery, login and billing work while retired tools cannot start 
     await expect(main.getByRole("heading", { name: /billing/i }).first()).toBeVisible();
 
     const campaign = await page.request.get(origin + "/brands/dashboard");
-    expect(campaign.status()).toBe(404);
-    const generation = await page.request.post(origin + "/api/brands/generate", { data: { action: "generate" } });
+    expect(campaign.status()).toBe(200);
+    const generation = await page.request.post(origin + "/api/brands/copy", { data: { action: "generate" } });
     expect(generation.status()).toBe(410);
     expect((await generation.json()).error).toContain("retired");
     const { rows } = await db.query(`select

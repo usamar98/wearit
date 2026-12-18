@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     const form = await readForm(req).catch(() => {
       throw new PlatformError(
         400,
-        "Choose a single image or MP4 up to 3 MB.",
+        "Choose a single image up to 3 MB.",
       );
     });
     if (form.get("permission") !== "yes")
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
         400,
         "Confirm permission to use this file commercially.",
       );
-    const kind = z.enum(["product", "logo", "model", "video"]).parse(form.get("kind"));
+    const kind = z.enum(["product", "model"]).parse(form.get("kind"));
     const name = z.string().trim().min(1).max(160).parse(form.get("name"));
     const file = form.get("file");
     if (!(file instanceof File) || !file.size || file.size > 3 * 1024 * 1024)

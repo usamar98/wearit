@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { falBudget } from "@/lib/brands/test-budget";
-import { verifyOrigin } from "@/lib/platform/server";
+import { PlatformError, verifyOrigin } from "@/lib/platform/server";
+import { inStudio, studioModels } from "@/lib/brands/fashion-studio";
 import {
   brandError,
   readBrandJson,
   requireBrandWorkspace,
 } from "@/lib/brands/server";
-import { generationRequest, modelKeys } from "@/lib/brands/fal-contract";
+import { generationRequest } from "@/lib/brands/fal-contract";
 import {
   studioInfo,
   submitGeneration,
@@ -29,10 +30,13 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const context = await requireBrandWorkspace(params.get("workspace") ?? "");
     const campaign = z.uuid().nullable().parse(params.get("campaign"));
-    const model = z.enum(modelKeys).nullable().parse(params.get("model"));
+    const model = z.enum(studioModels).nullable().parse(params.get("model"));
     const source = z.uuid().nullable().parse(params.get("source"));
+    const info = await studioInfo(context, campaign ?? undefined, model ?? undefined, source ?? undefined);
     return json({
-      ...(await studioInfo(context, campaign ?? undefined, model ?? undefined, source ?? undefined)),
+      ...info,
+      quotes: info.quotes.filter(q => inStudio(q.key)),
+      jobs: info.jobs.filter(job => inStudio(job.modelKey)),
       testBudget: {
         testing: falBudget().testing,
         ceiling: falBudget().testing ? falBudget().ceiling : 0,
@@ -54,6 +58,8 @@ export async function POST(request: Request) {
       });
     }
     const input = generationRequest.parse(body);
+    if (!inStudio(input.model) || input.batch) throw new PlatformError(410, "This tool is not available in Fashion Studio.");
+    if (!input.campaignId) throw new PlatformError(400, "Choose a studio project first.");
     return json({
       job: await submitGeneration(
         await requireBrandWorkspace(input.workspaceId),

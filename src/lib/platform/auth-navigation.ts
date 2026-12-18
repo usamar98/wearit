@@ -1,4 +1,4 @@
-const accountDestinations = new Set(["/create","/saved","/account", "/account/settings", "/billing", "/pricing", "/brands/billing", "/brands/pricing"]);
+const accountDestinations = new Set(["/personal", "/create","/saved","/account", "/account/settings", "/billing", "/pricing", "/brands/billing", "/brands/pricing", "/brands/dashboard"]);
 
 /** Preserve checkout intent and direct old product links to the account home. */
 export function safeNext(value: unknown) {

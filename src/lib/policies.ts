@@ -7,14 +7,18 @@ const support = [
 export const policies = {
   privacy: {
     title: "Privacy policy",
-    lead: "You can plan an outfit and use the calculator without an account.",
+    lead: "Browse the studio or plan an outfit without an account. Sign in to create and save studio projects.",
     sections: [
+      [
+        "Fashion studio",
+        "When you add a product, WearBrief uploads your photo or fetches the image from the store page you provide. We store project media, directions, job status and results in Supabase for members of your workspace. When you request generation, we share the selected images and creative directions with fal for processing. Private media uses temporary access links. Contact support to request deletion.",
+      ],
       [
         "Your plans and photos",
         "Device saves use local browser storage. Remove a look under Saved looks or clear site data. A working copy of a plan can stay in this tab until you close it. If you sign in and save a look, Supabase stores the pieces, preferences, prices and product links for your account. Saved plans exclude uploaded photos.",
       ],
       [
-        "Photo analysis",
+        "Outfit planner photo analysis",
         "Your chosen inspiration photo stays in this tab unless you consent to analysis. WearBrief sends a resized copy to Google Gemini to describe the clothing and estimate replacement prices. Remove the local reference with the close button or close the tab. WearBrief does not store this upload on its servers. Google applies its own API data retention terms.",
       ],
       [
@@ -38,8 +42,12 @@ export const policies = {
   },
   terms: {
     title: "Terms of service",
-    lead: "WearBrief helps adults aged 18 and over plan outfits. Use only accounts and images you have permission to use.",
+    lead: "WearBrief helps adults aged 18 and over create fashion photography and video or plan outfits. Use only accounts and images you have permission to use.",
     sections: [
+      [
+        "Studio projects",
+        "Use product pages and images you have permission to use commercially. Get permission from anyone shown in a model reference. Check generated images and video for accurate product details before publishing. Review the cost shown in the studio before each generation. Studio membership and personal Look Pass purchases are separate.",
+      ],
       [
         "Using photos",
         "You authorize the processing needed for the features you request. Do not submit nonconsensual images, sexualized transformations or images that misuse someone’s identity.",
@@ -61,7 +69,7 @@ export const policies = {
   },
   refunds: {
     title: "Refund policy",
-    lead: "Look Pass payments are one-time charges. There is no automatic renewal.",
+    lead: "Studio subscriptions renew until canceled. Personal Look Pass payments are one-time charges.",
     sections: [
       [
         "Delivery",
