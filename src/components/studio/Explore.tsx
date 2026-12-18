@@ -47,22 +47,21 @@ function Film({ workspace }: { workspace: string }) {
   );
 }
 
-// Each row pairs still portraits with art-directed campaign layouts.
-// Links reuse the same preset IDs that the creation forms accept.
+// Keep the portrait/film pattern independent of the order in the editor.
 const library = [
-  ["studio", "studio-scroll/jacket-studio"],
-  ["cinema", "editorial/winter-edit", "Outerwear", "The winter edit"],
-  ["evening", "editorial/after-dark"],
-  ["walk", "editorial/off-duty", "Essentials", "Off duty"],
-  ["push", "editorial/holiday-party", "Occasionwear", "After hours"],
-  ["natural", "studio-scroll/knit-interior"],
-  ["runway", "home-studio/ivory-blazer-model", "Tailoring", "The new suit"],
-  ["outdoor", "editorial/winter-wedding"],
-  ["city", "studio-scroll/knit-street"],
-  ["detail", "home-studio/garment-detail", "Knitwear", "Soft layers"],
-  ["turn", "studio-scroll/shirt-studio"],
-  ["creator", "studio-scroll/knit-studio", "The collection", "In stripes"],
-] as const;
+  "studio",
+  "cinema",
+  "evening",
+  "walk",
+  "push",
+  "natural",
+  "runway",
+  "outdoor",
+  "city",
+  "detail",
+  "creator",
+  "turn",
+].map((id) => presets.find((item) => item.id === id)!);
 
 function Styles({ workspace }: { workspace: string }) {
   const { t } = useLocale();
@@ -70,42 +69,50 @@ function Styles({ workspace }: { workspace: string }) {
     <section className={s.presets} aria-labelledby="styles">
       <div className={s.row}>
         <h2 id="styles">{t("Style library")}</h2>
+        <p className={s.references}>
+          {t("Sample ads edited from stock footage")}
+        </p>
       </div>
       <div className={s.gallery}>
-        {library.map(([id, image, line, title]) => {
-          const p = presets.find((item) => item.id === id)!;
-          return (
-            <Link
-              className={s.tile}
-              key={id}
-              href={studioHref(p.mode, workspace, "", id)}
-              prefetch={false}
-              aria-label={t(p.label) + " · " + t(p.mode)}
-              data-style={title ? "ad" : "portrait"}
-            >
-              <div className={s.cover}>
+        {library.map((p) => (
+          <Link
+            className={s.tile}
+            key={p.id}
+            href={studioHref(p.mode, workspace, "", p.id)}
+            prefetch={false}
+            aria-label={t(p.label) + " · " + t(p.mode)}
+            data-style={p.mode === "video" ? "ad" : "portrait"}
+          >
+            <div className={s.cover}>
+              {p.mode === "video" ? (
+                <>
+                  <Reel name={p.film} title={p.label} ad={p.ad} />
+                  <div aria-hidden className={s.artwork} data-layout={p.id}>
+                    <span>{t(p.ad.collection)}</span>
+                    <strong>{t(p.ad.title)}</strong>
+                    <small>{t("Shop the edit")}</small>
+                  </div>
+                </>
+              ) : (
                 <Image
-                  src={"/" + image + ".webp"}
+                  src={
+                    p.id === "creator"
+                      ? "/studio-scroll/shirt-studio.webp"
+                      : p.image
+                  }
                   alt=""
                   fill
                   sizes="(max-width: 760px) 48vw, (max-width: 1100px) 24vw, 21vw"
                   style={{ objectPosition: p.focus }}
                 />
-                {title && (
-                  <div aria-hidden className={s.artwork} data-layout={id}>
-                    <span>{t(line)}</span>
-                    <strong>{t(title)}</strong>
-                    <small>{t("Shop the edit")}</small>
-                  </div>
-                )}
-              </div>
-              <span className={s.caption}>
-                {t(p.label)}
-                <ArrowUpRight size={15} />
-              </span>
-            </Link>
-          );
-        })}
+              )}
+            </div>
+            <span className={s.caption}>
+              {t(p.label)}
+              <ArrowUpRight size={15} />
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

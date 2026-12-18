@@ -9,7 +9,20 @@ export type PhotoStyle = Base & Photo & { mode: "photo" };
 export type MotionStyle = Base & {
   mode: "video";
   motion: GenerationInput["motion"];
+  film: string;
+  ad: { collection: string; title: string; headlineAt: number; shopAt: number };
 };
+// Each preview uses the same film in the library and the video editor.
+function film(id: string, ad: MotionStyle["ad"]) {
+  return {
+    id,
+    mode: "video" as const,
+    film: "ad-" + id,
+    image: "/studio-films/ad-" + id + ".webp",
+    focus: "50% 35%",
+    ad,
+  };
+}
 const portrait = {
   mode: "photo",
   talent: "Synthetic adult model",
@@ -28,11 +41,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     lighting: "Studio softbox",
   },
   {
-    mode: "video",
-    id: "walk",
+    ...film("walk", {
+      collection: "Essentials",
+      title: "Off duty",
+      headlineAt: 1.1,
+      shopAt: 6.1,
+    }),
     label: "Street walk",
-    image: "/editorial/off-duty.webp",
-    focus: "50% 20%",
     motion: "Streetwear walk",
   },
   {
@@ -47,11 +62,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     composition: "Waist-up",
   },
   {
-    mode: "video",
-    id: "cinema",
+    ...film("cinema", {
+      collection: "Dresses",
+      title: "In the rain",
+      headlineAt: 3.15,
+      shopAt: 6.65,
+    }),
     label: "Cinematic pan",
-    image: "/editorial/winter-edit.webp",
-    focus: "70% 50%",
     motion: "Cinematic campaign",
   },
   {
@@ -66,11 +83,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     composition: "Waist-up",
   },
   {
-    mode: "video",
-    id: "runway",
+    ...film("runway", {
+      collection: "Occasionwear",
+      title: "In silver",
+      headlineAt: 2.5,
+      shopAt: 6.25,
+    }),
     label: "Runway walk",
-    image: "/home-studio/ivory-blazer-model.webp",
-    focus: "50% 3%",
     motion: "Runway walk",
   },
   {
@@ -95,11 +114,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     lighting: "Golden hour",
   },
   {
-    mode: "video",
-    id: "turn",
+    ...film("turn", {
+      collection: "After hours",
+      title: "Night drive",
+      headlineAt: 3.4,
+      shopAt: 7,
+    }),
     label: "Studio turn",
-    image: "/studio-scroll/shirt-studio.webp",
-    focus: "50% 10%",
     motion: "Slow studio turn",
   },
   {
@@ -115,11 +136,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     talent: "Garment only",
   },
   {
-    mode: "video",
-    id: "detail",
+    ...film("detail", {
+      collection: "The collection",
+      title: "Soft layers",
+      headlineAt: 2.25,
+      shopAt: 6.95,
+    }),
     label: "Fabric in motion",
-    image: "/home-studio/garment-detail.webp",
-    focus: "50% 48%",
     motion: "Fabric movement",
   },
   {
@@ -133,11 +156,13 @@ export const presets: (PhotoStyle | MotionStyle)[] = [
     lighting: "Soft daylight",
   },
   {
-    mode: "video",
-    id: "push",
+    ...film("push", {
+      collection: "Outerwear",
+      title: "The winter edit",
+      headlineAt: 1.65,
+      shopAt: 7.5,
+    }),
     label: "Slow push-in",
-    image: "/editorial/holiday-party.webp",
-    focus: "50% 16%",
     motion: "Slow camera push-in",
   },
 ];

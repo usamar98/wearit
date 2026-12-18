@@ -498,7 +498,8 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     const films = page.locator(
       "video[autoplay][loop][playsinline]:not([controls])",
     );
-    await expect(films).toHaveCount(4);
+    await expect(films).toHaveCount(10);
+    await expect(page.locator('[data-style="ad"] video[src]')).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const film of await films.all()) {
       await film.scrollIntoViewIfNeeded();
@@ -530,6 +531,31 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     await expect(library.getByRole("button")).toHaveCount(0);
     const cards = library.locator("[data-style]");
     await expect(cards).toHaveCount(12);
+    await expect(library.locator('[data-style="portrait"] img')).toHaveCount(6);
+    const ads = library.locator('[data-style="ad"] video');
+    await expect(ads).toHaveCount(6);
+    const sources = await ads.evaluateAll((videos) =>
+      videos.map((video) => {
+        const url = new URL(video.closest("a").href);
+        const id = url.searchParams.get("preset");
+        const base = location.origin + "/studio-films/ad-" + id;
+        return url.searchParams.get("view") === "video" &&
+          video.currentSrc === base + ".mp4" &&
+          video.poster === base + ".webp" &&
+          video.duration > 8 &&
+          video.videoWidth / video.videoHeight === 0.8
+          ? id
+          : null;
+      }),
+    );
+    expect(sources).toEqual([
+      "cinema",
+      "walk",
+      "push",
+      "runway",
+      "detail",
+      "turn",
+    ]);
     expect(
       await cards.evaluateAll((els) =>
         els.map((el) => el.dataset.style[0]).join(""),
@@ -537,6 +563,36 @@ test("one campaign reuses a portrait in video and creator ads with editable subt
     ).toBe("papaapappapa");
     await library.scrollIntoViewIfNeeded();
     await capture(page, info, "library");
+    const runway = link("Runway walk · video");
+    await runway.scrollIntoViewIfNeeded();
+    const reel = runway.locator("video");
+    await expect.poll(() => reel.evaluate((v) => !v.paused)).toBe(true);
+    for (const [time, phase] of [
+      [0.2, "opening"],
+      [3, "headline"],
+      [7, "shop"],
+    ]) {
+      await reel.evaluate((v, t) => {
+        v.currentTime = t;
+      }, time);
+      await expect(reel).toHaveAttribute("data-phase", phase);
+    }
+    await runway.click();
+    await expect(button("Runway walk")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("video")).toHaveAttribute(
+      "src",
+      "/studio-films/ad-runway.mp4",
+    );
+    await capture(page, info, "runway-preset");
+    await button("Street walk").click();
+    await expect(page.locator("video")).toHaveAttribute(
+      "src",
+      "/studio-films/ad-walk.mp4",
+    );
+    expect((await f.db.query("select id from brand_jobs")).rows).toHaveLength(
+      0,
+    );
+    await page.goto(f.origin);
     await expect(link("Studio portrait · photo")).toHaveCount(1);
     await link("Window light · photo").click();
     await link("Log in to add your photo").click();

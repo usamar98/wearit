@@ -125,6 +125,13 @@ test("studio language persists from gallery to creation, sign-in and pricing", a
     );
     await page.goto(f.origin);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    const lastReel = page.locator('[data-style="ad"] video').last();
+    await lastReel.scrollIntoViewIfNeeded();
+    await expect(lastReel).toHaveAttribute(
+      "poster",
+      "/studio-films/ad-turn.webp",
+    );
+    await expect(page.locator("video[src]")).toHaveCount(0);
     await expect
       .poll(() =>
         page.locator("video").evaluateAll((v) => v.every((i) => i.paused)),

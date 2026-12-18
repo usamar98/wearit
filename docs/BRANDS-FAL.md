@@ -52,6 +52,21 @@ The local muted cuts in `public/studio-films` use [Mixkit Free License](https://
 - Movement uses [studio turn](https://mixkit.co/free-stock-video/cat-walk-of-a-young-beautiful-model-wearing-a-white-52270/).
 - Camera direction uses [editorial menswear](https://mixkit.co/free-stock-video/catwalk-of-a-man-modeling-old-fashion-clothes-41472/).
 
+### Style Library ad references
+
+The six ad previews are muted 4:5 edits from the [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) clips below. Only the edited videos and their WebP poster frames ship with the site. The headlines and calls to action are localized HTML, timed to the cuts in `src/components/studio/presets.ts`. When replacing a film, update the poster and check the headline and closing cue times in seconds.
+
+| File stem | Headline | Source footage |
+| --- | --- | --- |
+| `ad-cinema` | In the rain | [opening the umbrella](https://mixkit.co/free-stock-video/young-woman-in-a-park-opening-her-umbrella-to-cover-18218/), [red dress](https://mixkit.co/free-stock-video/fashion-woman-dressed-in-red-18208/), [portrait in the rain](https://mixkit.co/free-stock-video/girl-walking-through-a-park-with-an-umbrella-in-the-18219/) |
+| `ad-walk` | Off duty | [tracking shot](https://mixkit.co/free-stock-video/young-man-walking-listening-to-music-from-his-headphones-4855/), [footsteps](https://mixkit.co/free-stock-video/footsteps-of-a-young-man-walking-down-the-street-4893/) |
+| `ad-push` | The winter edit | [putting on the coat](https://mixkit.co/free-stock-video/stylish-old-fashion-male-model-putting-on-a-coat-41491/), [low angle](https://mixkit.co/free-stock-video/model-wearing-old-fashion-in-an-old-and-worn-place-41489/) |
+| `ad-runway` | In silver | [runway entrance](https://mixkit.co/free-stock-video/a-lgbtq-person-dressed-in-white-does-a-catwalk-towards-99937/), [tracking shot](https://mixkit.co/free-stock-video/a-young-lgbtq-member-confidently-doing-a-catwalk-in-a-99941/), [turn](https://mixkit.co/free-stock-video/a-stylish-lgbtq-dancer-in-a-vibrant-setting-walks-towards-99944/) |
+| `ad-detail` | Soft layers | [dress in motion](https://mixkit.co/free-stock-video/woman-posing-for-the-camera-in-the-middle-of-a-34404/), [close-up](https://mixkit.co/free-stock-video/model-looking-captivating-at-the-camera-34400/) |
+| `ad-turn` | Night drive | [mirror](https://mixkit.co/free-stock-video/woman-fixing-the-rearview-mirror-of-a-car-44559/), [car exit](https://mixkit.co/free-stock-video/stylish-woman-getting-out-of-a-camaro-in-a-parking-44554/), [jacket reveal](https://mixkit.co/free-stock-video/stylish-woman-leaning-in-a-camaro-44556/) |
+
+The library links open the corresponding motion presets in AI Video. Stock footage is used for display only. Video generation uses the customer's own approved photo.
+
 ## Historical campaign tools
 
 The remaining notes describe provider capabilities from the earlier campaign application. Only the models in `src/lib/brands/fashion-studio.ts` accept new studio jobs. The active UGC workflow and downloads are described above.

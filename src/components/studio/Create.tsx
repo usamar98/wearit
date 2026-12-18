@@ -29,6 +29,7 @@ import { saveWorkspace } from "@/lib/brands/merchant-journey";
 import { studioRequest } from "@/components/brands/useAdvancedStudioJobs";
 import { motions, photos } from "./presets";
 import { ProjectShelf } from "./Explore";
+import { Reel } from "./StudioExamples";
 import { Shoot } from "./Shoot";
 import { FrameContext } from "./StudioShell";
 import { StyleSelect, MAX, accept, upload } from "./StyleSelect";
@@ -190,15 +191,23 @@ function Intake({ session, mode, preset }: Props) {
     <>
       <div className={s.stage}>
         <div className={s.example}>
-          <Image
-            key={style.id}
-            src={style.image}
-            alt={t(style.label) + " · " + t("Style reference")}
-            fill
-            loading="eager"
-            sizes="(max-width: 760px) 95vw, 45vw"
-            style={{ objectPosition: style.focus }}
-          />
+          {style.mode === "video" ? (
+            <Reel
+              key={style.id}
+              name={director ? "editorial" : style.film}
+              title={director ? "Editorial campaign" : style.label}
+            />
+          ) : (
+            <Image
+              key={style.id}
+              src={style.image}
+              alt={t(style.label) + " · " + t("Style reference")}
+              fill
+              loading="eager"
+              sizes="(max-width: 760px) 95vw, 45vw"
+              style={{ objectPosition: style.focus }}
+            />
+          )}
           <div>
             <span>
               {director

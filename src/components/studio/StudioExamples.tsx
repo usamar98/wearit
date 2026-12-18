@@ -6,9 +6,18 @@ import Image from "next/image";
 import { ArrowUpRight, ChevronsLeftRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { studioHref } from "@/lib/brands/fashion-studio";
+import type { MotionStyle } from "./presets";
 import x from "./examples.module.css";
 
-export function Reel({ name, title }: { name: string; title: string }) {
+export function Reel({
+  name,
+  title,
+  ad,
+}: {
+  name: string;
+  title: string;
+  ad?: MotionStyle["ad"];
+}) {
   const { t } = useLocale();
   const movie = useRef<HTMLVideoElement>(null);
 
@@ -18,10 +27,26 @@ export function Reel({ name, title }: { name: string; title: string }) {
     if (!video) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
+    // Use the playback clock so titles follow the cuts even after a pause
+    // or slow connection. A poster with no playback shows the whole ad.
+    function syncTitle() {
+      if (!video || !ad) return;
+      const phase =
+        video.paused || video.currentTime >= ad.shopAt
+          ? "shop"
+          : video.currentTime >= ad.headlineAt
+            ? "headline"
+            : "opening";
+      if (phase !== video.dataset.phase) video.dataset.phase = phase;
+    }
     function sync() {
       if (!video) return;
       if (!visible || document.hidden || reduced.matches) {
         video.pause();
+        if (reduced.matches && video.hasAttribute("src")) {
+          video.removeAttribute("src");
+          video.load();
+        }
         return;
       }
       if (!video.hasAttribute("src")) video.src = path + ".mp4";
@@ -32,21 +57,24 @@ export function Reel({ name, title }: { name: string; title: string }) {
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
-        visible = entry.isIntersecting;
+        visible = entry.isIntersecting && entry.intersectionRatio >= 0.05;
         sync();
       },
       { threshold: 0.05 },
     );
+    const events = ad ? ["playing", "timeupdate", "pause"] : [];
+    for (const event of events) video.addEventListener(event, syncTitle);
     observer.observe(video);
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
     return () => {
       observer.disconnect();
+      for (const event of events) video.removeEventListener(event, syncTitle);
       document.removeEventListener("visibilitychange", sync);
       reduced.removeEventListener("change", sync);
       video.pause();
     };
-  }, [path]);
+  }, [path, ad]);
   return (
     <video
       ref={movie}
